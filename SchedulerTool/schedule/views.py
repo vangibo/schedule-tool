@@ -169,11 +169,27 @@ def full_schedule_view(request):
             }
         )
 
+    # Build mobile-friendly day-grouped list for the selected week
+    mobile_days = []
+    for day_obj in ctx['selected_week']['days']:
+        day_classes = []
+        for cls in week_classes:
+            if cls.day_of_week != day_obj['day_of_week']:
+                continue
+            if status_filter == 'needs-coverage' and cls.status == 'green':
+                continue
+            if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
+                continue
+            day_classes.append(cls)
+        if day_classes:
+            mobile_days.append({'label': day_obj['full_label'], 'classes': day_classes})
+
     ctx.update(
         {
             'active_view': 'full_schedule',
             'status_filter': status_filter,
             'timetable_rows': rows,
+            'mobile_days': mobile_days,
         }
     )
     return render(request, 'schedule/full_schedule.html', ctx)

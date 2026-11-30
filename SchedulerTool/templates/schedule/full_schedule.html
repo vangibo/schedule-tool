@@ -36,7 +36,31 @@
     </form>
   </div>
 
-  <div class="bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto border-t-4 border-t-f45red">
+  <!-- Mobile Day-Grouped View (Clean & Readable on Phones) -->
+  <div class="md:hidden flex flex-col gap-4">
+    {% for group in mobile_days %}
+      <div class="bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl shadow-md overflow-hidden">
+        <div class="bg-f45navy text-white px-4 py-2.5 flex items-center justify-between border-b-2 border-f45red">
+          <span class="font-display text-base font-extrabold uppercase tracking-wide">{{ group.label }}</span>
+          <span class="text-xs font-semibold text-white/80">
+            {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
+          </span>
+        </div>
+        <div class="p-3 flex flex-col gap-3">
+          {% for cls in group.classes %}
+            {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+          {% endfor %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl p-8 text-center text-slate-600 shadow-sm">
+        No classes match your filter for this week.
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Desktop Timetable View -->
+  <div class="hidden md:block bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto border-t-4 border-t-f45red">
     <table class="w-full min-w-[1120px] border-collapse table-fixed">
       <thead>
         <tr>

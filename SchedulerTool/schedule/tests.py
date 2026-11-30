@@ -14,56 +14,56 @@ class ScheduleWorkflowTests(TestCase):
         call_command('seed_schedule')
 
     def test_release_and_claim_workflow(self):
-        eric = User.objects.get(username='eric')
-        conor = User.objects.get(username='conor')
-        cls = GymClass.objects.filter(coach_1=eric).first()
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
         self.assertIsNotNone(cls)
         co_coach_before = cls.coach_2
 
-        ok, _ = release_position(eric, cls.id, 0)
+        ok, _ = release_position(vanessa, cls.id, 0)
         self.assertTrue(ok)
         cls.refresh_from_db()
         self.assertIsNone(cls.coach_1)
         self.assertEqual(cls.coach_2, co_coach_before)
 
-        ok_claim, _ = claim_position(conor, cls.id, 0)
+        ok_claim, _ = claim_position(vantest, cls.id, 0)
         self.assertTrue(ok_claim)
         cls.refresh_from_db()
-        self.assertEqual(cls.coach_1, conor)
+        self.assertEqual(cls.coach_1, vantest)
 
-        ok_dup, _ = claim_position(eric, cls.id, 0)
+        ok_dup, _ = claim_position(vanessa, cls.id, 0)
         self.assertFalse(ok_dup)
         self.assertGreaterEqual(ScheduleAuditLog.objects.count(), 2)
 
     def test_coverage_email_alerts_fire_on_release_and_claim(self):
-        eric = User.objects.get(username='eric')
-        eric.email = 'eric@example.com'
-        eric.save(update_fields=['email'])
-        conor = User.objects.get(username='conor')
-        conor.email = 'conor@example.com'
-        conor.save(update_fields=['email'])
+        vanessa = User.objects.get(username='vanessa')
+        vanessa.email = 'vanessa@example.com'
+        vanessa.save(update_fields=['email'])
+        vantest = User.objects.get(username='vantest')
+        vantest.email = 'vantest@example.com'
+        vantest.save(update_fields=['email'])
 
-        cls = GymClass.objects.filter(coach_1=eric).first()
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
 
         with self.captureOnCommitCallbacks(execute=True):
-            ok, _ = release_position(eric, cls.id, 0)
+            ok, _ = release_position(vanessa, cls.id, 0)
             self.assertTrue(ok)
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('Coverage Needed', mail.outbox[0].subject)
 
         with self.captureOnCommitCallbacks(execute=True):
-            ok_claim, _ = claim_position(conor, cls.id, 0)
+            ok_claim, _ = claim_position(vantest, cls.id, 0)
             self.assertTrue(ok_claim)
 
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn('Class Covered', mail.outbox[1].subject)
 
     def test_authenticated_views_and_admin_permissions(self):
-        eric = User.objects.get(username='eric')
+        vanessa = User.objects.get(username='vanessa')
         owner = User.objects.get(username='owner')
 
-        self.client.force_login(eric)
+        self.client.force_login(vanessa)
         self.assertEqual(self.client.get(reverse('schedule:my_schedule')).status_code, 200)
         self.assertEqual(self.client.get(reverse('schedule:available_classes')).status_code, 200)
         self.assertEqual(self.client.get(reverse('schedule:full_schedule')).status_code, 200)

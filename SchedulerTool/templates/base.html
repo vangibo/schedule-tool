@@ -37,29 +37,29 @@
     <!-- F45 Signature Top Accent Bar -->
     <div class="h-1.5 w-full bg-gradient-to-r from-f45navy via-f45red to-f45navy"></div>
 
-    <header class="h-[64px] bg-white/75 backdrop-blur-xl border-b border-white/80 shadow-sm px-5 flex items-center justify-between sticky top-0 z-30">
-      <div class="flex items-center gap-3">
+    <header class="min-h-[60px] py-2 bg-white/75 backdrop-blur-xl border-b border-white/80 shadow-sm px-3 sm:px-5 flex items-center justify-between gap-2 sticky top-0 z-30">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <button id="mobile-menu-btn" type="button"
-                class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/70 border border-slate-200 text-f45navy hover:bg-white transition"
+                class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/70 border border-slate-200 text-f45navy hover:bg-white transition shrink-0"
                 aria-label="Toggle Menu">&#9776;</button>
-        <div class="flex items-center gap-3">
-          <div class="px-2.5 py-1.5 rounded-lg bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-lg tracking-wider shadow-sm border-b-2 border-f45red shrink-0" aria-hidden="true">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-base sm:text-lg tracking-wider shadow-sm border-b-2 border-f45red shrink-0" aria-hidden="true">
             O&amp;B
           </div>
-          <div>
-            <span class="font-display font-extrabold text-xl tracking-wide uppercase leading-none block text-f45navy">
+          <div class="min-w-0">
+            <span class="font-display font-extrabold text-base sm:text-xl tracking-wide uppercase leading-none block text-f45navy whitespace-nowrap truncate">
               O&amp;B Scheduler
             </span>
-            <span class="text-[11px] font-semibold uppercase tracking-widest text-f45red block mt-0.5">
+            <span class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider sm:tracking-widest text-f45red block mt-0.5 whitespace-nowrap truncate">
               F45 Oak &amp; Broadway
             </span>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2 py-1 pl-1 pr-3.5 bg-white/70 backdrop-blur-md border border-white/90 rounded-full shadow-sm">
-          <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-sm"
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="flex items-center gap-2 p-0.5 sm:py-1 sm:pl-1 sm:pr-3.5 bg-white/70 backdrop-blur-md border border-white/90 rounded-full shadow-sm">
+          <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-sm shrink-0"
                 style="background: {{ request.user.profile.color|default:'#18125A' }}">
             {{ request.user.profile.initials|default:'OB' }}
           </span>
@@ -73,7 +73,7 @@
 
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
-          <button type="submit" class="px-4 py-1.5 text-xs font-bold rounded-full bg-white/80 hover:bg-f45red hover:text-white border border-slate-200 text-f45navy shadow-sm transition">
+          <button type="submit" class="px-3 sm:px-4 py-1.5 text-xs font-bold rounded-full bg-white/80 hover:bg-f45red hover:text-white border border-slate-200 text-f45navy shadow-sm whitespace-nowrap transition">
             Sign Out
           </button>
         </form>
@@ -123,17 +123,12 @@
 
       <main class="flex-1 p-4 sm:p-6 min-w-0">
         <!-- Rolling 4-Week Selector Bar -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" aria-label="Rolling 4-Week Selector">
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-5" aria-label="Rolling 4-Week Selector">
           {% for w in weeks %}
           <a href="?week={{ w.week_key }}{% if week_scope %}&scope=selected{% endif %}"
-             class="rounded-2xl p-3.5 border backdrop-blur-xl text-left flex items-center justify-between gap-2 transition {% if w.week_key == selected_week_key %}bg-f45navy/95 text-white border-f45red/70 border-b-4 shadow-lg{% else %}bg-white/65 text-slate-900 border-white/80 shadow-sm hover:bg-white/85{% endif %}">
-            <div>
-              <span class="text-xs font-extrabold uppercase tracking-wide block">{{ w.title }}</span>
-              <span class="text-[11px] opacity-80 block">{{ w.range_label }}</span>
-            </div>
-            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap {% if w.week_key == selected_week_key %}bg-f45red text-white{% elif w.open_count == 0 %}bg-emerald-500/20 text-emerald-900{% else %}bg-amber-400/30 text-amber-900{% endif %}">
-              {% if w.open_count == 0 %}Staffed{% else %}{{ w.open_count }} Open{% endif %}
-            </span>
+             class="rounded-2xl p-3 sm:p-3.5 border backdrop-blur-xl text-left flex flex-col justify-center transition {% if w.week_key == selected_week_key %}bg-f45navy/95 text-white border-f45red/70 border-b-4 shadow-lg{% else %}bg-white/65 text-slate-900 border-white/80 shadow-sm hover:bg-white/85{% endif %}">
+            <span class="text-xs font-extrabold uppercase tracking-wide block whitespace-nowrap truncate">{{ w.title }}</span>
+            <span class="text-[11px] opacity-80 block mt-0.5 whitespace-nowrap">{{ w.range_label }}</span>
           </a>
           {% endfor %}
         </section>

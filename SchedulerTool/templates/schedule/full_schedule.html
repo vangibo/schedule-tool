@@ -22,7 +22,7 @@
       </p>
     </div>
 
-    <form method="get" class="flex gap-2.5 flex-wrap">
+    <form method="get" class="flex items-center gap-2.5 flex-wrap">
       <input type="hidden" name="week" value="{{ selected_week_key }}" />
       <select name="status" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter by status">
         <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
@@ -33,6 +33,13 @@
         <option value="yellow" {% if status_filter == 'yellow' %}selected{% endif %}>1 Open (Yellow)</option>
         <option value="red" {% if status_filter == 'red' %}selected{% endif %}>2 Open (Red)</option>
       </select>
+      {% if is_owner %}
+      <button type="button" id="btn-export-schedule"
+              class="px-4 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-md transition whitespace-nowrap flex items-center gap-1.5">
+        <span>&#128247;</span>
+        <span>Export as Image</span>
+      </button>
+      {% endif %}
     </form>
   </div>
 
@@ -228,4 +235,259 @@
     </table>
   </div>
 </section>
+
+{% if is_owner %}
+<script>
+  (function () {
+    const exportBtn = document.getElementById('btn-export-schedule');
+    if (!exportBtn) return;
+
+    const scheduleExportData = {
+      title: "{{ selected_week.title|escapejs }}",
+      rangeLabel: "{{ selected_week.range_label|escapejs }}",
+      weekKey: "{{ selected_week_key|escapejs }}",
+      headers: [
+        "Time",
+        {% for d in selected_week.days|slice:":6" %}"{{ d.header_label|escapejs }}",{% endfor %}
+        "Sat / Sun",
+        "{{ selected_week.days.6.header_label|escapejs }}"
+      ],
+      rows: [
+        {% for row in timetable_rows %}
+        {
+          weekdayTime: "{{ row.weekday_time|escapejs }}",
+          weekendTime: "{{ row.weekend_time|escapejs }}",
+          cells: [
+            {% for cell_classes in row.weekdays %}
+              [
+                {% for cls in cell_classes %}
+                {
+                  className: "{{ cls.class_name|escapejs }}",
+                  status: "{{ cls.status|escapejs }}",
+                  c1: "{% if cls.coach_1 %}{{ cls.coach_1.first_name|default:cls.coach_1.username|escapejs }}{% else %}Available{% endif %}",
+                  c1Color: "{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#d97706'|escapejs }}{% else %}#d97706{% endif %}",
+                  c1Open: {% if cls.coach_1 %}false{% else %}true{% endif %},
+                  c2: "{% if cls.coach_2 %}{{ cls.coach_2.first_name|default:cls.coach_2.username|escapejs }}{% else %}Available{% endif %}",
+                  c2Color: "{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#d97706'|escapejs }}{% else %}#d97706{% endif %}",
+                  c2Open: {% if cls.coach_2 %}false{% else %}true{% endif %}
+                }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+              ],
+            {% endfor %}
+            [
+              {% for cls in row.sunday %}
+              {
+                className: "{{ cls.class_name|escapejs }}",
+                status: "{{ cls.status|escapejs }}",
+                c1: "{% if cls.coach_1 %}{{ cls.coach_1.first_name|default:cls.coach_1.username|escapejs }}{% else %}Available{% endif %}",
+                c1Color: "{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#d97706'|escapejs }}{% else %}#d97706{% endif %}",
+                c1Open: {% if cls.coach_1 %}false{% else %}true{% endif %},
+                c2: "{% if cls.coach_2 %}{{ cls.coach_2.first_name|default:cls.coach_2.username|escapejs }}{% else %}Available{% endif %}",
+                c2Color: "{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#d97706'|escapejs }}{% else %}#d97706{% endif %}",
+                c2Open: {% if cls.coach_2 %}false{% else %}true{% endif %}
+              }{% if not forloop.last %},{% endif %}
+              {% endfor %}
+            ]
+          ]
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+      ]
+    };
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.closePath();
+    }
+
+    function renderScheduleCanvas() {
+      const W = 1800;
+      const padX = 36;
+      const headerH = 96;
+      const thH = 44;
+      const rowH = 88;
+      const footerH = 38;
+      const H = headerH + thH + scheduleExportData.rows.length * rowH + footerH + 24;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(0, 0, W, H);
+
+      // F45 Brand Header Banner
+      ctx.fillStyle = '#18125A';
+      ctx.fillRect(0, 0, W, headerH);
+      ctx.fillStyle = '#C8102E';
+      ctx.fillRect(0, headerH - 6, W, 6);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 32px Inter, system-ui, sans-serif';
+      ctx.fillText('O&B SCHEDULER · F45 OAK & BROADWAY', padX, 46);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 18px Inter, system-ui, sans-serif';
+      ctx.fillText(scheduleExportData.title.toUpperCase() + '  (' + scheduleExportData.rangeLabel + ')', padX, 74);
+
+      // Table column widths: Time (110), 6 weekdays (216 each), Sat/Sun (106), Sun (288) -> wait: 110 + 6*218 + 108 + 218 = 1744 -> 1800 - 72 = 1728
+      const tableW = W - padX * 2;
+      const colWidths = [110, 214, 214, 214, 214, 214, 214, 110, 224];
+      const colX = [];
+      let cx = padX;
+      colWidths.forEach((w) => {
+        colX.push(cx);
+        cx += w;
+      });
+
+      // Table Header
+      const thY = headerH + 14;
+      scheduleExportData.headers.forEach((h, i) => {
+        ctx.fillStyle = (i === 0 || i === 7) ? '#110D42' : '#18125A';
+        ctx.fillRect(colX[i], thY, colWidths[i], thH);
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.strokeRect(colX[i], thY, colWidths[i], thH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 15px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(h.toUpperCase(), colX[i] + colWidths[i] / 2, thY + thH / 2);
+      });
+
+      // Table Rows
+      const statusColors = {
+        green: { bg: '#ecfdf5', border: '#6ee7b7' },
+        yellow: { bg: '#fffbeb', border: '#fcd34d' },
+        red: { bg: '#fef2f2', border: '#fca5a5' },
+      };
+
+      scheduleExportData.rows.forEach((row, rIdx) => {
+        const ry = thY + thH + rIdx * rowH;
+
+        // Draw 9 columns: 0=weekdayTime, 1..6=Mon..Sat, 7=weekendTime, 8=Sun
+        for (let c = 0; c < 9; c++) {
+          const x = colX[c];
+          const w = colWidths[c];
+
+          ctx.fillStyle = (c === 0 || c === 7) ? '#f8fafc' : '#ffffff';
+          ctx.fillRect(x, ry, w, rowH);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, ry, w, rowH);
+
+          if (c === 0 || c === 7) {
+            const label = c === 0 ? row.weekdayTime : row.weekendTime;
+            ctx.fillStyle = c === 7 ? '#18125A' : '#0f172a';
+            ctx.font = '700 14px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, x + w / 2, ry + rowH / 2);
+            continue;
+          }
+
+          const cellIdx = c <= 6 ? c - 1 : 6;
+          const classes = row.cells[cellIdx] || [];
+          if (classes.length === 0) continue;
+
+          const cls = classes[0];
+          const palette = statusColors[cls.status] || statusColors.green;
+          const boxX = x + 6;
+          const boxY = ry + 6;
+          const boxW = w - 12;
+          const boxH = rowH - 12;
+
+          ctx.fillStyle = palette.bg;
+          ctx.strokeStyle = palette.border;
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, boxX, boxY, boxW, boxH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          if (cls.className) {
+            ctx.fillStyle = '#3730a3';
+            ctx.font = '700 11px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(cls.className, boxX + 8, boxY + 5);
+          }
+
+          const slotTop = cls.className ? boxY + 22 : boxY + 10;
+          const slotH = boxY + boxH - slotTop - 6;
+          const slotW = (boxW - 14) / 2;
+
+          [
+            { name: cls.c1, color: cls.c1Color, open: cls.c1Open, sx: boxX + 5 },
+            { name: cls.c2, color: cls.c2Color, open: cls.c2Open, sx: boxX + 9 + slotW },
+          ].forEach((slot) => {
+            ctx.fillStyle = slot.open ? '#fffbeb' : '#ffffff';
+            ctx.strokeStyle = slot.open ? '#d97706' : '#e2e8f0';
+            ctx.lineWidth = 1;
+            roundRect(ctx, slot.sx, slotTop, slotW, slotH, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Color dot
+            ctx.fillStyle = slot.open ? '#d97706' : slot.color;
+            ctx.beginPath();
+            ctx.arc(slot.sx + 10, slotTop + slotH / 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Coach name
+            ctx.fillStyle = slot.open ? '#92400e' : '#0f172a';
+            ctx.font = '700 12px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            const maxChars = 11;
+            const displayName = slot.name.length > maxChars ? slot.name.slice(0, maxChars - 1) + '…' : slot.name;
+            ctx.fillText(displayName, slot.sx + 18, slotTop + slotH / 2);
+          });
+        }
+      });
+
+      // Footer
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 13px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Generated from O&B Scheduler · Green = Fully Staffed · Yellow = 1 Open · Red = 2 Open', padX, H - footerH / 2);
+
+      return canvas;
+    }
+
+    exportBtn.addEventListener('click', async () => {
+      const canvas = renderScheduleCanvas();
+      const filename = 'OB-Schedule-' + scheduleExportData.weekKey + '.png';
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], filename, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'O&B Scheduler - ' + scheduleExportData.title,
+            });
+            return;
+          } catch (_) {
+            // Fall back to direct download if share sheet is dismissed
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    });
+  })();
+</script>
+{% endif %}
 {% endblock %}

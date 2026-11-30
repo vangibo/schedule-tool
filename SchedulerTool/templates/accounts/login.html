@@ -83,7 +83,10 @@
                  class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
         <div>
-          <label for="login-password" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Password</label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="login-password" class="block text-xs font-bold uppercase tracking-wide text-f45navy">Password</label>
+            <a href="{% url 'accounts:password_reset' %}" class="text-[11px] font-semibold text-f45red hover:underline">Forgot password?</a>
+          </div>
           <input id="login-password" name="password" type="password" placeholder="Enter password" required
                  class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>

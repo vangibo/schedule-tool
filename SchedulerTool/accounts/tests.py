@@ -93,3 +93,13 @@ class TokenAuthenticationTests(TestCase):
         res = self.client.get(verify_url)
         self.assertEqual(res.status_code, 302)
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_password_reset_flow_renders_and_sends_email(self):
+        User.objects.create_user(username='resetcoach', email='reset@example.com', password='OldPassword123!')
+        reset_url = reverse('accounts:password_reset')
+        self.assertEqual(self.client.get(reset_url).status_code, 200)
+
+        res = self.client.post(reset_url, {'email': 'reset@example.com'})
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Password reset', mail.outbox[0].subject)

@@ -40,6 +40,7 @@ class ResendOrConsoleEmailBackend(ConsoleEmailBackend):
                 headers={
                     'Authorization': f'Bearer {resend_key}',
                     'Content-Type': 'application/json',
+                    'User-Agent': 'OBScheduler/1.0',
                 },
                 method='POST',
             )

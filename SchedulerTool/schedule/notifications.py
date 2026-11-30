@@ -33,6 +33,7 @@ def _send_resend_email(to_emails, subject, text_body, html_body):
                 headers={
                     'Authorization': f'Bearer {resend_key}',
                     'Content-Type': 'application/json',
+                    'User-Agent': 'OBScheduler/1.0',
                 },
                 method='POST',
             )

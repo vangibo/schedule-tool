@@ -132,6 +132,7 @@ def send_auth_email(to_email, verify_url):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
+                'User-Agent': 'OBScheduler/1.0',
             },
             method='POST',
         )

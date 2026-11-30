@@ -1,6 +1,23 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
+
+TIME_TO_ROW_ORDER = {
+    '5:30 am': 1,
+    '7:30 am_wknd': 1,
+    '6:30 am': 2,
+    '8:45 am': 2,
+    '7:30 am': 3,
+    '10:00 am': 3,
+    '11:30 am': 4,
+    '9:15 am': 5,
+    '12:15 pm': 6,
+    '4:30 pm': 7,
+    '5:30 pm': 8,
+    '6:30 pm': 9,
+}
 
 
 DAY_CHOICES = [
@@ -91,6 +108,18 @@ class GymClass(models.Model):
     def clean(self):
         if self.coach_1 and self.coach_2 and self.coach_1 == self.coach_2:
             raise ValidationError('A class cannot have the same coach in both positions.')
+
+    def save(self, *args, **kwargs):
+        if self.date:
+            self.day_of_week = self.date.weekday()
+            self.week_start = self.date - timedelta(days=self.day_of_week)
+        if self.time_label:
+            norm = ' '.join(self.time_label.strip().lower().split())
+            if norm == '7:30 am' and self.day_of_week >= 5:
+                self.row_order = 1
+            elif norm in TIME_TO_ROW_ORDER:
+                self.row_order = TIME_TO_ROW_ORDER[norm]
+        super().save(*args, **kwargs)
 
     @property
     def open_positions_count(self):

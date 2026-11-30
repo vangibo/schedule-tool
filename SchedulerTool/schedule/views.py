@@ -5,7 +5,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from .models import DAY_CHOICES, GymClass
+from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass
 from .services import TIME_ROWS, claim_position, release_position, sync_rolling_window
 
 
@@ -124,14 +124,19 @@ def full_schedule_view(request):
 
     week_classes = [c for c in ctx['all_classes'] if c.week_start == ctx['selected_week']['week_start']]
 
-    # Group classes into timetable rows matching TIME_ROWS
+    # Group classes into timetable rows, matching time_label first so manual Admin entries land in the right slot
     class_map = {}
     for cls in week_classes:
         if status_filter == 'needs-coverage' and cls.status == 'green':
             continue
         if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
             continue
-        class_map.setdefault((cls.row_order, cls.day_of_week), []).append(cls)
+        norm_time = ' '.join((cls.time_label or '').strip().lower().split())
+        if norm_time == '7:30 am' and cls.day_of_week >= 5:
+            ro = 1
+        else:
+            ro = TIME_TO_ROW_ORDER.get(norm_time, cls.row_order)
+        class_map.setdefault((ro, cls.day_of_week), []).append(cls)
 
     rows = []
     for row_def in TIME_ROWS:

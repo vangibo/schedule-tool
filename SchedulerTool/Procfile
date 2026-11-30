@@ -1,1 +1,1 @@
-web: gunicorn SchedulerTool.wsgi --log-file -
+web: python manage.py migrate --noinput && gunicorn SchedulerTool.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3 --log-file -

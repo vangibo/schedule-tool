@@ -52,8 +52,8 @@ RUN DJANGO_DEBUG=False \
 RUN chown -R appuser:appgroup /app
 USER appuser
 
-# Expose port 8000 for Gunicorn
+# Expose port 8000 for Gunicorn (Railway overrides this with $PORT at runtime)
 EXPOSE 8000
 
-# Start Gunicorn serving the Django WSGI application
-CMD ["gunicorn", "SchedulerTool.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+# Run migrations and start Gunicorn bound to Railway's $PORT (defaults to 8000)
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn SchedulerTool.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3"]

@@ -147,8 +147,5 @@ DEFAULT_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'O&B Scheduler <onboard
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 RESEND_FROM_EMAIL = DEFAULT_FROM_EMAIL
 
-# Coverage SMS Alerts (Twilio in production, terminal print in local dev)
-COVERAGE_SMS_ALERTS = os.environ.get('COVERAGE_SMS_ALERTS', 'True').lower() in ('true', '1', 'yes')
-TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
-TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
-TWILIO_FROM_NUMBER = os.environ.get('TWILIO_FROM_NUMBER', '')
+# Coverage Email Alerts
+COVERAGE_EMAIL_ALERTS = os.environ.get('COVERAGE_EMAIL_ALERTS', 'True').lower() in ('true', '1', 'yes')

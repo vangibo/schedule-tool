@@ -1,0 +1,23 @@
+# Python / Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Local Database & Secrets
+db.sqlite3
+db.sqlite3-journal
+.env
+*.json
+
+# Collected Static Files (generated inside Docker image during build)
+staticfiles/
+
+# Git & IDE Files
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log

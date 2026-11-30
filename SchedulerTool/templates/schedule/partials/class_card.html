@@ -1,0 +1,93 @@
+<div class="rounded-2xl border border-white/75 backdrop-blur-xl p-4 shadow-md flex flex-col gap-3 border-t-4 transition hover:shadow-lg {% if cls.status == 'green' %}bg-white/65 border-t-emerald-500{% elif cls.status == 'yellow' %}bg-amber-50/70 border-t-amber-500{% else %}bg-red-50/70 border-t-red-500{% endif %}">
+  <div class="flex items-start justify-between gap-2">
+    <div>
+      <div class="font-bold text-sm text-slate-900">
+        {% if hide_day_header %}
+          {{ cls.time_label }}
+        {% else %}
+          {{ cls.date|date:"D, M j" }} &middot; {{ cls.time_label }}
+        {% endif %}
+      </div>
+      {% if cls.class_name %}
+        <span class="inline-block mt-1 bg-indigo-500/15 text-indigo-900 text-[11px] font-bold px-2 py-0.5 rounded-md border border-indigo-300/50">{{ cls.class_name }}</span>
+      {% endif %}
+    </div>
+    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap backdrop-blur-sm border {% if cls.status == 'green' %}bg-emerald-500/15 text-emerald-900 border-emerald-300/70{% elif cls.status == 'yellow' %}bg-amber-500/15 text-amber-900 border-amber-300/70{% else %}bg-red-500/15 text-red-900 border-red-300/70{% endif %}">
+      {{ cls.status_label }}
+    </span>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    {# Position 1 #}
+    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border {% if not cls.coach_1 %}bg-amber-100/55 border-dashed border-amber-400{% elif cls.coach_1_id == request.user.id %}bg-blue-500/15 border-blue-300/80{% else %}bg-white/55 border-white/80{% endif %}">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-[11px] font-bold text-slate-500 uppercase">Pos 1</span>
+        {% if cls.coach_1 %}
+          <span class="inline-flex items-center gap-1.5 font-bold text-sm text-slate-900">
+            <span class="w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+          </span>
+        {% else %}
+          <span class="text-xs font-bold text-amber-800">Available for Coverage</span>
+        {% endif %}
+      </div>
+
+      {% if not is_owner %}
+        {% if cls.coach_1_id == request.user.id %}
+          <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25 transition">Release Class</button>
+          </form>
+        {% elif not cls.coach_1 %}
+          <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    {% if cls.coach_2_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
+              Claim Class
+            </button>
+          </form>
+        {% endif %}
+      {% else %}
+        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 border border-white text-slate-700 hover:bg-white transition">Edit in Admin</a>
+      {% endif %}
+    </div>
+
+    {# Position 2 #}
+    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border {% if not cls.coach_2 %}bg-amber-100/55 border-dashed border-amber-400{% elif cls.coach_2_id == request.user.id %}bg-blue-500/15 border-blue-300/80{% else %}bg-white/55 border-white/80{% endif %}">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-[11px] font-bold text-slate-500 uppercase">Pos 2</span>
+        {% if cls.coach_2 %}
+          <span class="inline-flex items-center gap-1.5 font-bold text-sm text-slate-900">
+            <span class="w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+          </span>
+        {% else %}
+          <span class="text-xs font-bold text-amber-800">Available for Coverage</span>
+        {% endif %}
+      </div>
+
+      {% if not is_owner %}
+        {% if cls.coach_2_id == request.user.id %}
+          <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25 transition">Release Class</button>
+          </form>
+        {% elif not cls.coach_2 %}
+          <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    {% if cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
+              Claim Class
+            </button>
+          </form>
+        {% endif %}
+      {% else %}
+        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 border border-white text-slate-700 hover:bg-white transition">Edit in Admin</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

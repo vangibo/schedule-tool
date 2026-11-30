@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}My Schedule · O&amp;B Scheduler{% endblock %}
+
+{% block content %}
+<section>
+  <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
+    <div>
+      <h2 class="text-xl font-extrabold text-slate-900">{% if is_owner %}Classes Needing Coverage{% else %}My Schedule{% endif %}</h2>
+      <p class="text-sm text-slate-600 mt-0.5">
+        {% if is_owner %}
+          Open coaching positions across the rolling 4-week schedule. Manage assignments directly in Django Admin.
+        {% else %}
+          Classes assigned to {{ request.user.profile.display_name }}, organized by day. Click "Release Class" if you need coverage.
+        {% endif %}
+      </p>
+    </div>
+
+    <form method="get" class="flex gap-2.5 flex-wrap">
+      <input type="hidden" name="week" value="{{ selected_week_key }}" />
+      <select name="scope" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter My Schedule by week">
+        <option value="selected" {% if week_scope == 'selected' %}selected{% endif %}>Selected Week Only</option>
+        <option value="all" {% if week_scope == 'all' %}selected{% endif %}>All 4 Weeks</option>
+      </select>
+    </form>
+  </div>
+
+  {% if is_owner %}
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+      {% for cls in needing_coverage %}
+        {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=False %}
+      {% empty %}
+        <div class="col-span-full bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
+          All classes in this view are fully staffed (Green)!
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="flex flex-col gap-4">
+      {% for group in day_groups %}
+        <div class="bg-white/50 backdrop-blur-xl border border-white/75 rounded-2xl shadow-md overflow-hidden">
+          <div class="bg-white/50 border-b border-white/70 px-4 py-2.5 flex items-center justify-between gap-2">
+            <span class="text-sm font-extrabold text-brand">{{ group.label }}</span>
+            <span class="text-xs font-semibold text-slate-600">
+              {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
+            </span>
+          </div>
+          <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {% for cls in group.classes %}
+              {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+            {% endfor %}
+          </div>
+        </div>
+      {% empty %}
+        <div class="bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
+          You have no assigned classes in this view. Check &ldquo;Available Classes&rdquo; to claim open slots.
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

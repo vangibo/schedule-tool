@@ -1,0 +1,44 @@
+services:
+  # PostgreSQL Database Service
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ob_scheduler}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      # Persist database data across container restarts
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ob_scheduler}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Django + Gunicorn + WhiteNoise Web Service
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Core Django settings (override these in a .env file for production)
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-False}
+      # Points Django to the PostgreSQL container above (or override with Railway/external URL)
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@db:5432/ob_scheduler}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+    # Run database migrations on startup, then launch Gunicorn
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             gunicorn SchedulerTool.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+
+volumes:
+  postgres_data:

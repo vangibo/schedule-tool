@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}{% if is_owner %}Live Gym Schedule{% else %}Full Gym Schedule{% endif %} · O&amp;B Scheduler{% endblock %}
+
+{% block content %}
+<section>
+  <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
+    <div>
+      <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+        {% if is_owner %}
+          Live Gym Schedule
+          <span class="bg-emerald-500/20 text-emerald-900 border border-emerald-300/70 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">REAL-TIME ADMIN</span>
+        {% else %}
+          Weekly Gym Schedule
+        {% endif %}
+      </h2>
+      <p class="text-sm text-slate-600 mt-0.5">
+        {% if is_owner %}
+          Monitor all coach assignments and coverage gaps in real time. Click any class to manage it in Django Admin.
+        {% else %}
+          Complete weekly timetable. Release your assigned classes or claim any open coaching position.
+        {% endif %}
+      </p>
+    </div>
+
+    <form method="get" class="flex gap-2.5 flex-wrap">
+      <input type="hidden" name="week" value="{{ selected_week_key }}" />
+      <select name="status" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter by status">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+        {% if is_owner %}
+        <option value="needs-coverage" {% if status_filter == 'needs-coverage' %}selected{% endif %}>Needs Coverage (Yellow &amp; Red)</option>
+        {% endif %}
+        <option value="green" {% if status_filter == 'green' %}selected{% endif %}>Fully Staffed (Green)</option>
+        <option value="yellow" {% if status_filter == 'yellow' %}selected{% endif %}>1 Open (Yellow)</option>
+        <option value="red" {% if status_filter == 'red' %}selected{% endif %}>2 Open (Red)</option>
+      </select>
+    </form>
+  </div>
+
+  <div class="bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto">
+    <table class="w-full min-w-[1120px] border-collapse table-fixed">
+      <thead>
+        <tr>
+          <th class="w-[88px] bg-brand-dark/95 text-white p-2.5 text-xs font-bold text-center border border-white/15">Time</th>
+          {% for d in selected_week.days|slice:":6" %}
+            <th class="bg-brand/95 text-white p-2.5 text-xs font-bold text-center border border-white/15">{{ d.header_label }}</th>
+          {% endfor %}
+          <th class="w-[84px] bg-brand-dark/95 text-white p-2.5 text-[11px] font-bold text-center border border-white/15">Sat / Sun Hours</th>
+          <th class="bg-brand/95 text-white p-2.5 text-xs font-bold text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in timetable_rows %}
+        <tr>
+          <td class="border border-white/60 p-1.5 bg-white/45 font-bold text-xs text-slate-900 text-center align-middle">{{ row.weekday_time }}</td>
+
+          {% for cell_classes in row.weekdays %}
+            {% if not cell_classes %}
+              <td class="border border-white/60 p-1.5 bg-white/20"></td>
+            {% else %}
+              <td class="border border-white/60 p-1.5 align-top bg-white/30">
+                {% for cls in cell_classes %}
+                  <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %} {% if is_owner %}cursor-pointer hover:shadow-md hover:-translate-y-0.5{% endif %}"
+                       {% if is_owner %}onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="Edit in Django Admin"{% endif %}>
+                    {% if cls.class_name or is_owner %}
+                    <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                      {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
+                      {% if is_owner %}<span class="text-slate-600">Admin</span>{% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="grid grid-cols-2 gap-1">
+                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_1 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                        {% if not is_owner %}
+                          {% if cls.coach_1_id == request.user.id %}
+                            <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
+                            </form>
+                          {% elif not cls.coach_1 and cls.coach_2_id != request.user.id %}
+                            <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
+                            </form>
+                          {% endif %}
+                        {% endif %}
+                      </div>
+
+                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_2 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                        {% if not is_owner %}
+                          {% if cls.coach_2_id == request.user.id %}
+                            <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
+                            </form>
+                          {% elif not cls.coach_2 and cls.coach_1_id != request.user.id %}
+                            <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
+                            </form>
+                          {% endif %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </td>
+            {% endif %}
+          {% endfor %}
+
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-brand text-center align-middle">{{ row.weekend_time }}</td>
+
+          {% if not row.sunday %}
+            <td class="border border-white/60 p-1.5 bg-white/20"></td>
+          {% else %}
+            <td class="border border-white/60 p-1.5 align-top bg-white/30">
+              {% for cls in row.sunday %}
+                <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %} {% if is_owner %}cursor-pointer hover:shadow-md hover:-translate-y-0.5{% endif %}"
+                     {% if is_owner %}onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="Edit in Django Admin"{% endif %}>
+                  {% if cls.class_name or is_owner %}
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                    {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
+                    {% if is_owner %}<span class="text-slate-600">Admin</span>{% endif %}
+                  </div>
+                  {% endif %}
+                  <div class="grid grid-cols-2 gap-1">
+                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      <span class="flex items-center gap-1 truncate max-w-full">
+                        {% if cls.coach_1 %}
+                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                          {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                        {% else %}
+                          Available
+                        {% endif %}
+                      </span>
+                      {% if not is_owner %}
+                        {% if cls.coach_1_id == request.user.id %}
+                          <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
+                          </form>
+                        {% elif not cls.coach_1 and cls.coach_2_id != request.user.id %}
+                          <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
+                          </form>
+                        {% endif %}
+                      {% endif %}
+                    </div>
+                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      <span class="flex items-center gap-1 truncate max-w-full">
+                        {% if cls.coach_2 %}
+                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                          {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                        {% else %}
+                          Available
+                        {% endif %}
+                      </span>
+                      {% if not is_owner %}
+                        {% if cls.coach_2_id == request.user.id %}
+                          <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
+                          </form>
+                        {% elif not cls.coach_2 and cls.coach_1_id != request.user.id %}
+                          <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
+                          </form>
+                        {% endif %}
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

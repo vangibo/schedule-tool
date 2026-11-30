@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>O&amp;B Scheduler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <!-- Authentication Screen -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon" aria-hidden="true">O&amp;B</div>
+        <div>
+          <h1>O&amp;B Scheduler</h1>
+          <p class="subtitle">Coach Scheduling &amp; Class Coverage</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="auth-form" autocomplete="off">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input id="login-username" type="text" placeholder="e.g. eric, kristy, or owner" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Enter password" required />
+        </div>
+        <div id="login-error" class="form-error hidden" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="quick-login-section">
+        <div class="divider"><span>Quick Demo Sign-In</span></div>
+        <p class="quick-hint">
+          Open multiple browser tabs and sign into different accounts to test real-time sync.
+          <br />Default passwords: <code>owner123</code> (Owner) &middot; <code>coach123</code> (Coaches)
+        </p>
+        <div class="quick-login-owner">
+          <button type="button" class="btn btn-owner-quick" data-quick-user="owner">
+            <span class="role-dot owner-dot"></span> Gym Owner / Admin
+          </button>
+        </div>
+        <div id="quick-coach-buttons" class="quick-coach-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Toggle Menu">&#9776;</button>
+          <div class="brand-compact">
+            <div class="brand-icon small" aria-hidden="true">O&amp;B</div>
+            <div>
+              <span class="brand-title">O&amp;B Scheduler</span>
+              <span class="brand-sub">Schedule &amp; Coverage</span>
+            </div>
+          </div>
+        </div>
+
+      <div class="topbar-right">
+        <div class="user-badge">
+          <span id="user-avatar" class="user-avatar"></span>
+          <div class="user-meta">
+            <span id="user-name" class="user-name"></span>
+            <span id="user-role" class="user-role"></span>
+          </div>
+        </div>
+
+        <button id="btn-logout" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside id="sidebar" class="sidebar">
+        <nav class="nav-menu" aria-label="Main Navigation">
+          <button class="nav-item active" data-view="my-schedule">
+            <span class="nav-icon">&#128197;</span>
+            <span>My Schedule</span>
+            <span id="badge-my-count" class="nav-badge">0</span>
+          </button>
+
+          <button class="nav-item" data-view="available-classes">
+            <span class="nav-icon">&#128226;</span>
+            <span>Available Classes</span>
+            <span id="badge-open-count" class="nav-badge warn">0</span>
+          </button>
+
+          <button id="nav-coach-weekly" class="nav-item" data-view="weekly-schedule">
+            <span class="nav-icon">&#128467;</span>
+            <span>Full Gym Schedule</span>
+          </button>
+
+          <button id="nav-owner-live" class="nav-item owner-only hidden" data-view="live-schedule">
+            <span class="nav-icon">&#9889;</span>
+            <span>See Live Schedule</span>
+            <span id="badge-attention-count" class="nav-badge danger">0</span>
+          </button>
+        </nav>
+
+        <div id="owner-sidebar-tools" class="sidebar-tools owner-only hidden">
+          <h4>Admin Tools</h4>
+          <button id="btn-add-class" class="btn btn-secondary btn-sm btn-block">+ Add Class Slot</button>
+          <button id="btn-reset-schedule" class="btn btn-ghost btn-sm btn-block danger-text">Reset Default Schedule</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <!-- Rolling 4-Week Selector Bar -->
+        <section id="week-selector-bar" class="week-selector-bar" aria-label="Rolling 4-Week Selector"></section>
+
+        <!-- View: My Schedule -->
+        <section id="view-my-schedule" class="view-section active">
+          <div class="view-header">
+            <div>
+              <h2 id="my-schedule-title">My Schedule</h2>
+              <p id="my-schedule-subtitle" class="view-subtitle"></p>
+            </div>
+            <div class="filter-bar">
+              <select id="filter-my-week" class="select-input" aria-label="Filter My Schedule by week">
+                <option value="selected">Selected Week Only</option>
+                <option value="all">All 4 Weeks</option>
+              </select>
+            </div>
+          </div>
+          <div id="my-schedule-content" class="my-schedule-days"></div>
+        </section>
+
+        <!-- View: Available Classes -->
+        <section id="view-available-classes" class="view-section hidden">
+          <div class="view-header">
+            <div>
+              <h2>Available Classes for Coverage</h2>
+              <p class="view-subtitle">Open coaching positions across the rolling 4-week schedule. Claim a position to immediately populate the schedule.</p>
+            </div>
+            <div class="filter-bar">
+              <select id="filter-open-week" class="select-input" aria-label="Filter by week">
+                <option value="all">All 4 Weeks</option>
+                <option value="selected">Selected Week Only</option>
+              </select>
+              <select id="filter-open-day" class="select-input" aria-label="Filter by day">
+                <option value="all">All Days</option>
+              </select>
+            </div>
+          </div>
+          <div id="available-classes-content" class="cards-grid"></div>
+        </section>
+
+        <!-- View: Full Weekly Schedule (Coaches) -->
+        <section id="view-weekly-schedule" class="view-section hidden">
+          <div class="view-header">
+            <div>
+              <h2>Weekly Gym Schedule</h2>
+              <p class="view-subtitle">Complete weekly timetable. Release your assigned classes or claim any open coaching position.</p>
+            </div>
+            <div class="filter-bar">
+              <select id="filter-coach-status" class="select-input" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="green">Fully Staffed (Green)</option>
+                <option value="yellow">1 Open (Yellow)</option>
+                <option value="red">2 Open (Red)</option>
+              </select>
+            </div>
+          </div>
+          <div id="coach-timetable-container" class="timetable-wrapper"></div>
+        </section>
+
+        <!-- View: Owner See Live Schedule -->
+        <section id="view-live-schedule" class="view-section hidden">
+          <div class="view-header">
+            <div>
+              <h2>Live Gym Schedule <span class="live-tag">REAL-TIME ADMIN</span></h2>
+              <p class="view-subtitle">Monitor all coach assignments and coverage gaps in real time. Click any class to assign, reassign, or override coaches.</p>
+            </div>
+            <div class="filter-bar">
+              <select id="filter-owner-status" class="select-input" aria-label="Filter by status">
+                <option value="all">All Classes</option>
+                <option value="needs-coverage">Needs Coverage (Yellow &amp; Red)</option>
+                <option value="green">Fully Staffed (Green)</option>
+                <option value="yellow">1 Position Open (Yellow)</option>
+                <option value="red">2 Positions Open (Red)</option>
+              </select>
+              <select id="filter-owner-coach" class="select-input" aria-label="Filter by coach">
+                <option value="all">All Coaches</option>
+              </select>
+            </div>
+          </div>
+          <div id="owner-timetable-container" class="timetable-wrapper"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Owner Edit / Assign Class Modal -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Manage Class Assignment</h3>
+          <p id="modal-subtitle" class="modal-subtitle"></p>
+        </div>
+        <button id="modal-close" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="edit-class-form" class="modal-body">
+        <input type="hidden" id="edit-class-id" />
+        <div class="form-group">
+          <label for="edit-class-name">Class Name / Label (optional)</label>
+          <input id="edit-class-name" type="text" placeholder="e.g. HYROX, Strength, Conditioning" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-coach-1">Coach Position 1</label>
+            <select id="edit-coach-1" class="select-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="edit-coach-2">Coach Position 2</label>
+            <select id="edit-coach-2" class="select-input"></select>
+          </div>
+        </div>
+        <div id="modal-error" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-delete-class" class="btn btn-danger-outline hidden">Remove Class</button>
+          <div class="modal-actions-right">
+            <button type="button" id="modal-cancel" class="btn btn-ghost">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Assignment</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner Add Class Modal -->
+  <div id="add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="add-modal-title">Add New Class Slot</h3>
+          <p class="modal-subtitle">Create a new class on the weekly timetable with two coaching positions.</p>
+        </div>
+        <button id="add-modal-close" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="add-class-form" class="modal-body">
+        <div class="form-group">
+          <label for="add-week">Week</label>
+          <select id="add-week" class="select-input"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="add-day">Day</label>
+            <select id="add-day" class="select-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="add-time">Time</label>
+            <input id="add-time" type="text" placeholder="e.g. 7:30 PM" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="add-class-name">Class Name (optional)</label>
+          <input id="add-class-name" type="text" placeholder="e.g. HYROX, Open Gym" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="add-coach-1">Coach Position 1</label>
+            <select id="add-coach-1" class="select-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="add-coach-2">Coach Position 2</label>
+            <select id="add-coach-2" class="select-input"></select>
+          </div>
+        </div>
+        <div id="add-modal-error" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <div></div>
+          <div class="modal-actions-right">
+            <button type="button" id="add-modal-cancel" class="btn btn-ghost">Cancel</button>
+            <button type="submit" class="btn btn-primary">Add Class</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script defer src="js/config/accounts.js"></script>
+  <script defer src="js/config/scheduleTemplate.js"></script>
+  <script defer src="js/store/scheduleStore.js"></script>
+  <script defer src="js/ui/toast.js"></script>
+  <script defer src="js/ui/classCard.js"></script>
+  <script defer src="js/ui/timetable.js"></script>
+  <script defer src="js/ui/modals.js"></script>
+  <script defer src="js/views/authView.js"></script>
+  <script defer src="js/views/myScheduleView.js"></script>
+  <script defer src="js/views/availableClassesView.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.db import models
+
+
+DAY_CHOICES = [
+    (0, 'Mon'),
+    (1, 'Tues'),
+    (2, 'Weds'),
+    (3, 'Thurs'),
+    (4, 'Fri'),
+    (5, 'Sat'),
+    (6, 'Sun'),
+]
+
+
+class ClassTemplate(models.Model):
+    """Recurring weekly class template used to populate the rolling 4-week schedule."""
+
+    slug = models.SlugField(max_length=40, unique=True)
+    day_of_week = models.PositiveSmallIntegerField(choices=DAY_CHOICES)
+    row_order = models.PositiveSmallIntegerField(default=1)
+    time_label = models.CharField(max_length=24)
+    class_name = models.CharField(max_length=80, blank=True, default='')
+    default_coach_1 = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='template_pos1_classes',
+    )
+    default_coach_2 = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='template_pos2_classes',
+    )
+
+    class Meta:
+        ordering = ['row_order', 'day_of_week']
+
+    def clean(self):
+        if self.default_coach_1 and self.default_coach_2 and self.default_coach_1 == self.default_coach_2:
+            raise ValidationError('Coach Position 1 and Coach Position 2 must be different coaches.')
+
+    def __str__(self):
+        title = f' ({self.class_name})' if self.class_name else ''
+        return f'{self.get_day_of_week_display()} · {self.time_label}{title}'
+
+
+class GymClass(models.Model):
+    """Concrete scheduled class instance within the rolling 4-week window."""
+
+    week_start = models.DateField(db_index=True, help_text='Monday date of this schedule week')
+    date = models.DateField(db_index=True)
+    day_of_week = models.PositiveSmallIntegerField(choices=DAY_CHOICES)
+    row_order = models.PositiveSmallIntegerField(default=1)
+    time_label = models.CharField(max_length=24)
+    class_name = models.CharField(max_length=80, blank=True, default='')
+    template = models.ForeignKey(
+        ClassTemplate,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='instances',
+    )
+    coach_1 = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='classes_pos1',
+        verbose_name='Coach Position 1',
+    )
+    coach_2 = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='classes_pos2',
+        verbose_name='Coach Position 2',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['date', 'row_order', 'time_label']
+        verbose_name = 'Gym Class'
+        verbose_name_plural = 'Gym Classes'
+
+    def clean(self):
+        if self.coach_1 and self.coach_2 and self.coach_1 == self.coach_2:
+            raise ValidationError('A class cannot have the same coach in both positions.')
+
+    @property
+    def open_positions_count(self):
+        return int(self.coach_1 is None) + int(self.coach_2 is None)
+
+    @property
+    def status(self):
+        open_count = self.open_positions_count
+        if open_count == 0:
+            return 'green'
+        if open_count == 1:
+            return 'yellow'
+        return 'red'
+
+    @property
+    def status_label(self):
+        st = self.status
+        if st == 'green':
+            return 'Fully Staffed'
+        if st == 'yellow':
+            return '1 Position Open'
+        return '2 Positions Open'
+
+    def coach_name(self, slot_index):
+        coach = self.coach_1 if slot_index == 0 else self.coach_2
+        if coach is None:
+            return None
+        return coach.first_name or coach.username.capitalize()
+
+    def __str__(self):
+        title = f' ({self.class_name})' if self.class_name else ''
+        return f'{self.date.strftime("%a, %b %d")} · {self.time_label}{title}'
+
+
+class ScheduleAuditLog(models.Model):
+    """Audit trail of all class releases, claims, and admin overrides."""
+
+    ACTION_RELEASE = 'release'
+    ACTION_CLAIM = 'claim'
+    ACTION_OVERRIDE = 'override'
+    ACTION_CHOICES = [
+        (ACTION_RELEASE, 'Release'),
+        (ACTION_CLAIM, 'Claim'),
+        (ACTION_OVERRIDE, 'Admin Override'),
+    ]
+
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
+    actor = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    action = models.CharField(max_length=16, choices=ACTION_CHOICES)
+    summary = models.CharField(max_length=255)
+
+    class Meta:
+        ordering = ['-timestamp']
+
+    def __str__(self):
+        return f'[{self.action.upper()}] {self.summary}'

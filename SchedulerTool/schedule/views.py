@@ -1,0 +1,183 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Max, Q
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+from .models import DAY_CHOICES, GymClass
+from .services import TIME_ROWS, claim_position, release_position, sync_rolling_window
+
+
+def _build_base_context(request):
+    weeks = sync_rolling_window()
+    selected_week_key = request.GET.get('week') or weeks[0]['week_key']
+    selected_week = next((w for w in weeks if w['week_key'] == selected_week_key), weeks[0])
+
+    all_classes = GymClass.objects.select_related('coach_1__profile', 'coach_2__profile').all()
+
+    for w in weeks:
+        w_classes = [c for c in all_classes if c.week_start == w['week_start']]
+        w['open_count'] = sum(c.open_positions_count for c in w_classes)
+
+    is_owner = request.user.is_superuser or (
+        hasattr(request.user, 'profile') and request.user.profile.is_owner
+    )
+    total_open_all_weeks = sum(c.open_positions_count for c in all_classes)
+    my_count = (
+        all_classes.count()
+        if is_owner
+        else sum(1 for c in all_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id)
+    )
+
+    latest_update = all_classes.aggregate(latest=Max('updated_at'))['latest']
+    db_version = latest_update.isoformat() if latest_update else '0'
+
+    return {
+        'weeks': weeks,
+        'selected_week': selected_week,
+        'selected_week_key': selected_week['week_key'],
+        'is_owner': is_owner,
+        'total_open_all_weeks': total_open_all_weeks,
+        'my_count': my_count,
+        'all_classes': all_classes,
+        'db_version': db_version,
+    }
+
+
+@login_required
+def my_schedule_view(request):
+    ctx = _build_base_context(request)
+    week_scope = request.GET.get('scope', 'selected')
+    all_classes = ctx['all_classes']
+
+    if week_scope == 'selected':
+        scoped = [c for c in all_classes if c.week_start == ctx['selected_week']['week_start']]
+    else:
+        scoped = list(all_classes)
+
+    if ctx['is_owner']:
+        needing_coverage = [c for c in scoped if c.open_positions_count > 0]
+        ctx.update(
+            {
+                'active_view': 'my_schedule',
+                'week_scope': week_scope,
+                'needing_coverage': needing_coverage,
+            }
+        )
+        return render(request, 'schedule/my_schedule.html', ctx)
+
+    my_classes = [c for c in scoped if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id]
+
+    day_groups = []
+    weeks_to_show = [ctx['selected_week']] if week_scope == 'selected' else ctx['weeks']
+    for week in weeks_to_show:
+        for day_obj in week['days']:
+            day_classes = [c for c in my_classes if c.date == day_obj['date']]
+            if day_classes:
+                day_groups.append(
+                    {
+                        'label': day_obj['full_label'],
+                        'classes': day_classes,
+                    }
+                )
+
+    ctx.update(
+        {
+            'active_view': 'my_schedule',
+            'week_scope': week_scope,
+            'day_groups': day_groups,
+        }
+    )
+    return render(request, 'schedule/my_schedule.html', ctx)
+
+
+@login_required
+def available_classes_view(request):
+    ctx = _build_base_context(request)
+    week_scope = request.GET.get('scope', 'all')
+    day_filter = request.GET.get('day', 'all')
+
+    open_classes = [c for c in ctx['all_classes'] if c.open_positions_count > 0]
+    if week_scope == 'selected':
+        open_classes = [c for c in open_classes if c.week_start == ctx['selected_week']['week_start']]
+    if day_filter != 'all' and day_filter.isdigit():
+        dow = int(day_filter)
+        open_classes = [c for c in open_classes if c.day_of_week == dow]
+
+    ctx.update(
+        {
+            'active_view': 'available_classes',
+            'week_scope': week_scope,
+            'day_filter': day_filter,
+            'day_choices': DAY_CHOICES,
+            'open_classes': open_classes,
+        }
+    )
+    return render(request, 'schedule/available_classes.html', ctx)
+
+
+@login_required
+def full_schedule_view(request):
+    ctx = _build_base_context(request)
+    status_filter = request.GET.get('status', 'all')
+
+    week_classes = [c for c in ctx['all_classes'] if c.week_start == ctx['selected_week']['week_start']]
+
+    # Group classes into timetable rows matching TIME_ROWS
+    class_map = {}
+    for cls in week_classes:
+        if status_filter == 'needs-coverage' and cls.status == 'green':
+            continue
+        if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
+            continue
+        class_map.setdefault((cls.row_order, cls.day_of_week), []).append(cls)
+
+    rows = []
+    for row_def in TIME_ROWS:
+        ro = row_def['row_order']
+        rows.append(
+            {
+                'weekday_time': row_def['weekday_time'] or '—',
+                'weekend_time': row_def['weekend_time'] or '—',
+                'weekdays': [class_map.get((ro, dow), []) for dow in range(6)],
+                'sunday': class_map.get((ro, 6), []),
+            }
+        )
+
+    ctx.update(
+        {
+            'active_view': 'full_schedule',
+            'status_filter': status_filter,
+            'timetable_rows': rows,
+        }
+    )
+    return render(request, 'schedule/full_schedule.html', ctx)
+
+
+@login_required
+@require_POST
+def release_class_view(request, class_id, slot_index):
+    ok, msg = release_position(request.user, class_id, slot_index)
+    if ok:
+        messages.warning(request, msg)
+    else:
+        messages.error(request, msg)
+    return redirect(request.POST.get('next') or 'schedule:my_schedule')
+
+
+@login_required
+@require_POST
+def claim_class_view(request, class_id, slot_index):
+    ok, msg = claim_position(request.user, class_id, slot_index)
+    if ok:
+        messages.success(request, msg)
+    else:
+        messages.error(request, msg)
+    return redirect(request.POST.get('next') or 'schedule:available_classes')
+
+
+@login_required
+def api_schedule_version(request):
+    latest = GymClass.objects.aggregate(latest=Max('updated_at'))['latest']
+    return JsonResponse({'version': latest.isoformat() if latest else '0'})

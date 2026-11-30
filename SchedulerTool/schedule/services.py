@@ -1,0 +1,147 @@
+from datetime import timedelta
+from django.db import transaction
+from django.utils import timezone
+
+from .models import ClassTemplate, GymClass, ScheduleAuditLog
+
+TIME_ROWS = [
+    {'row_order': 1, 'weekday_time': '5:30 AM', 'weekend_time': '7:30 AM'},
+    {'row_order': 2, 'weekday_time': '6:30 AM', 'weekend_time': '8:45 AM'},
+    {'row_order': 3, 'weekday_time': '7:30 AM', 'weekend_time': '10:00 AM'},
+    {'row_order': 4, 'weekday_time': None, 'weekend_time': '11:30 AM'},
+    {'row_order': 5, 'weekday_time': '9:15 AM', 'weekend_time': None},
+    {'row_order': 6, 'weekday_time': '12:15 PM', 'weekend_time': None},
+    {'row_order': 7, 'weekday_time': '4:30 PM', 'weekend_time': None},
+    {'row_order': 8, 'weekday_time': '5:30 PM', 'weekend_time': None},
+    {'row_order': 9, 'weekday_time': '6:30 PM', 'weekend_time': None},
+]
+
+
+def get_monday_of_current_week(ref_date=None):
+    today = ref_date or timezone.localdate()
+    return today - timedelta(days=today.weekday())
+
+
+def get_rolling_weeks(count=4):
+    base_monday = get_monday_of_current_week()
+    weeks = []
+    for idx in range(count):
+        monday = base_monday + timedelta(days=idx * 7)
+        sunday = monday + timedelta(days=6)
+        days = []
+        for offset in range(7):
+            dt = monday + timedelta(days=offset)
+            days.append(
+                {
+                    'day_of_week': offset,
+                    'date': dt,
+                    'short_label': dt.strftime('%a %#d') if hasattr(dt, 'strftime') else str(dt),
+                    'header_label': f"{['Mon', 'Tues', 'Weds', 'Thurs', 'Fri', 'Sat', 'Sun'][offset]} {dt.day}",
+                    'full_label': dt.strftime('%a, %b ') + str(dt.day),
+                }
+            )
+        weeks.append(
+            {
+                'week_key': monday.isoformat(),
+                'week_start': monday,
+                'week_number': idx + 1,
+                'title': 'Week 1 (This Week)' if idx == 0 else f'Week {idx + 1}',
+                'range_label': f'{monday.strftime("%b")} {monday.day} – {sunday.strftime("%b")} {sunday.day}',
+                'days': days,
+            }
+        )
+    return weeks
+
+
+@transaction.atomic
+def sync_rolling_window():
+    """Keep SQLite synchronized with the rolling 4-week window starting this Monday."""
+    weeks = get_rolling_weeks(4)
+    active_mondays = {w['week_start'] for w in weeks}
+
+    # Prune past weeks outside the active 4-week rolling window
+    GymClass.objects.exclude(week_start__in=active_mondays).delete()
+
+    templates = list(ClassTemplate.objects.select_related('default_coach_1', 'default_coach_2').all())
+    if not templates:
+        return weeks
+
+    existing_weeks = set(GymClass.objects.values_list('week_start', flat=True).distinct())
+    to_create = []
+    for w in weeks:
+        if w['week_start'] not in existing_weeks:
+            for tpl in templates:
+                class_date = w['week_start'] + timedelta(days=tpl.day_of_week)
+                to_create.append(
+                    GymClass(
+                        week_start=w['week_start'],
+                        date=class_date,
+                        day_of_week=tpl.day_of_week,
+                        row_order=tpl.row_order,
+                        time_label=tpl.time_label,
+                        class_name=tpl.class_name,
+                        template=tpl,
+                        coach_1=tpl.default_coach_1,
+                        coach_2=tpl.default_coach_2,
+                    )
+                )
+
+    if to_create:
+        GymClass.objects.bulk_create(to_create)
+
+    return weeks
+
+
+def is_coach_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    profile = getattr(user, 'profile', None)
+    return profile is not None and profile.role == 'coach' and not user.is_superuser
+
+
+@transaction.atomic
+def release_position(user, class_id, slot_index):
+    if not is_coach_user(user):
+        return False, 'Only coaches can release their assigned classes.'
+
+    cls = GymClass.objects.select_for_update().filter(pk=class_id).first()
+    if cls is None:
+        return False, 'Class not found.'
+
+    field = 'coach_1' if slot_index == 0 else 'coach_2'
+    if getattr(cls, field) != user:
+        return False, 'You can only release a coaching position assigned to you.'
+
+    setattr(cls, field, None)
+    cls.save(update_fields=[field, 'updated_at'])
+
+    actor_name = user.first_name or user.username.capitalize()
+    summary = f'{actor_name} released Position {slot_index + 1} for {cls}'
+    ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_RELEASE, summary=summary)
+    return True, summary
+
+
+@transaction.atomic
+def claim_position(user, class_id, slot_index):
+    if not is_coach_user(user):
+        return False, 'Only coaches can claim available classes.'
+
+    cls = GymClass.objects.select_for_update().filter(pk=class_id).first()
+    if cls is None:
+        return False, 'Class not found.'
+
+    field = 'coach_1' if slot_index == 0 else 'coach_2'
+    other_field = 'coach_2' if slot_index == 0 else 'coach_1'
+
+    if getattr(cls, field) is not None:
+        return False, 'This position has already been claimed by another coach.'
+    if getattr(cls, other_field) == user:
+        return False, 'You are already assigned to the other position in this class.'
+
+    setattr(cls, field, user)
+    cls.save(update_fields=[field, 'updated_at'])
+
+    actor_name = user.first_name or user.username.capitalize()
+    summary = f'{actor_name} claimed Position {slot_index + 1} for {cls}'
+    ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_CLAIM, summary=summary)
+    return True, summary

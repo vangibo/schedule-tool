@@ -55,5 +55,5 @@ USER appuser
 # Expose port 8000 for Gunicorn (Railway overrides this with $PORT at runtime)
 EXPOSE 8000
 
-# Run migrations and start Gunicorn bound to Railway's $PORT (defaults to 8000)
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn SchedulerTool.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3"]
+# Run migrations + idempotent schedule import, then start Gunicorn bound to Railway's $PORT
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py import_nov30_schedule && gunicorn SchedulerTool.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3"]

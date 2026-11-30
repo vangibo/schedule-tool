@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Past Schedules · O&amp;B Scheduler{% endblock %}
+
+{% block content %}
+<section>
+  <!-- Past 4-Week Selector Bar -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-5" aria-label="Past 4-Week Selector">
+    {% for w in past_weeks %}
+    <a href="?past_week={{ w.week_key }}&status={{ status_filter }}"
+       class="rounded-2xl p-3 sm:p-3.5 border backdrop-blur-xl text-left flex flex-col justify-center transition {% if w.week_key == selected_past_key %}bg-f45navy/95 text-white border-f45red/70 border-b-4 shadow-lg{% else %}bg-white/65 text-slate-900 border-white/80 shadow-sm hover:bg-white/85{% endif %}">
+      <span class="text-xs font-extrabold uppercase tracking-wide block whitespace-nowrap truncate">{{ w.title }}</span>
+      <span class="text-[11px] opacity-80 block mt-0.5 whitespace-nowrap">{{ w.range_label }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
+    <div>
+      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy flex items-center gap-2.5">
+        Past Schedules
+        <span class="font-sans bg-f45navy/10 text-f45navy text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">ADMIN ARCHIVE</span>
+      </h2>
+      <p class="text-sm text-slate-600 mt-0.5">
+        Previous 4 weeks of coach assignments ({{ selected_week.range_label }}). Click any class to view or edit it in Django Admin.
+      </p>
+    </div>
+
+    <form method="get" class="flex gap-2.5 flex-wrap">
+      <input type="hidden" name="past_week" value="{{ selected_past_key }}" />
+      <select name="status" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter by status">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+        <option value="needs-coverage" {% if status_filter == 'needs-coverage' %}selected{% endif %}>Needs Coverage (Yellow &amp; Red)</option>
+        <option value="green" {% if status_filter == 'green' %}selected{% endif %}>Fully Staffed (Green)</option>
+        <option value="yellow" {% if status_filter == 'yellow' %}selected{% endif %}>1 Open (Yellow)</option>
+        <option value="red" {% if status_filter == 'red' %}selected{% endif %}>2 Open (Red)</option>
+      </select>
+    </form>
+  </div>
+
+  <!-- Mobile Day-Grouped View -->
+  <div class="md:hidden flex flex-col gap-4">
+    {% for group in mobile_days %}
+      <div class="bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl shadow-md overflow-hidden">
+        <div class="bg-f45navy text-white px-4 py-2.5 flex items-center justify-between border-b-2 border-f45red">
+          <span class="font-display text-base font-extrabold uppercase tracking-wide">{{ group.label }}</span>
+          <span class="text-xs font-semibold text-white/80">
+            {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
+          </span>
+        </div>
+        <div class="p-3 flex flex-col gap-3">
+          {% for cls in group.classes %}
+            {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+          {% endfor %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl p-8 text-center text-slate-600 shadow-sm">
+        No recorded classes found for this past week.
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Desktop Timetable View -->
+  <div class="hidden md:block bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto border-t-4 border-t-f45red">
+    <table class="w-full min-w-[1120px] border-collapse table-fixed">
+      <thead>
+        <tr>
+          <th class="w-[88px] bg-f45navy-dark text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">Time</th>
+          {% for d in selected_week.days|slice:":6" %}
+            <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ d.header_label }}</th>
+          {% endfor %}
+          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat / Sun Hours</th>
+          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in timetable_rows %}
+        <tr>
+          <td class="border border-white/60 p-1.5 bg-white/45 font-bold text-xs text-slate-900 text-center align-middle">{{ row.weekday_time }}</td>
+
+          {% for cell_classes in row.weekdays %}
+            {% if not cell_classes %}
+              <td class="border border-white/60 p-1.5 bg-white/20"></td>
+            {% else %}
+              <td class="border border-white/60 p-1.5 align-top bg-white/30">
+                {% for cls in cell_classes %}
+                  <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition cursor-pointer hover:shadow-md hover:-translate-y-0.5 {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}"
+                       onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="View or edit in Django Admin">
+                    <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                      {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
+                      <span class="text-slate-600">Admin</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1">
+                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %}">
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_1 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                      </div>
+                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %}">
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_2 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </td>
+            {% endif %}
+          {% endfor %}
+
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.weekend_time }}</td>
+
+          {% if not row.sunday %}
+            <td class="border border-white/60 p-1.5 bg-white/20"></td>
+          {% else %}
+            <td class="border border-white/60 p-1.5 align-top bg-white/30">
+              {% for cls in row.sunday %}
+                <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition cursor-pointer hover:shadow-md hover:-translate-y-0.5 {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}"
+                     onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="View or edit in Django Admin">
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                    {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
+                    <span class="text-slate-600">Admin</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1">
+                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %}">
+                      <span class="flex items-center gap-1 truncate max-w-full">
+                        {% if cls.coach_1 %}
+                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                          {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                        {% else %}
+                          Available
+                        {% endif %}
+                      </span>
+                    </div>
+                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %}">
+                      <span class="flex items-center gap-1 truncate max-w-full">
+                        {% if cls.coach_2 %}
+                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                          {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                        {% else %}
+                          Available
+                        {% endif %}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

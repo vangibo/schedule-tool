@@ -7,6 +7,7 @@ urlpatterns = [
     path('', views.my_schedule_view, name='my_schedule'),
     path('available/', views.available_classes_view, name='available_classes'),
     path('schedule/', views.full_schedule_view, name='full_schedule'),
+    path('past-schedules/', views.past_schedules_view, name='past_schedules'),
     path('class/<int:class_id>/release/<int:slot_index>/', views.release_class_view, name='release_class'),
     path('class/<int:class_id>/claim/<int:slot_index>/', views.claim_class_view, name='claim_class'),
     path('api/version/', views.api_schedule_version, name='api_version'),

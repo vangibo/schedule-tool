@@ -70,8 +70,31 @@ class ScheduleWorkflowTests(TestCase):
         self.assertEqual(self.client.get(reverse('schedule:available_classes')).status_code, 200)
         self.assertEqual(self.client.get(reverse('schedule:full_schedule')).status_code, 200)
         self.assertEqual(self.client.get(reverse('schedule:api_version')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('schedule:past_schedules')).status_code, 403)
         self.assertNotEqual(self.client.get('/admin/').status_code, 200)
 
         self.client.force_login(owner)
         self.assertEqual(self.client.get('/admin/').status_code, 200)
         self.assertEqual(self.client.get(reverse('schedule:full_schedule')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('schedule:past_schedules')).status_code, 200)
+
+    def test_past_4_weeks_retained_and_older_weeks_pruned(self):
+        from datetime import timedelta
+        from schedule.services import get_monday_of_current_week, sync_rolling_window
+
+        base_monday = get_monday_of_current_week()
+        week_2_ago = base_monday - timedelta(days=14)
+        week_5_ago = base_monday - timedelta(days=35)
+
+        recent_past = GymClass.objects.create(
+            date=week_2_ago,
+            time_label='5:30 AM',
+        )
+        old_past = GymClass.objects.create(
+            date=week_5_ago,
+            time_label='5:30 AM',
+        )
+
+        sync_rolling_window()
+        self.assertTrue(GymClass.objects.filter(pk=recent_past.pk).exists())
+        self.assertFalse(GymClass.objects.filter(pk=old_past.pk).exists())

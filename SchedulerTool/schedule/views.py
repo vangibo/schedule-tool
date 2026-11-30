@@ -4,14 +4,20 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Max
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.services import is_user_approved
 from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass
-from .services import TIME_ROWS, claim_position, release_position, sync_rolling_window
+from .services import (
+    TIME_ROWS,
+    claim_position,
+    get_past_weeks,
+    release_position,
+    sync_rolling_window,
+)
 
 
 def approved_required(view_func):
@@ -31,18 +37,20 @@ def _build_base_context(request):
     selected_week_key = request.GET.get('week') or weeks[0]['week_key']
     selected_week = next((w for w in weeks if w['week_key'] == selected_week_key), weeks[0])
 
+    active_mondays = {w['week_start'] for w in weeks}
     all_classes = GymClass.objects.select_related('coach_1__profile', 'coach_2__profile').all()
+    upcoming_classes = [c for c in all_classes if c.week_start in active_mondays]
 
     for w in weeks:
-        w_classes = [c for c in all_classes if c.week_start == w['week_start']]
+        w_classes = [c for c in upcoming_classes if c.week_start == w['week_start']]
         w['open_count'] = sum(c.open_positions_count for c in w_classes)
 
     is_owner = request.user.is_superuser or (
         hasattr(request.user, 'profile') and request.user.profile.is_owner
     )
-    total_open_all_weeks = sum(c.open_positions_count for c in all_classes)
+    total_open_all_weeks = sum(c.open_positions_count for c in upcoming_classes)
     my_count = sum(
-        1 for c in all_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
+        1 for c in upcoming_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
     )
 
     latest_update = all_classes.aggregate(latest=Max('updated_at'))['latest']
@@ -55,7 +63,8 @@ def _build_base_context(request):
         'is_owner': is_owner,
         'total_open_all_weeks': total_open_all_weeks,
         'my_count': my_count,
-        'all_classes': all_classes,
+        'all_classes': upcoming_classes,
+        'all_classes_with_past': all_classes,
         'db_version': db_version,
     }
 
@@ -181,6 +190,69 @@ def full_schedule_view(request):
         }
     )
     return render(request, 'schedule/full_schedule.html', ctx)
+
+
+@login_required
+@approved_required
+def past_schedules_view(request):
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return HttpResponseForbidden('Past schedules are only available to admins.')
+
+    past_weeks = get_past_weeks(4)
+    selected_past_key = request.GET.get('past_week') or past_weeks[0]['week_key']
+    selected_past_week = next((w for w in past_weeks if w['week_key'] == selected_past_key), past_weeks[0])
+    status_filter = request.GET.get('status', 'all')
+
+    week_classes = [
+        c for c in ctx['all_classes_with_past'] if c.week_start == selected_past_week['week_start']
+    ]
+
+    class_map = {}
+    for cls in week_classes:
+        if status_filter == 'needs-coverage' and cls.status == 'green':
+            continue
+        if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
+            continue
+        norm_time = ' '.join((cls.time_label or '').strip().lower().split())
+        ro = 1 if (norm_time == '7:30 am' and cls.day_of_week >= 5) else TIME_TO_ROW_ORDER.get(norm_time, cls.row_order)
+        class_map.setdefault((ro, cls.day_of_week), []).append(cls)
+
+    rows = []
+    for row_def in TIME_ROWS:
+        ro = row_def['row_order']
+        rows.append(
+            {
+                'weekday_time': row_def['weekday_time'] or '—',
+                'weekend_time': row_def['weekend_time'] or '—',
+                'weekdays': [class_map.get((ro, dow), []) for dow in range(6)],
+                'sunday': class_map.get((ro, 6), []),
+            }
+        )
+
+    mobile_days = []
+    for day_obj in selected_past_week['days']:
+        day_classes = [
+            c for c in week_classes
+            if c.day_of_week == day_obj['day_of_week']
+            and not (status_filter == 'needs-coverage' and c.status == 'green')
+            and not (status_filter in ('green', 'yellow', 'red') and c.status != status_filter)
+        ]
+        if day_classes:
+            mobile_days.append({'label': day_obj['full_label'], 'classes': day_classes})
+
+    ctx.update(
+        {
+            'active_view': 'past_schedules',
+            'past_weeks': past_weeks,
+            'selected_week': selected_past_week,
+            'selected_past_key': selected_past_week['week_key'],
+            'status_filter': status_filter,
+            'timetable_rows': rows,
+            'mobile_days': mobile_days,
+        }
+    )
+    return render(request, 'schedule/past_schedules.html', ctx)
 
 
 @login_required

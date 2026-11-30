@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if is_owner %}Live Gym Schedule{% else %}Full Gym Schedule{% endif %} · O&amp;B Scheduler{% endblock %}
+{% block title %}{% if is_owner %}Current Schedule{% else %}Full Gym Schedule{% endif %} · O&amp;B Scheduler{% endblock %}
 
 {% block content %}
 <section>
@@ -7,7 +7,7 @@
     <div>
       <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy flex items-center gap-2.5">
         {% if is_owner %}
-          Live Gym Schedule
+          Current Schedule
           <span class="font-sans bg-f45red text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">REAL-TIME ADMIN</span>
         {% else %}
           Weekly Gym Schedule

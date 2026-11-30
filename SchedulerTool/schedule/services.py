@@ -54,14 +54,47 @@ def get_rolling_weeks(count=4):
     return weeks
 
 
+def get_past_weeks(count=4):
+    """Return the previous `count` completed weeks (most recent first)."""
+    base_monday = get_monday_of_current_week()
+    weeks = []
+    for idx in range(1, count + 1):
+        monday = base_monday - timedelta(days=idx * 7)
+        sunday = monday + timedelta(days=6)
+        days = []
+        for offset in range(7):
+            dt = monday + timedelta(days=offset)
+            days.append(
+                {
+                    'day_of_week': offset,
+                    'date': dt,
+                    'short_label': dt.strftime('%a %#d') if hasattr(dt, 'strftime') else str(dt),
+                    'header_label': f"{['Mon', 'Tues', 'Weds', 'Thurs', 'Fri', 'Sat', 'Sun'][offset]} {dt.day}",
+                    'full_label': dt.strftime('%a, %b ') + str(dt.day),
+                }
+            )
+        weeks.append(
+            {
+                'week_key': monday.isoformat(),
+                'week_start': monday,
+                'week_number': idx,
+                'title': 'Last Week' if idx == 1 else f'{idx} Weeks Ago',
+                'range_label': f'{monday.strftime("%b")} {monday.day} – {sunday.strftime("%b")} {sunday.day}',
+                'days': days,
+            }
+        )
+    return weeks
+
+
 @transaction.atomic
 def sync_rolling_window():
-    """Keep SQLite synchronized with the rolling 4-week window starting this Monday."""
+    """Keep SQLite/Postgres synchronized with 4 past weeks + 4 current/upcoming weeks."""
     weeks = get_rolling_weeks(4)
-    active_mondays = {w['week_start'] for w in weeks}
+    past_weeks = get_past_weeks(4)
+    retained_mondays = {w['week_start'] for w in weeks} | {w['week_start'] for w in past_weeks}
 
-    # Prune past weeks outside the active 4-week rolling window
-    GymClass.objects.exclude(week_start__in=active_mondays).delete()
+    # Only prune weeks older than 4 weeks ago
+    GymClass.objects.exclude(week_start__in=retained_mondays).delete()
 
     templates = list(ClassTemplate.objects.select_related('default_coach_1', 'default_coach_2').all())
     if not templates:

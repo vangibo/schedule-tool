@@ -35,7 +35,7 @@ class ScheduleWorkflowTests(TestCase):
         self.assertFalse(ok_dup)
         self.assertGreaterEqual(ScheduleAuditLog.objects.count(), 2)
 
-    def test_coverage_email_alerts_fire_on_release_and_claim(self):
+    def test_coverage_email_alerts_fire_only_on_release(self):
         vanessa = User.objects.get(username='vanessa')
         vanessa.email = 'vanessa@example.com'
         vanessa.save(update_fields=['email'])
@@ -46,18 +46,20 @@ class ScheduleWorkflowTests(TestCase):
         cls = GymClass.objects.filter(coach_1=vanessa).first()
 
         with self.captureOnCommitCallbacks(execute=True):
-            ok, _ = release_position(vanessa, cls.id, 0)
+            ok, _ = release_position(vanessa, cls.id, 0, schedule_url='https://example.com/schedule/')
             self.assertTrue(ok)
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('Coverage Needed', mail.outbox[0].subject)
+        self.assertIn('released the shift on', mail.outbox[0].body)
+        self.assertIn('https://example.com/schedule/', mail.outbox[0].body)
 
+        # Claiming should NOT send a notification email
         with self.captureOnCommitCallbacks(execute=True):
             ok_claim, _ = claim_position(vantest, cls.id, 0)
             self.assertTrue(ok_claim)
 
-        self.assertEqual(len(mail.outbox), 2)
-        self.assertIn('Class Covered', mail.outbox[1].subject)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_authenticated_views_and_admin_permissions(self):
         vanessa = User.objects.get(username='vanessa')

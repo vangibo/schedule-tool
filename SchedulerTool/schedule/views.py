@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.services import is_user_approved
@@ -199,7 +200,8 @@ def full_schedule_view(request):
 @approved_required
 @require_POST
 def release_class_view(request, class_id, slot_index):
-    ok, msg = release_position(request.user, class_id, slot_index)
+    schedule_url = request.build_absolute_uri(reverse('schedule:full_schedule'))
+    ok, msg = release_position(request.user, class_id, slot_index, schedule_url=schedule_url)
     if ok:
         messages.warning(request, msg)
     else:

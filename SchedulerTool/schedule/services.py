@@ -101,7 +101,7 @@ def is_coach_user(user):
 
 
 @transaction.atomic
-def release_position(user, class_id, slot_index):
+def release_position(user, class_id, slot_index, schedule_url=None):
     if not is_coach_user(user):
         return False, 'Only coaches can release their assigned classes.'
 
@@ -119,7 +119,7 @@ def release_position(user, class_id, slot_index):
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} released Coach {slot_index + 1} for {cls}'
     ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_RELEASE, summary=summary)
-    transaction.on_commit(lambda: notify_coverage_event('release', cls, user, slot_index, summary))
+    transaction.on_commit(lambda: notify_coverage_event('release', cls, user, slot_index, summary, schedule_url=schedule_url))
     return True, summary
 
 

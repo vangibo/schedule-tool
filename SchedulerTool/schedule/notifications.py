@@ -58,26 +58,21 @@ def _send_resend_email(to_emails, subject, text_body, html_body):
     return True
 
 
-def notify_coverage_event(event_type, gym_class, actor, slot_index, summary):
-    """Send email coverage alerts via Resend (production) or terminal (local dev)."""
-    if not getattr(settings, 'COVERAGE_EMAIL_ALERTS', True):
+def notify_coverage_event(event_type, gym_class, actor, slot_index, summary, schedule_url=None):
+    """Send email coverage alerts only when a class is released."""
+    if event_type != 'release' or not getattr(settings, 'COVERAGE_EMAIL_ALERTS', True):
         return
 
-    class_label = str(gym_class)
-    if event_type == 'release':
-        subject = f'[O&B Scheduler] Coverage Needed: {class_label}'
-    else:
-        subject = f'[O&B Scheduler] Class Covered: {class_label}'
+    actor_name = actor.first_name or actor.username.capitalize()
+    date_str = gym_class.date.strftime('%a, %b ') + str(gym_class.date.day)
+    time_str = gym_class.time_label
+    live_url = schedule_url or 'https://schedule-tool-production-a6ac197a.up.railway.app/schedule/'
 
-    text_body = (
-        f'{summary}\n'
-        f'Class: {class_label}\n'
-        f'Current Status: {gym_class.status_label}\n'
-    )
+    subject = f'[O&B Scheduler] Coverage Needed: {date_str} {time_str}'
+    text_body = f'{actor_name} released the shift on {date_str} {time_str}. Click here to see live schedule: {live_url}'
     html_body = (
-        f'<p><strong>{summary}</strong></p>'
-        f'<p>Class: {class_label}<br>'
-        f'Current Status: <strong>{gym_class.status_label}</strong></p>'
+        f'<p>{actor_name} released the shift on <strong>{date_str} {time_str}</strong>.</p>'
+        f'<p><a href="{live_url}">Click here to see live schedule</a></p>'
     )
 
     recipients = list(

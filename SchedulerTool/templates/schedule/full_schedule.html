@@ -5,10 +5,10 @@
 <section>
   <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
     <div>
-      <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy flex items-center gap-2.5">
         {% if is_owner %}
           Live Gym Schedule
-          <span class="bg-emerald-500/20 text-emerald-900 border border-emerald-300/70 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">REAL-TIME ADMIN</span>
+          <span class="font-sans bg-f45red text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">REAL-TIME ADMIN</span>
         {% else %}
           Weekly Gym Schedule
         {% endif %}
@@ -36,16 +36,16 @@
     </form>
   </div>
 
-  <div class="bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto">
+  <div class="bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto border-t-4 border-t-f45red">
     <table class="w-full min-w-[1120px] border-collapse table-fixed">
       <thead>
         <tr>
-          <th class="w-[88px] bg-brand-dark/95 text-white p-2.5 text-xs font-bold text-center border border-white/15">Time</th>
+          <th class="w-[88px] bg-f45navy-dark text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">Time</th>
           {% for d in selected_week.days|slice:":6" %}
-            <th class="bg-brand/95 text-white p-2.5 text-xs font-bold text-center border border-white/15">{{ d.header_label }}</th>
+            <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ d.header_label }}</th>
           {% endfor %}
-          <th class="w-[84px] bg-brand-dark/95 text-white p-2.5 text-[11px] font-bold text-center border border-white/15">Sat / Sun Hours</th>
-          <th class="bg-brand/95 text-white p-2.5 text-xs font-bold text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
+          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat / Sun Hours</th>
+          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
         </tr>
       </thead>
       <tbody>
@@ -127,7 +127,7 @@
             {% endif %}
           {% endfor %}
 
-          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-brand text-center align-middle">{{ row.weekend_time }}</td>
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.weekend_time }}</td>
 
           {% if not row.sunday %}
             <td class="border border-white/60 p-1.5 bg-white/20"></td>

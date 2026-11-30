@@ -3,45 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In · O&amp;B Scheduler</title>
+  <title>Sign In · O&amp;B Scheduler · F45 Oak &amp; Broadway</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: { brand: { DEFAULT: '#1e3a5f', dark: '#152943' } }
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Barlow Condensed', 'Inter', 'sans-serif']
+          },
+          colors: {
+            f45navy: { DEFAULT: '#18125A', dark: '#110D42' },
+            f45red: { DEFAULT: '#C8102E', dark: '#A30D25' }
+          }
         }
       }
     };
   </script>
 </head>
 <body class="font-sans antialiased text-slate-900">
-  <div class="min-h-screen flex items-center justify-center p-6 bg-gradient-to-br from-slate-900 via-[#183153] to-indigo-950 relative overflow-hidden">
-    <!-- Ambient Orbs -->
-    <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-sky-400/25 blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-24 -right-24 w-[28rem] h-[28rem] rounded-full bg-indigo-400/25 blur-3xl"></div>
+  <div class="min-h-screen flex items-center justify-center p-6 bg-gradient-to-br from-[#0e0a38] via-f45navy to-[#2a1235] relative overflow-hidden">
+    <!-- F45 Ambient Orbs -->
+    <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-f45red/30 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -right-24 w-[28rem] h-[28rem] rounded-full bg-indigo-500/25 blur-3xl"></div>
 
-    <div class="w-full max-w-md bg-white/80 backdrop-blur-2xl border border-white/60 rounded-3xl p-8 shadow-2xl relative z-10">
-      <div class="flex items-center gap-3.5 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-brand/95 text-white flex items-center justify-center font-extrabold text-lg tracking-wide shadow-md shrink-0" aria-hidden="true">O&amp;B</div>
+    <div class="w-full max-w-md bg-white/85 backdrop-blur-2xl border border-white/70 rounded-3xl p-8 shadow-2xl relative z-10 overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-f45navy via-f45red to-f45navy"></div>
+
+      <div class="flex items-center gap-3.5 mb-5 mt-1">
+        <div class="px-3 py-2 rounded-xl bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-2xl tracking-wider shadow-md border-b-2 border-f45red shrink-0" aria-hidden="true">
+          O&amp;B
+        </div>
         <div>
-          <h1 class="text-xl font-extrabold text-slate-900">O&amp;B Scheduler</h1>
-          <p class="text-sm text-slate-600">Coach Scheduling &amp; Class Coverage</p>
+          <h1 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy leading-none">O&amp;B Scheduler</h1>
+          <p class="text-xs font-bold uppercase tracking-widest text-f45red mt-1">F45 Oak &amp; Broadway · Coach Coverage</p>
         </div>
       </div>
 
       <!-- Mode Switcher: Sign In vs Create Account -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-900/10 rounded-xl mb-5">
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-f45navy/10 rounded-full mb-5">
         <button type="button" id="tab-signin"
-                class="py-2 rounded-lg text-xs font-bold transition {% if active_tab != 'register' %}bg-white text-brand shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                class="py-2 rounded-full text-xs font-bold transition {% if active_tab != 'register' %}bg-f45navy text-white shadow-sm{% else %}text-f45navy hover:bg-white/60{% endif %}">
           Sign In
         </button>
         <button type="button" id="tab-register"
-                class="py-2 rounded-lg text-xs font-bold transition {% if active_tab == 'register' %}bg-white text-brand shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                class="py-2 rounded-full text-xs font-bold transition {% if active_tab == 'register' %}bg-f45navy text-white shadow-sm{% else %}text-f45navy hover:bg-white/60{% endif %}">
           Create Account
         </button>
       </div>
@@ -49,7 +59,7 @@
       {% if messages %}
         <div class="space-y-2 mb-4">
           {% for message in messages %}
-          <div class="px-3 py-2 rounded-xl text-xs font-semibold border {% if 'error' in message.tags %}bg-red-500/15 text-red-900 border-red-300/70{% else %}bg-emerald-500/15 text-emerald-900 border-emerald-300/70{% endif %}">
+          <div class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border {% if 'error' in message.tags %}bg-red-500/15 text-red-900 border-red-300/70{% else %}bg-emerald-500/15 text-emerald-900 border-emerald-300/70{% endif %}">
             {{ message }}
           </div>
           {% endfor %}
@@ -57,65 +67,65 @@
       {% endif %}
 
       {% if error %}
-      <div class="bg-red-500/15 text-red-900 border border-red-300/70 px-3 py-2 rounded-xl text-xs font-semibold mb-3.5" role="alert">{{ error }}</div>
+      <div class="bg-red-500/15 text-red-900 border border-red-300/70 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-3.5" role="alert">{{ error }}</div>
       {% endif %}
       {% if info %}
-      <div class="bg-emerald-500/15 text-emerald-900 border border-emerald-300/70 px-3 py-2 rounded-xl text-xs font-semibold mb-3.5" role="status">{{ info }}</div>
+      <div class="bg-emerald-500/15 text-emerald-900 border border-emerald-300/70 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-3.5" role="status">{{ info }}</div>
       {% endif %}
 
       <!-- Sign In Form -->
       <form id="form-signin" method="post" class="space-y-3.5 {% if active_tab == 'register' %}hidden{% endif %}" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="login-username" class="block text-xs font-semibold text-slate-800 mb-1">Username or Email</label>
+          <label for="login-username" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Username or Email</label>
           <input id="login-username" name="username" type="text" value="{{ email_value|default:'' }}"
                  placeholder="e.g. eric or coach@example.com" required
-                 class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
+                 class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
         <div>
-          <label for="login-password" class="block text-xs font-semibold text-slate-800 mb-1">Password</label>
+          <label for="login-password" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Password</label>
           <input id="login-password" name="password" type="password" placeholder="Enter password"
-                 class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
+                 class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
 
         <button type="submit" name="action" value="signin"
-                class="w-full py-2.5 px-4 rounded-xl bg-brand/95 hover:bg-brand text-white text-sm font-semibold shadow-md transition">
+                class="w-full py-2.5 px-4 rounded-full bg-f45red hover:bg-f45red-dark text-white text-sm font-bold shadow-md transition">
           Sign In
         </button>
 
         <button type="submit" name="action" value="magic_link"
-                class="w-full py-2 px-4 rounded-xl bg-white/70 hover:bg-white text-brand border border-white/90 text-xs font-bold shadow-sm transition">
+                class="w-full py-2 px-4 rounded-full bg-white/80 hover:bg-white text-f45navy border border-slate-200 text-xs font-bold shadow-sm transition">
           Email Me a 15-Minute Single-Use Login Link
         </button>
       </form>
 
-      <!-- Create Account Form (Username + Email + Password) -->
+      <!-- Create Account Form -->
       <form id="form-register" method="post" class="space-y-3.5 {% if active_tab != 'register' %}hidden{% endif %}" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="reg-username" class="block text-xs font-semibold text-slate-800 mb-1">Choose Username</label>
+          <label for="reg-username" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Choose Username</label>
           <input id="reg-username" name="reg_username" type="text" value="{{ reg_username|default:'' }}"
                  placeholder="e.g. alex" required
-                 class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
+                 class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
         <div>
-          <label for="reg-email" class="block text-xs font-semibold text-slate-800 mb-1">Email Address</label>
+          <label for="reg-email" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Email Address</label>
           <input id="reg-email" name="reg_email" type="email" value="{{ reg_email|default:'' }}"
                  placeholder="coach@example.com" required
-                 class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
+                 class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
         <div>
-          <label for="reg-password" class="block text-xs font-semibold text-slate-800 mb-1">Password</label>
+          <label for="reg-password" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Password</label>
           <input id="reg-password" name="reg_password" type="password" placeholder="Create a password" required
-                 class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
+                 class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
 
         <button type="submit" name="action" value="register"
-                class="w-full py-2.5 px-4 rounded-xl bg-brand/95 hover:bg-brand text-white text-sm font-semibold shadow-md transition">
+                class="w-full py-2.5 px-4 rounded-full bg-f45red hover:bg-f45red-dark text-white text-sm font-bold shadow-md transition">
           Create Coach Account
         </button>
         <p class="text-[11px] text-slate-600 text-center">
-          New accounts require approval from the gym owner/admin before signing in.
+          New accounts require approval from the studio owner/admin before signing in.
         </p>
       </form>
 
@@ -127,16 +137,15 @@
           <div class="flex-1 border-b border-slate-300/60"></div>
         </div>
         <p class="text-xs text-slate-600 text-center mb-3 leading-relaxed">
-          Sign into different accounts across browser sessions to test live sync.
-          <br />Default passwords:
+          Default passwords:
           <code class="bg-white/70 border border-white/80 px-1.5 py-0.5 rounded text-[11px]">owner123</code> (Owner) &middot;
           <code class="bg-white/70 border border-white/80 px-1.5 py-0.5 rounded text-[11px]">coach123</code> (Coaches)
         </p>
 
         <form method="post" action="{% url 'accounts:quick_login' 'owner' %}" class="mb-2.5">
           {% csrf_token %}
-          <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white/70 hover:bg-white text-brand border border-white/90 text-sm font-bold shadow-sm transition">
-            <span class="w-2.5 h-2.5 rounded-full bg-brand inline-block"></span> Gym Owner / Admin
+          <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-white/80 hover:bg-white text-f45navy border border-white text-sm font-bold shadow-sm transition">
+            <span class="w-2.5 h-2.5 rounded-full bg-f45red inline-block"></span> Studio Owner / Admin
           </button>
         </form>
 
@@ -144,7 +153,7 @@
           {% for coach in coaches %}
           <form method="post" action="{% url 'accounts:quick_login' coach.user.username %}">
             {% csrf_token %}
-            <button type="submit" class="w-full flex items-center gap-2 py-1.5 px-2.5 rounded-xl bg-white/65 hover:bg-white border border-white/85 text-xs font-semibold text-slate-800 shadow-sm transition">
+            <button type="submit" class="w-full flex items-center gap-2 py-1.5 px-2.5 rounded-xl bg-white/70 hover:bg-white border border-white/90 text-xs font-semibold text-slate-800 shadow-sm transition">
               <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ coach.color }}"></span>
               <span>{{ coach.display_name }}</span>
             </button>
@@ -167,8 +176,8 @@
         const isReg = mode === 'register';
         formSignin.classList.toggle('hidden', isReg);
         formRegister.classList.toggle('hidden', !isReg);
-        tabSignin.className = 'py-2 rounded-lg text-xs font-bold transition ' + (!isReg ? 'bg-white text-brand shadow-sm' : 'text-slate-600 hover:text-slate-900');
-        tabRegister.className = 'py-2 rounded-lg text-xs font-bold transition ' + (isReg ? 'bg-white text-brand shadow-sm' : 'text-slate-600 hover:text-slate-900');
+        tabSignin.className = 'py-2 rounded-full text-xs font-bold transition ' + (!isReg ? 'bg-f45navy text-white shadow-sm' : 'text-f45navy hover:bg-white/60');
+        tabRegister.className = 'py-2 rounded-full text-xs font-bold transition ' + (isReg ? 'bg-f45navy text-white shadow-sm' : 'text-f45navy hover:bg-white/60');
       }
 
       tabSignin.addEventListener('click', () => setTab('signin'));

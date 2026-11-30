@@ -37,20 +37,20 @@
           <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25 transition">Release Class</button>
+            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-f45red/10 text-f45red border border-f45red/30 hover:bg-f45red hover:text-white transition">Release Class</button>
           </form>
         {% elif not cls.coach_1 %}
           <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
                     {% if cls.coach_2_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
               Claim Class
             </button>
           </form>
         {% endif %}
       {% else %}
-        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 border border-white text-slate-700 hover:bg-white transition">Edit in Admin</a>
+        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition">Edit in Admin</a>
       {% endif %}
     </div>
 
@@ -73,20 +73,20 @@
           <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25 transition">Release Class</button>
+            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-f45red/10 text-f45red border border-f45red/30 hover:bg-f45red hover:text-white transition">Release Class</button>
           </form>
         {% elif not cls.coach_2 %}
           <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
                     {% if cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
               Claim Class
             </button>
           </form>
         {% endif %}
       {% else %}
-        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 border border-white text-slate-700 hover:bg-white transition">Edit in Admin</a>
+        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition">Edit in Admin</a>
       {% endif %}
     </div>
   </div>

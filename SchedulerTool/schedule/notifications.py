@@ -6,6 +6,9 @@ import urllib.request
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
+from django.db.models import Q
+
+from accounts.models import CoachProfile
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +80,8 @@ def notify_coverage_event(event_type, gym_class, actor, slot_index, summary):
     )
 
     recipients = list(
-        User.objects.filter(is_active=True, profile__is_approved=True)
+        User.objects.filter(is_active=True)
+        .filter(Q(is_superuser=True) | Q(profile__role=CoachProfile.ROLE_OWNER) | Q(profile__is_approved=True))
         .exclude(email='')
         .values_list('email', flat=True)
         .distinct()

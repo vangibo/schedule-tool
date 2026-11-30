@@ -141,8 +141,8 @@ LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'schedule:my_schedule'
 LOGOUT_REDIRECT_URL = 'accounts:login'
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Email Configuration: Console in local dev (DEBUG=True), Resend in production
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'O&B Scheduler <onboarding@resend.dev>')
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+RESEND_FROM_EMAIL = DEFAULT_FROM_EMAIL

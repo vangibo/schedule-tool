@@ -34,23 +34,45 @@
         </div>
       </div>
 
+      {% if messages %}
+        <div class="space-y-2 mb-4">
+          {% for message in messages %}
+          <div class="px-3 py-2 rounded-xl text-xs font-semibold border {% if 'error' in message.tags %}bg-red-500/15 text-red-900 border-red-300/70{% else %}bg-emerald-500/15 text-emerald-900 border-emerald-300/70{% endif %}">
+            {{ message }}
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
       <form method="post" class="space-y-3.5" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="login-username" class="block text-xs font-semibold text-slate-800 mb-1">Username or Email</label>
-          <input id="login-username" name="username" type="text" placeholder="e.g. eric, owner, or email" required
+          <label for="login-username" class="block text-xs font-semibold text-slate-800 mb-1">Email Address (or Username)</label>
+          <input id="login-username" name="username" type="text" value="{{ email_value|default:'' }}"
+                 placeholder="coach@example.com" required
                  class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
         </div>
         <div>
           <label for="login-password" class="block text-xs font-semibold text-slate-800 mb-1">Password</label>
-          <input id="login-password" name="password" type="password" placeholder="Enter password" required
+          <input id="login-password" name="password" type="password" placeholder="Enter password"
                  class="w-full px-3.5 py-2.5 bg-white/75 border border-white/80 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
         </div>
+
         {% if error %}
         <div class="bg-red-500/15 text-red-900 border border-red-300/70 px-3 py-2 rounded-xl text-xs font-semibold" role="alert">{{ error }}</div>
         {% endif %}
-        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand/95 hover:bg-brand text-white text-sm font-semibold shadow-md transition">
-          Sign In
+        {% if info %}
+        <div class="bg-emerald-500/15 text-emerald-900 border border-emerald-300/70 px-3 py-2 rounded-xl text-xs font-semibold" role="status">{{ info }}</div>
+        {% endif %}
+
+        <button type="submit" name="action" value="signin"
+                class="w-full py-2.5 px-4 rounded-xl bg-brand/95 hover:bg-brand text-white text-sm font-semibold shadow-md transition">
+          Sign In / Create Coach Account
+        </button>
+
+        <button type="submit" name="action" value="magic_link"
+                class="w-full py-2 px-4 rounded-xl bg-white/70 hover:bg-white text-brand border border-white/90 text-xs font-bold shadow-sm transition">
+          Email Me a 15-Minute Single-Use Login Link
         </button>
       </form>
 
@@ -62,7 +84,7 @@
           <div class="flex-1 border-b border-slate-300/60"></div>
         </div>
         <p class="text-xs text-slate-600 text-center mb-3 leading-relaxed">
-          Sign into different accounts across browser sessions to test live SQLite sync.
+          Sign into different accounts across browser sessions to test live sync.
           <br />Default passwords:
           <code class="bg-white/70 border border-white/80 px-1.5 py-0.5 rounded text-[11px]">owner123</code> (Owner) &middot;
           <code class="bg-white/70 border border-white/80 px-1.5 py-0.5 rounded text-[11px]">coach123</code> (Coaches)

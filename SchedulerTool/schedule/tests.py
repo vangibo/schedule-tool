@@ -1,6 +1,9 @@
+from unittest.mock import MagicMock, patch
+
 from django.contrib.auth.models import User
+from django.core import mail
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from schedule.models import GymClass, ScheduleAuditLog
@@ -25,16 +28,49 @@ class ScheduleWorkflowTests(TestCase):
         self.assertIsNone(cls.coach_1)
         self.assertEqual(cls.coach_2, co_coach_before)
 
-        # Cannot claim own other slot if already in class; Conor can claim slot 0
         ok_claim, _ = claim_position(conor, cls.id, 0)
         self.assertTrue(ok_claim)
         cls.refresh_from_db()
         self.assertEqual(cls.coach_1, conor)
 
-        # Second coach cannot claim an already taken slot
         ok_dup, _ = claim_position(eric, cls.id, 0)
         self.assertFalse(ok_dup)
         self.assertGreaterEqual(ScheduleAuditLog.objects.count(), 2)
+
+    @override_settings(
+        WHATSAPP_GROUP_WEBHOOK_URL='https://example.com/whatsapp-hook',
+        WHATSAPP_GROUP_ID='120363000000000000@g.us',
+    )
+    @patch('schedule.notifications.urllib.request.urlopen')
+    def test_coverage_email_and_whatsapp_alerts_fire_on_release_and_claim(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.status = 200
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        eric = User.objects.get(username='eric')
+        eric.email = 'eric@example.com'
+        eric.save(update_fields=['email'])
+        conor = User.objects.get(username='conor')
+        conor.email = 'conor@example.com'
+        conor.save(update_fields=['email'])
+
+        cls = GymClass.objects.filter(coach_1=eric).first()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            ok, _ = release_position(eric, cls.id, 0)
+            self.assertTrue(ok)
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Coverage Needed', mail.outbox[0].subject)
+        self.assertEqual(mock_urlopen.call_count, 1)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            ok_claim, _ = claim_position(conor, cls.id, 0)
+            self.assertTrue(ok_claim)
+
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('Class Covered', mail.outbox[1].subject)
+        self.assertEqual(mock_urlopen.call_count, 2)
 
     def test_authenticated_views_and_admin_permissions(self):
         eric = User.objects.get(username='eric')

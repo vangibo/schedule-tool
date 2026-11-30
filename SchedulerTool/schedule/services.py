@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import ClassTemplate, GymClass, ScheduleAuditLog
+from .notifications import notify_coverage_event
 
 TIME_ROWS = [
     {'row_order': 1, 'weekday_time': '5:30 AM', 'weekend_time': '7:30 AM'},
@@ -118,6 +119,7 @@ def release_position(user, class_id, slot_index):
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} released Position {slot_index + 1} for {cls}'
     ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_RELEASE, summary=summary)
+    transaction.on_commit(lambda: notify_coverage_event('release', cls, user, slot_index, summary))
     return True, summary
 
 
@@ -144,4 +146,5 @@ def claim_position(user, class_id, slot_index):
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} claimed Position {slot_index + 1} for {cls}'
     ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_CLAIM, summary=summary)
+    transaction.on_commit(lambda: notify_coverage_event('claim', cls, user, slot_index, summary))
     return True, summary

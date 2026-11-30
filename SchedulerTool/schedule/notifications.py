@@ -13,30 +13,36 @@ logger = logging.getLogger(__name__)
 def _send_resend_email(to_emails, subject, text_body, html_body):
     resend_key = getattr(settings, 'RESEND_API_KEY', '')
     if not settings.DEBUG and resend_key:
-        payload = json.dumps(
-            {
-                'from': getattr(settings, 'RESEND_FROM_EMAIL', 'O&B Scheduler <onboarding@resend.dev>'),
-                'to': to_emails,
-                'subject': subject,
-                'text': text_body,
-                'html': html_body,
-            }
-        ).encode('utf-8')
-        req = urllib.request.Request(
-            'https://api.resend.com/emails',
-            data=payload,
-            headers={
-                'Authorization': f'Bearer {resend_key}',
-                'Content-Type': 'application/json',
-            },
-            method='POST',
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                return 200 <= resp.status < 300
-        except urllib.error.URLError as exc:
-            logger.warning('Resend coverage alert failed: %s', exc)
-            return False
+        sent_any = False
+        for recipient in to_emails:
+            payload = json.dumps(
+                {
+                    'from': getattr(settings, 'RESEND_FROM_EMAIL', 'O&B Scheduler <onboarding@resend.dev>'),
+                    'to': [recipient],
+                    'subject': subject,
+                    'text': text_body,
+                    'html': html_body,
+                }
+            ).encode('utf-8')
+            req = urllib.request.Request(
+                'https://api.resend.com/emails',
+                data=payload,
+                headers={
+                    'Authorization': f'Bearer {resend_key}',
+                    'Content-Type': 'application/json',
+                },
+                method='POST',
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    if 200 <= resp.status < 300:
+                        sent_any = True
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode('utf-8', errors='replace')
+                logger.warning('Resend coverage alert failed for %s (%s): %s', recipient, exc.code, err_body)
+            except urllib.error.URLError as exc:
+                logger.warning('Resend coverage alert failed for %s: %s', recipient, exc)
+        return sent_any
 
     send_mail(
         subject=subject,

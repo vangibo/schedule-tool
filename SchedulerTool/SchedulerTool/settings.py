@@ -147,8 +147,5 @@ DEFAULT_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'O&B Scheduler <onboard
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 RESEND_FROM_EMAIL = DEFAULT_FROM_EMAIL
 
-# Coverage Alerts (Email + Optional WhatsApp Group Webhook)
+# Coverage Email Alerts
 COVERAGE_EMAIL_ALERTS = os.environ.get('COVERAGE_EMAIL_ALERTS', 'True').lower() in ('true', '1', 'yes')
-WHATSAPP_GROUP_WEBHOOK_URL = os.environ.get('WHATSAPP_GROUP_WEBHOOK_URL', '')
-WHATSAPP_GROUP_ID = os.environ.get('WHATSAPP_GROUP_ID', '')
-WHATSAPP_WEBHOOK_TOKEN = os.environ.get('WHATSAPP_WEBHOOK_TOKEN', '')

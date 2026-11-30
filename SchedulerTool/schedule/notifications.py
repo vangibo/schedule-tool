@@ -48,60 +48,16 @@ def _send_resend_email(to_emails, subject, text_body, html_body):
     return True
 
 
-def _send_whatsapp_group_alert(event_type, message_text, summary):
-    webhook_url = getattr(settings, 'WHATSAPP_GROUP_WEBHOOK_URL', '').strip()
-    if not webhook_url:
-        return False
-
-    payload_data = {
-        'event': event_type,
-        'body': message_text,
-        'message': message_text,
-        'summary': summary,
-    }
-    group_id = getattr(settings, 'WHATSAPP_GROUP_ID', '').strip()
-    if group_id:
-        payload_data['to'] = group_id
-
-    headers = {'Content-Type': 'application/json'}
-    token = getattr(settings, 'WHATSAPP_WEBHOOK_TOKEN', '').strip()
-    if token:
-        headers['Authorization'] = f'Bearer {token}'
-
-    req = urllib.request.Request(
-        webhook_url,
-        data=json.dumps(payload_data).encode('utf-8'),
-        headers=headers,
-        method='POST',
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            return 200 <= resp.status < 300
-    except urllib.error.URLError as exc:
-        logger.warning('WhatsApp group webhook failed: %s', exc)
-        return False
-
-
 def notify_coverage_event(event_type, gym_class, actor, slot_index, summary):
-    """Send coverage alerts via Email (Resend/Console) and WhatsApp Group webhook."""
-    actor_name = actor.first_name or actor.username.capitalize()
-    class_label = str(gym_class)
-    pos_label = f'Position {slot_index + 1}'
+    """Send email coverage alerts via Resend (production) or terminal (local dev)."""
+    if not getattr(settings, 'COVERAGE_EMAIL_ALERTS', True):
+        return
 
+    class_label = str(gym_class)
     if event_type == 'release':
         subject = f'[O&B Scheduler] Coverage Needed: {class_label}'
-        wa_message = (
-            f'🟡 *Coverage Needed (O&B Scheduler)*\n'
-            f'{actor_name} released {pos_label} for *{class_label}*.\n'
-            f'Status: {gym_class.status_label}'
-        )
     else:
         subject = f'[O&B Scheduler] Class Covered: {class_label}'
-        wa_message = (
-            f'🟢 *Coverage Claimed (O&B Scheduler)*\n'
-            f'{actor_name} claimed {pos_label} for *{class_label}*.\n'
-            f'Status: {gym_class.status_label}'
-        )
 
     text_body = (
         f'{summary}\n'
@@ -114,14 +70,11 @@ def notify_coverage_event(event_type, gym_class, actor, slot_index, summary):
         f'Current Status: <strong>{gym_class.status_label}</strong></p>'
     )
 
-    if getattr(settings, 'COVERAGE_EMAIL_ALERTS', True):
-        recipients = list(
-            User.objects.filter(is_active=True, profile__is_approved=True)
-            .exclude(email='')
-            .values_list('email', flat=True)
-            .distinct()
-        )
-        if recipients:
-            _send_resend_email(recipients, subject, text_body, html_body)
-
-    _send_whatsapp_group_alert(event_type, wa_message, summary)
+    recipients = list(
+        User.objects.filter(is_active=True, profile__is_approved=True)
+        .exclude(email='')
+        .values_list('email', flat=True)
+        .distinct()
+    )
+    if recipients:
+        _send_resend_email(recipients, subject, text_body, html_body)

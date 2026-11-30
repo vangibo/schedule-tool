@@ -4,9 +4,16 @@ from .models import CoachProfile, LoginToken
 
 @admin.register(CoachProfile)
 class CoachProfileAdmin(admin.ModelAdmin):
-    list_display = ('display_name', 'user', 'role', 'color')
-    list_filter = ('role',)
+    list_display = ('display_name', 'user', 'role', 'is_approved', 'color')
+    list_filter = ('role', 'is_approved')
+    list_editable = ('is_approved',)
     search_fields = ('user__username', 'user__first_name', 'user__last_name', 'user__email')
+    actions = ['approve_selected_coaches']
+
+    @admin.action(description='Approve selected coaches')
+    def approve_selected_coaches(self, request, queryset):
+        updated = queryset.update(is_approved=True)
+        self.message_user(request, f'Approved {updated} coach account(s).')
 
 
 @admin.register(LoginToken)

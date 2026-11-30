@@ -1,12 +1,28 @@
+from functools import wraps
+
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.db.models import Max, Q
+from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.services import is_user_approved
 from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass
 from .services import TIME_ROWS, claim_position, release_position, sync_rolling_window
+
+
+def approved_required(view_func):
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        if not is_user_approved(request.user):
+            logout(request)
+            messages.error(request, 'Your account is pending approval by the gym owner/admin.')
+            return redirect('accounts:login')
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
 
 
 def _build_base_context(request):
@@ -46,6 +62,7 @@ def _build_base_context(request):
 
 
 @login_required
+@approved_required
 def my_schedule_view(request):
     ctx = _build_base_context(request)
     week_scope = request.GET.get('scope', 'selected')
@@ -93,6 +110,7 @@ def my_schedule_view(request):
 
 
 @login_required
+@approved_required
 def available_classes_view(request):
     ctx = _build_base_context(request)
     week_scope = request.GET.get('scope', 'all')
@@ -118,6 +136,7 @@ def available_classes_view(request):
 
 
 @login_required
+@approved_required
 def full_schedule_view(request):
     ctx = _build_base_context(request)
     status_filter = request.GET.get('status', 'all')
@@ -161,6 +180,7 @@ def full_schedule_view(request):
 
 
 @login_required
+@approved_required
 @require_POST
 def release_class_view(request, class_id, slot_index):
     ok, msg = release_position(request.user, class_id, slot_index)
@@ -172,6 +192,7 @@ def release_class_view(request, class_id, slot_index):
 
 
 @login_required
+@approved_required
 @require_POST
 def claim_class_view(request, class_id, slot_index):
     ok, msg = claim_position(request.user, class_id, slot_index)

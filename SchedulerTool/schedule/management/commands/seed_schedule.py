@@ -98,7 +98,7 @@ class Command(BaseCommand):
                 user.save()
             CoachProfile.objects.update_or_create(
                 user=user,
-                defaults={'role': role, 'color': color},
+                defaults={'role': role, 'color': color, 'is_approved': True},
             )
             users_by_name[username] = user
 

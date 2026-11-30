@@ -19,6 +19,10 @@ class CoachProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     role = models.CharField(max_length=16, choices=ROLE_CHOICES, default=ROLE_COACH)
     color = models.CharField(max_length=16, default='#0891b2')
+    is_approved = models.BooleanField(
+        default=False,
+        help_text='Must be approved by an admin/owner before the coach can sign in and claim classes.',
+    )
 
     class Meta:
         ordering = ['user__first_name', 'user__username']
@@ -37,6 +41,10 @@ class CoachProfile(models.Model):
     @property
     def is_owner(self):
         return self.role == self.ROLE_OWNER or self.user.is_superuser
+
+    @property
+    def is_account_approved(self):
+        return self.is_owner or self.is_approved
 
 
 class LoginToken(models.Model):

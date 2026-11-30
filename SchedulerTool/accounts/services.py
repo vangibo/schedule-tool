@@ -28,9 +28,47 @@ def _pick_coach_color():
     return COACH_COLOR_PALETTE[count % len(COACH_COLOR_PALETTE)]
 
 
+def is_user_approved(user):
+    if not user or not user.is_authenticated and not getattr(user, 'pk', None):
+        return False
+    if user.is_superuser:
+        return True
+    profile = getattr(user, 'profile', None)
+    return profile is not None and profile.is_account_approved
+
+
+@transaction.atomic
+def register_coach_account(username, email, password):
+    """Create a pending User + CoachProfile with a user-chosen username, email, and password."""
+    clean_username = username.strip()
+    clean_email = email.strip().lower()
+
+    if not clean_username:
+        return None, 'Please choose a username.'
+    if User.objects.filter(username__iexact=clean_username).exists():
+        return None, 'That username is already taken. Please choose another.'
+    if User.objects.filter(email__iexact=clean_email).exists():
+        return None, 'An account with this email already exists. Please sign in instead.'
+
+    first_name = clean_username[:30].capitalize()
+    user = User.objects.create_user(
+        username=clean_username,
+        email=clean_email,
+        password=password,
+        first_name=first_name,
+    )
+    CoachProfile.objects.create(
+        user=user,
+        role=CoachProfile.ROLE_COACH,
+        color=_pick_coach_color(),
+        is_approved=False,
+    )
+    return user, None
+
+
 @transaction.atomic
 def get_or_create_coach_by_email(email, password=None):
-    """Find an existing user by email/username, or auto-create a User + CoachProfile."""
+    """Find an existing user by email/username, or auto-create a pending User + CoachProfile."""
     normalized = email.strip().lower()
     user = (
         User.objects.filter(email__iexact=normalized).first()
@@ -42,6 +80,7 @@ def get_or_create_coach_by_email(email, password=None):
                 user=user,
                 role=CoachProfile.ROLE_OWNER if user.is_superuser else CoachProfile.ROLE_COACH,
                 color='#1e3a5f' if user.is_superuser else _pick_coach_color(),
+                is_approved=user.is_superuser,
             )
         return user, False
 
@@ -56,6 +95,7 @@ def get_or_create_coach_by_email(email, password=None):
         user=user,
         role=CoachProfile.ROLE_COACH,
         color=_pick_coach_color(),
+        is_approved=False,
     )
     return user, True
 
@@ -131,6 +171,8 @@ def consume_login_token(token_str):
         return None, 'This sign-in link has already been used. Please request a new one.'
     if token_obj.is_expired:
         return None, 'This sign-in link has expired (15-minute limit). Please request a new one.'
+    if not is_user_approved(token_obj.user):
+        return None, 'Your account is pending approval by the gym owner/admin.'
 
     token_obj.used_at = timezone.now()
     token_obj.save(update_fields=['used_at'])

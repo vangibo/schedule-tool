@@ -96,7 +96,7 @@ def is_coach_user(user):
     if not user or not user.is_authenticated:
         return False
     profile = getattr(user, 'profile', None)
-    return profile is not None and profile.role == 'coach' and not user.is_superuser
+    return profile is not None and profile.role == 'coach' and profile.is_account_approved and not user.is_superuser
 
 
 @transaction.atomic

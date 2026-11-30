@@ -9,78 +9,105 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import CoachProfile
-from .services import consume_login_token, get_or_create_coach_by_email, issue_login_token
+from .services import (
+    consume_login_token,
+    get_or_create_coach_by_email,
+    is_user_approved,
+    issue_login_token,
+    register_coach_account,
+)
+
+PENDING_APPROVAL_MSG = (
+    'Your account is pending approval by the gym owner/admin. '
+    'You will be able to sign in and claim classes once approved.'
+)
 
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('schedule:my_schedule')
+        if is_user_approved(request.user):
+            return redirect('schedule:my_schedule')
+        logout(request)
 
     error = ''
     info = ''
+    active_tab = 'signin'
     email_value = ''
+    reg_username = ''
+    reg_email = ''
 
     if request.method == 'POST':
-        identifier = request.POST.get('username', '').strip()
-        password = request.POST.get('password', '')
         action = request.POST.get('action', 'signin')
-        email_value = identifier
 
-        # Magic-link / 15-minute single-use token flow
-        if action == 'magic_link':
+        if action == 'register':
+            active_tab = 'register'
+            reg_username = request.POST.get('reg_username', '').strip()
+            reg_email = request.POST.get('reg_email', '').strip()
+            reg_password = request.POST.get('reg_password', '')
+
+            try:
+                validate_email(reg_email)
+            except ValidationError:
+                error = 'Please enter a valid email address.'
+            else:
+                if not reg_password:
+                    error = 'Please enter a password.'
+                else:
+                    user, reg_err = register_coach_account(reg_username, reg_email, reg_password)
+                    if reg_err:
+                        error = reg_err
+                    else:
+                        info = f'Account "{user.username}" created! {PENDING_APPROVAL_MSG}'
+                        reg_username = ''
+                        reg_email = ''
+        elif action == 'magic_link':
+            identifier = request.POST.get('username', '').strip()
+            password = request.POST.get('password', '')
+            email_value = identifier
             try:
                 validate_email(identifier)
             except ValidationError:
                 error = 'Please enter a valid email address to receive a sign-in link.'
             else:
                 user, created = get_or_create_coach_by_email(identifier, password=password or None)
-                ok, err = issue_login_token(request, user)
-                if ok:
+                if not is_user_approved(user):
                     info = (
-                        'New coach account created! Check your email for a single-use sign-in link (expires in 15 minutes).'
+                        f'Account created for {user.email}. {PENDING_APPROVAL_MSG}'
                         if created
-                        else 'Check your email for your single-use sign-in link (expires in 15 minutes).'
+                        else PENDING_APPROVAL_MSG
                     )
                 else:
-                    error = err or 'Could not send sign-in email.'
-        else:
-            # Standard Email/Username + Password flow
-            if '@' in identifier:
-                matched_user = User.objects.filter(email__iexact=identifier).first()
-                if matched_user is None:
-                    matched_user = User.objects.filter(username__iexact=identifier).first()
-
-                if matched_user is None:
-                    # New email -> auto-create User + Coach and send 15-min single-use token
-                    try:
-                        validate_email(identifier)
-                    except ValidationError:
-                        error = 'Please enter a valid email address.'
+                    ok, err = issue_login_token(request, user)
+                    if ok:
+                        info = 'Check your email for your single-use sign-in link (expires in 15 minutes).'
                     else:
-                        if not password:
-                            error = 'Please enter a password to create your new coach account.'
-                        else:
-                            user, _ = get_or_create_coach_by_email(identifier, password=password)
-                            ok, err = issue_login_token(request, user)
-                            if ok:
-                                info = 'New coach account created! Check your email for your single-use sign-in link (expires in 15 minutes).'
-                            else:
-                                error = err or 'Account created, but email could not be sent.'
-                else:
-                    user = authenticate(request, username=matched_user.username, password=password)
-                    if user is not None:
+                        error = err or 'Could not send sign-in email.'
+        else:
+            identifier = request.POST.get('username', '').strip()
+            password = request.POST.get('password', '')
+            email_value = identifier
+
+            matched_user = (
+                User.objects.filter(email__iexact=identifier).first()
+                if '@' in identifier
+                else User.objects.filter(username=identifier).first() or User.objects.filter(username__iexact=identifier).first()
+            )
+
+            if matched_user is None:
+                error = 'Invalid username/email or password. Need an account? Switch to "Create Account".'
+            else:
+                user = authenticate(request, username=matched_user.username, password=password)
+                if user is not None:
+                    if not is_user_approved(user):
+                        error = PENDING_APPROVAL_MSG
+                    else:
                         login(request, user)
                         return redirect('schedule:my_schedule')
-                    error = 'Invalid email or password.'
-            else:
-                user = authenticate(request, username=identifier.lower(), password=password)
-                if user is not None:
-                    login(request, user)
-                    return redirect('schedule:my_schedule')
-                error = 'Invalid username/email or password.'
+                else:
+                    error = 'Invalid username/email or password.'
 
     coaches = (
-        CoachProfile.objects.filter(role=CoachProfile.ROLE_COACH).select_related('user')
+        CoachProfile.objects.filter(role=CoachProfile.ROLE_COACH, is_approved=True).select_related('user')
         if settings.DEBUG
         else CoachProfile.objects.none()
     )
@@ -90,7 +117,10 @@ def login_view(request):
         {
             'error': error,
             'info': info,
+            'active_tab': active_tab,
             'email_value': email_value,
+            'reg_username': reg_username,
+            'reg_email': reg_email,
             'coaches': coaches,
             'show_quick_login': settings.DEBUG,
         },
@@ -118,6 +148,9 @@ def quick_login_view(request, username):
     user = User.objects.filter(username=username).first()
     if user is None:
         messages.error(request, 'Account not found.')
+        return redirect('accounts:login')
+    if not is_user_approved(user):
+        messages.error(request, PENDING_APPROVAL_MSG)
         return redirect('accounts:login')
     login(request, user)
     return redirect('schedule:my_schedule')

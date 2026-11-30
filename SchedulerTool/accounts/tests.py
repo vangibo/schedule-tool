@@ -10,26 +10,68 @@ from accounts.models import CoachProfile, LoginToken
 
 
 class TokenAuthenticationTests(TestCase):
-    def test_new_email_creates_user_and_coach_and_sends_single_use_token(self):
+    def test_custom_username_registration_requires_approval_before_login(self):
         login_url = reverse('accounts:login')
         res = self.client.post(
             login_url,
             {
-                'username': 'newcoach@example.com',
-                'password': 'StrongPassword123!',
-                'action': 'signin',
+                'reg_username': 'alexcoach',
+                'reg_email': 'alex@example.com',
+                'reg_password': 'StrongPassword123!',
+                'action': 'register',
             },
         )
         self.assertEqual(res.status_code, 200)
 
-        user = User.objects.get(email='newcoach@example.com')
+        user = User.objects.get(username='alexcoach')
+        self.assertEqual(user.email, 'alex@example.com')
         self.assertEqual(user.profile.role, CoachProfile.ROLE_COACH)
+        self.assertFalse(user.profile.is_approved)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+        # Unapproved user cannot log in with their chosen username & password
+        res_pw = self.client.post(
+            login_url,
+            {
+                'username': 'alexcoach',
+                'password': 'StrongPassword123!',
+                'action': 'signin',
+            },
+        )
+        self.assertEqual(res_pw.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+        # Admin approves the coach
+        user.profile.is_approved = True
+        user.profile.save(update_fields=['is_approved'])
+
+        # Now coach can sign in with their chosen username & password
+        res_ok = self.client.post(
+            login_url,
+            {
+                'username': 'alexcoach',
+                'password': 'StrongPassword123!',
+                'action': 'signin',
+            },
+        )
+        self.assertEqual(res_ok.status_code, 302)
+        self.assertEqual(int(self.client.session['_auth_user_id']), user.id)
+        self.client.logout()
+
+        # And coach can also use a 15-min single-use login link
+        res_link = self.client.post(
+            login_url,
+            {
+                'username': 'alex@example.com',
+                'action': 'magic_link',
+            },
+        )
+        self.assertEqual(res_link.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
 
         token_obj = LoginToken.objects.get(user=user)
         verify_url = reverse('accounts:verify_token', kwargs={'token': token_obj.token})
 
-        # First use succeeds and logs the user in
         verify_res = self.client.get(verify_url)
         self.assertEqual(verify_res.status_code, 302)
         self.assertEqual(int(self.client.session['_auth_user_id']), user.id)
@@ -41,7 +83,8 @@ class TokenAuthenticationTests(TestCase):
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_expired_token_is_rejected(self):
-        user = User.objects.create_user(username='expired@example.com', email='expired@example.com')
+        user = User.objects.create_user(username='expiredcoach', email='expired@example.com')
+        CoachProfile.objects.create(user=user, role=CoachProfile.ROLE_COACH, is_approved=True)
         token_obj = LoginToken.generate_for_user(user, ttl_minutes=15)
         token_obj.expires_at = timezone.now() - timedelta(minutes=1)
         token_obj.save(update_fields=['expires_at'])

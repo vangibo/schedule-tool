@@ -12,16 +12,16 @@
         <span class="inline-block mt-1 bg-indigo-500/15 text-indigo-900 text-[11px] font-bold px-2 py-0.5 rounded-md border border-indigo-300/50">{{ cls.class_name }}</span>
       {% endif %}
     </div>
-    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap backdrop-blur-sm border {% if cls.status == 'green' %}bg-emerald-500/15 text-emerald-900 border-emerald-300/70{% elif cls.status == 'yellow' %}bg-amber-500/15 text-amber-900 border-amber-300/70{% else %}bg-red-500/15 text-red-900 border-red-300/70{% endif %}">
-      {{ cls.status_label }}
-    </span>
+    {% if is_owner %}
+      <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition whitespace-nowrap">Edit in Admin</a>
+    {% endif %}
   </div>
 
   <div class="flex flex-col gap-2">
-    {# Position 1 #}
+    {# Coach 1 #}
     <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border {% if not cls.coach_1 %}bg-amber-100/55 border-dashed border-amber-400{% elif cls.coach_1_id == request.user.id %}bg-blue-500/15 border-blue-300/80{% else %}bg-white/55 border-white/80{% endif %}">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="text-[11px] font-bold text-slate-500 uppercase">Pos 1</span>
+        <span class="text-[11px] font-bold text-slate-500 uppercase whitespace-nowrap">Coach 1</span>
         {% if cls.coach_1 %}
           <span class="inline-flex items-center gap-1.5 font-bold text-sm text-slate-900">
             <span class="w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
@@ -49,15 +49,13 @@
             </button>
           </form>
         {% endif %}
-      {% else %}
-        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition">Edit in Admin</a>
       {% endif %}
     </div>
 
-    {# Position 2 #}
+    {# Coach 2 #}
     <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border {% if not cls.coach_2 %}bg-amber-100/55 border-dashed border-amber-400{% elif cls.coach_2_id == request.user.id %}bg-blue-500/15 border-blue-300/80{% else %}bg-white/55 border-white/80{% endif %}">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="text-[11px] font-bold text-slate-500 uppercase">Pos 2</span>
+        <span class="text-[11px] font-bold text-slate-500 uppercase whitespace-nowrap">Coach 2</span>
         {% if cls.coach_2 %}
           <span class="inline-flex items-center gap-1.5 font-bold text-sm text-slate-900">
             <span class="w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
@@ -85,8 +83,6 @@
             </button>
           </form>
         {% endif %}
-      {% else %}
-        <a href="/admin/schedule/gymclass/{{ cls.id }}/change/" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition">Edit in Admin</a>
       {% endif %}
     </div>
   </div>

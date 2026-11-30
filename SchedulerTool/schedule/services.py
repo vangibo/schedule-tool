@@ -117,7 +117,7 @@ def release_position(user, class_id, slot_index):
     cls.save(update_fields=[field, 'updated_at'])
 
     actor_name = user.first_name or user.username.capitalize()
-    summary = f'{actor_name} released Position {slot_index + 1} for {cls}'
+    summary = f'{actor_name} released Coach {slot_index + 1} for {cls}'
     ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_RELEASE, summary=summary)
     transaction.on_commit(lambda: notify_coverage_event('release', cls, user, slot_index, summary))
     return True, summary
@@ -144,7 +144,7 @@ def claim_position(user, class_id, slot_index):
     cls.save(update_fields=[field, 'updated_at'])
 
     actor_name = user.first_name or user.username.capitalize()
-    summary = f'{actor_name} claimed Position {slot_index + 1} for {cls}'
+    summary = f'{actor_name} claimed Coach {slot_index + 1} for {cls}'
     ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_CLAIM, summary=summary)
     transaction.on_commit(lambda: notify_coverage_event('claim', cls, user, slot_index, summary))
     return True, summary

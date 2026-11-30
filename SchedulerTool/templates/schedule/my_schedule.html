@@ -5,13 +5,9 @@
 <section>
   <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
     <div>
-      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">{% if is_owner %}Classes Needing Coverage{% else %}My Schedule{% endif %}</h2>
+      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">My Schedule</h2>
       <p class="text-sm text-slate-600 mt-0.5">
-        {% if is_owner %}
-          Open coaching positions across the rolling 4-week schedule. Manage assignments directly in Django Admin.
-        {% else %}
-          Classes assigned to {{ request.user.profile.display_name }}, organized by day. Click "Release Class" if you need coverage.
-        {% endif %}
+        Classes assigned to {{ request.user.profile.display_name|default:request.user.username }}, organized by day. Click "Release Class" if you need coverage.
       </p>
     </div>
 
@@ -24,38 +20,26 @@
     </form>
   </div>
 
-  {% if is_owner %}
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-      {% for cls in needing_coverage %}
-        {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=False %}
-      {% empty %}
-        <div class="col-span-full bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
-          All classes in this view are fully staffed (Green)!
+  <div class="flex flex-col gap-4">
+    {% for group in day_groups %}
+      <div class="bg-white/50 backdrop-blur-xl border border-white/75 rounded-2xl shadow-md overflow-hidden">
+        <div class="bg-f45navy/5 border-b border-white/80 px-4 py-2.5 flex items-center justify-between gap-2">
+          <span class="font-display text-base font-extrabold uppercase tracking-wide text-f45navy">{{ group.label }}</span>
+          <span class="text-xs font-semibold text-slate-600">
+            {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
+          </span>
         </div>
-      {% endfor %}
-    </div>
-  {% else %}
-    <div class="flex flex-col gap-4">
-      {% for group in day_groups %}
-        <div class="bg-white/50 backdrop-blur-xl border border-white/75 rounded-2xl shadow-md overflow-hidden">
-          <div class="bg-f45navy/5 border-b border-white/80 px-4 py-2.5 flex items-center justify-between gap-2">
-            <span class="font-display text-base font-extrabold uppercase tracking-wide text-f45navy">{{ group.label }}</span>
-            <span class="text-xs font-semibold text-slate-600">
-              {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
-            </span>
-          </div>
-          <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-            {% for cls in group.classes %}
-              {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
-            {% endfor %}
-          </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+          {% for cls in group.classes %}
+            {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+          {% endfor %}
         </div>
-      {% empty %}
-        <div class="bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
-          You have no assigned classes in this view. Check &ldquo;Available Classes&rdquo; to claim open slots.
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
+      </div>
+    {% empty %}
+      <div class="bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
+        You have no assigned classes in this view. Check &ldquo;Available Classes&rdquo; to claim open slots.
+      </div>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

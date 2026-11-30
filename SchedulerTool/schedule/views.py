@@ -41,10 +41,8 @@ def _build_base_context(request):
         hasattr(request.user, 'profile') and request.user.profile.is_owner
     )
     total_open_all_weeks = sum(c.open_positions_count for c in all_classes)
-    my_count = (
-        all_classes.count()
-        if is_owner
-        else sum(1 for c in all_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id)
+    my_count = sum(
+        1 for c in all_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
     )
 
     latest_update = all_classes.aggregate(latest=Max('updated_at'))['latest']
@@ -73,17 +71,6 @@ def my_schedule_view(request):
         scoped = [c for c in all_classes if c.week_start == ctx['selected_week']['week_start']]
     else:
         scoped = list(all_classes)
-
-    if ctx['is_owner']:
-        needing_coverage = [c for c in scoped if c.open_positions_count > 0]
-        ctx.update(
-            {
-                'active_view': 'my_schedule',
-                'week_scope': week_scope,
-                'needing_coverage': needing_coverage,
-            }
-        )
-        return render(request, 'schedule/my_schedule.html', ctx)
 
     my_classes = [c for c in scoped if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id]
 

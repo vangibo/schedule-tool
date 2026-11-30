@@ -43,6 +43,7 @@ def login_view(request):
             active_tab = 'register'
             reg_username = request.POST.get('reg_username', '').strip()
             reg_email = request.POST.get('reg_email', '').strip()
+            reg_phone = request.POST.get('reg_phone', '').strip()
             reg_password = request.POST.get('reg_password', '')
 
             try:
@@ -53,7 +54,7 @@ def login_view(request):
                 if not reg_password:
                     error = 'Please enter a password.'
                 else:
-                    user, reg_err = register_coach_account(reg_username, reg_email, reg_password)
+                    user, reg_err = register_coach_account(reg_username, reg_email, reg_password, phone_number=reg_phone)
                     if reg_err:
                         error = reg_err
                     else:

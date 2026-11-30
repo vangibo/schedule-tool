@@ -1,7 +1,8 @@
+from unittest.mock import MagicMock, patch
+
 from django.contrib.auth.models import User
-from django.core import mail
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from schedule.models import GymClass, ScheduleAuditLog
@@ -35,13 +36,25 @@ class ScheduleWorkflowTests(TestCase):
         self.assertFalse(ok_dup)
         self.assertGreaterEqual(ScheduleAuditLog.objects.count(), 2)
 
-    def test_coverage_email_alerts_fire_on_release_and_claim(self):
+    @override_settings(
+        DEBUG=False,
+        TWILIO_ACCOUNT_SID='ACtest123',
+        TWILIO_AUTH_TOKEN='secret123',
+        TWILIO_FROM_NUMBER='+16045550100',
+    )
+    @patch('schedule.notifications.urllib.request.urlopen')
+    def test_coverage_sms_alerts_fire_on_release_and_claim(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
         vanessa = User.objects.get(username='vanessa')
-        vanessa.email = 'vanessa@example.com'
-        vanessa.save(update_fields=['email'])
+        vanessa.profile.phone_number = '+16045550101'
+        vanessa.profile.save(update_fields=['phone_number'])
+
         vantest = User.objects.get(username='vantest')
-        vantest.email = 'vantest@example.com'
-        vantest.save(update_fields=['email'])
+        vantest.profile.phone_number = '+16045550102'
+        vantest.profile.save(update_fields=['phone_number'])
 
         cls = GymClass.objects.filter(coach_1=vanessa).first()
 
@@ -49,15 +62,13 @@ class ScheduleWorkflowTests(TestCase):
             ok, _ = release_position(vanessa, cls.id, 0)
             self.assertTrue(ok)
 
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn('Coverage Needed', mail.outbox[0].subject)
+        self.assertEqual(mock_urlopen.call_count, 2)
 
         with self.captureOnCommitCallbacks(execute=True):
             ok_claim, _ = claim_position(vantest, cls.id, 0)
             self.assertTrue(ok_claim)
 
-        self.assertEqual(len(mail.outbox), 2)
-        self.assertIn('Class Covered', mail.outbox[1].subject)
+        self.assertEqual(mock_urlopen.call_count, 4)
 
     def test_authenticated_views_and_admin_permissions(self):
         vanessa = User.objects.get(username='vanessa')

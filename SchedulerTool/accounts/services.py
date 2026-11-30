@@ -38,10 +38,11 @@ def is_user_approved(user):
 
 
 @transaction.atomic
-def register_coach_account(username, email, password):
-    """Create a pending User + CoachProfile with a user-chosen username, email, and password."""
+def register_coach_account(username, email, password, phone_number=''):
+    """Create a pending User + CoachProfile with a user-chosen username, email, phone, and password."""
     clean_username = username.strip()
     clean_email = email.strip().lower()
+    clean_phone = phone_number.strip()
 
     if not clean_username:
         return None, 'Please choose a username.'
@@ -61,6 +62,7 @@ def register_coach_account(username, email, password):
         user=user,
         role=CoachProfile.ROLE_COACH,
         color=_pick_coach_color(),
+        phone_number=clean_phone,
         is_approved=False,
     )
     return user, None

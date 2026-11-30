@@ -4,10 +4,10 @@ from .models import CoachProfile, LoginToken
 
 @admin.register(CoachProfile)
 class CoachProfileAdmin(admin.ModelAdmin):
-    list_display = ('display_name', 'user', 'role', 'is_approved', 'color')
+    list_display = ('display_name', 'user', 'role', 'phone_number', 'is_approved', 'color')
     list_filter = ('role', 'is_approved')
-    list_editable = ('is_approved',)
-    search_fields = ('user__username', 'user__first_name', 'user__last_name', 'user__email')
+    list_editable = ('phone_number', 'is_approved')
+    search_fields = ('user__username', 'user__first_name', 'user__last_name', 'user__email', 'phone_number')
     actions = ['approve_selected_coaches']
 
     @admin.action(description='Approve selected coaches')

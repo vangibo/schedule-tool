@@ -53,7 +53,7 @@ def gym_branding(request):
             'gym_name': 'Spotter',
             'gym_slug': '',
             'app_title': 'Spotter',
-            'tagline': 'Multi-Tenant Coach Scheduling',
+            'tagline': 'Your team, in sync.',
             'logo_url': '',
             'primary_color': '#1e293b',
             'secondary_color': '#0f172a',

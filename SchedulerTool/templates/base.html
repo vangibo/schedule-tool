@@ -198,17 +198,24 @@
         });
       }
 
-      let currentVersion = "{{ db_version|escapejs }}";
-      setInterval(async () => {
-        try {
-          const res = await fetch("{% url 'schedule:api_version' %}", { cache: 'no-store' });
-          if (!res.ok) return;
-          const data = await res.json();
-          if (data.version && data.version !== currentVersion) {
-            window.location.reload();
-          }
-        } catch (_) {}
-      }, 5000);
+      let currentVersion = "{{ db_version|default:''|escapejs }}";
+      const isGymAdminView = {% if active_view == 'gym_admin' %}true{% else %}false{% endif %};
+      if (currentVersion && !isGymAdminView) {
+        setInterval(async () => {
+          try {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+              return;
+            }
+            const res = await fetch("{% url 'schedule:api_version' %}", { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.version && data.version !== currentVersion) {
+              window.location.reload();
+            }
+          } catch (_) {}
+        }, 5000);
+      }
     })();
   </script>
 </body>

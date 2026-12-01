@@ -99,7 +99,7 @@
                     {% endif %}
 
                     <div class="grid grid-cols-2 gap-1">
-                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
                         <span class="flex items-center gap-1 truncate max-w-full">
                           {% if cls.coach_1 %}
                             <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
@@ -108,6 +108,9 @@
                             Available
                           {% endif %}
                         </span>
+                        {% if cls.coach_1_open_to_release %}
+                          <span class="text-[9px] uppercase font-extrabold text-amber-800">Open to release</span>
+                        {% endif %}
                         {% if not is_owner %}
                           {% if cls.coach_1_id == request.user.id %}
                             <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
@@ -115,17 +118,19 @@
                               <input type="hidden" name="next" value="{{ request.get_full_path }}" />
                               <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
                             </form>
-                          {% elif not cls.coach_1 and cls.coach_2_id != request.user.id %}
+                          {% elif not cls.coach_1 or cls.coach_1_open_to_release %}
+                            {% if cls.coach_2_id != request.user.id %}
                             <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
                               {% csrf_token %}
                               <input type="hidden" name="next" value="{{ request.get_full_path }}" />
                               <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
                             </form>
+                            {% endif %}
                           {% endif %}
                         {% endif %}
                       </div>
 
-                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
                         <span class="flex items-center gap-1 truncate max-w-full">
                           {% if cls.coach_2 %}
                             <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
@@ -134,6 +139,9 @@
                             Available
                           {% endif %}
                         </span>
+                        {% if cls.coach_2_open_to_release %}
+                          <span class="text-[9px] uppercase font-extrabold text-amber-800">Open to release</span>
+                        {% endif %}
                         {% if not is_owner %}
                           {% if cls.coach_2_id == request.user.id %}
                             <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
@@ -141,12 +149,14 @@
                               <input type="hidden" name="next" value="{{ request.get_full_path }}" />
                               <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
                             </form>
-                          {% elif not cls.coach_2 and cls.coach_1_id != request.user.id %}
+                          {% elif not cls.coach_2 or cls.coach_2_open_to_release %}
+                            {% if cls.coach_1_id != request.user.id %}
                             <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
                               {% csrf_token %}
                               <input type="hidden" name="next" value="{{ request.get_full_path }}" />
                               <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
                             </form>
+                            {% endif %}
                           {% endif %}
                         {% endif %}
                       </div>

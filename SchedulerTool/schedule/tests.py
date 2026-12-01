@@ -103,3 +103,35 @@ class ScheduleWorkflowTests(TestCase):
         sync_rolling_window(gym=pilot_gym)
         self.assertTrue(GymClass.objects.filter(pk=recent_past.pk).exists())
         self.assertFalse(GymClass.objects.filter(pk=old_past.pk).exists())
+
+    def test_open_to_release_keeps_coach_until_claimed(self):
+        from schedule.services import toggle_open_to_release
+
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
+        self.assertIsNotNone(cls)
+
+        # Vanessa cannot toggle a slot she isn't assigned to; vantest cannot toggle vanessa's slot
+        ok_wrong, _ = toggle_open_to_release(vantest, cls.id, 0)
+        self.assertFalse(ok_wrong)
+
+        # Vanessa marks her slot as Open to release via HTTP view
+        self.client.force_login(vanessa)
+        resp = self.client.post(reverse('schedule:toggle_open_to_release', args=[cls.id, 0]))
+        self.assertEqual(resp.status_code, 302)
+        cls.refresh_from_db()
+        self.assertEqual(cls.coach_1, vanessa)
+        self.assertTrue(cls.coach_1_open_to_release)
+
+        # Vantest sees the class under Available Classes and can claim it
+        self.client.force_login(vantest)
+        avail_resp = self.client.get(reverse('schedule:available_classes'), {'scope': 'all'})
+        self.assertEqual(avail_resp.status_code, 200)
+        self.assertContains(avail_resp, 'Open to release')
+
+        claim_resp = self.client.post(reverse('schedule:claim_class', args=[cls.id, 0]))
+        self.assertEqual(claim_resp.status_code, 302)
+        cls.refresh_from_db()
+        self.assertEqual(cls.coach_1, vantest)
+        self.assertFalse(cls.coach_1_open_to_release)

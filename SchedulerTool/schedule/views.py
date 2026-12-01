@@ -19,6 +19,7 @@ from .services import (
     get_past_weeks,
     release_position,
     sync_rolling_window,
+    toggle_open_to_release,
 )
 
 
@@ -68,10 +69,10 @@ def _build_base_context(request):
 
     for w in weeks:
         w_classes = [c for c in upcoming_classes if c.week_start == w['week_start']]
-        w['open_count'] = sum(c.open_positions_count for c in w_classes)
+        w['open_count'] = sum(c.available_positions_count for c in w_classes)
 
     is_owner = bool(membership and membership.is_gym_admin)
-    total_open_all_weeks = sum(c.open_positions_count for c in upcoming_classes)
+    total_open_all_weeks = sum(c.available_positions_count for c in upcoming_classes)
     my_count = sum(
         1 for c in upcoming_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
     )
@@ -138,7 +139,7 @@ def available_classes_view(request):
     week_scope = request.GET.get('scope', 'all')
     day_filter = request.GET.get('day', 'all')
 
-    open_classes = [c for c in ctx['all_classes'] if c.open_positions_count > 0]
+    open_classes = [c for c in ctx['all_classes'] if c.available_positions_count > 0]
     if week_scope == 'selected':
         open_classes = [c for c in open_classes if c.week_start == ctx['selected_week']['week_start']]
     if day_filter != 'all' and day_filter.isdigit():
@@ -288,6 +289,18 @@ def release_class_view(request, class_id, slot_index):
     ok, msg = release_position(request.user, class_id, slot_index, schedule_url=schedule_url, gym=request.gym)
     if ok:
         messages.warning(request, msg)
+    else:
+        messages.error(request, msg)
+    return redirect(request.POST.get('next') or 'schedule:my_schedule')
+
+
+@login_required
+@approved_required
+@require_POST
+def toggle_open_to_release_view(request, class_id, slot_index):
+    ok, msg = toggle_open_to_release(request.user, class_id, slot_index, gym=request.gym)
+    if ok:
+        messages.info(request, msg)
     else:
         messages.error(request, msg)
     return redirect(request.POST.get('next') or 'schedule:my_schedule')

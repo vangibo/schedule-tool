@@ -111,6 +111,8 @@ class GymClass(models.Model):
         related_name='classes_pos2',
         verbose_name='Coach Position 2',
     )
+    coach_1_open_to_release = models.BooleanField(default=False)
+    coach_2_open_to_release = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -140,6 +142,12 @@ class GymClass(models.Model):
     @property
     def open_positions_count(self):
         return int(self.coach_1 is None) + int(self.coach_2 is None)
+
+    @property
+    def available_positions_count(self):
+        slot1_avail = self.coach_1 is None or self.coach_1_open_to_release
+        slot2_avail = self.coach_2 is None or self.coach_2_open_to_release
+        return int(slot1_avail) + int(slot2_avail)
 
     @property
     def status(self):
@@ -174,10 +182,12 @@ class ScheduleAuditLog(models.Model):
     """Audit trail of all class releases, claims, and admin overrides."""
 
     ACTION_RELEASE = 'release'
+    ACTION_OPEN_TO_RELEASE = 'open_to_release'
     ACTION_CLAIM = 'claim'
     ACTION_OVERRIDE = 'override'
     ACTION_CHOICES = [
         (ACTION_RELEASE, 'Release'),
+        (ACTION_OPEN_TO_RELEASE, 'Open to Release'),
         (ACTION_CLAIM, 'Claim'),
         (ACTION_OVERRIDE, 'Admin Override'),
     ]

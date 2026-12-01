@@ -180,11 +180,13 @@ def release_position(user, class_id, slot_index, schedule_url=None, gym=None):
         return False, 'Only active members of this gym can release their assigned classes.'
 
     field = 'coach_1' if slot_index == 0 else 'coach_2'
+    open_field = 'coach_1_open_to_release' if slot_index == 0 else 'coach_2_open_to_release'
     if getattr(cls, field) != user:
         return False, 'You can only release a coaching position assigned to you.'
 
     setattr(cls, field, None)
-    cls.save(update_fields=[field, 'updated_at'])
+    setattr(cls, open_field, False)
+    cls.save(update_fields=[field, open_field, 'updated_at'])
 
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} released Coach {slot_index + 1} for {cls}'
@@ -195,6 +197,47 @@ def release_position(user, class_id, slot_index, schedule_url=None, gym=None):
         summary=summary,
     )
     transaction.on_commit(lambda: notify_coverage_event('release', cls, user, slot_index, summary, schedule_url=schedule_url))
+    return True, summary
+
+
+@transaction.atomic
+def toggle_open_to_release(user, class_id, slot_index, gym=None):
+    """Mark or unmark an assigned position as 'Open to release' without removing the coach."""
+    qs = GymClass.objects.select_for_update().select_related('gym')
+    if gym is not None:
+        qs = qs.filter(gym=gym)
+    cls = qs.filter(pk=class_id).first()
+    if cls is None:
+        return False, 'Class not found.'
+
+    if cls.gym.status != Gym.STATUS_ACTIVE:
+        return False, 'This gym workspace is currently inactive.'
+
+    config = getattr(cls.gym, 'configuration', None)
+    if config is not None and not config.enable_shift_releases:
+        return False, 'Shift releases are disabled for this gym.'
+
+    if not is_coach_user(user, gym=cls.gym):
+        return False, 'Only active members of this gym can update their assigned classes.'
+
+    field = 'coach_1' if slot_index == 0 else 'coach_2'
+    open_field = 'coach_1_open_to_release' if slot_index == 0 else 'coach_2_open_to_release'
+    if getattr(cls, field) != user:
+        return False, 'You can only mark a coaching position assigned to you.'
+
+    new_state = not getattr(cls, open_field)
+    setattr(cls, open_field, new_state)
+    cls.save(update_fields=[open_field, 'updated_at'])
+
+    actor_name = user.first_name or user.username.capitalize()
+    state_label = 'marked Open to Release' if new_state else 'cancelled Open to Release for'
+    summary = f'{actor_name} {state_label} Coach {slot_index + 1} for {cls}'
+    ScheduleAuditLog.objects.create(
+        gym=cls.gym,
+        actor=user,
+        action=ScheduleAuditLog.ACTION_OPEN_TO_RELEASE,
+        summary=summary,
+    )
     return True, summary
 
 
@@ -219,14 +262,21 @@ def claim_position(user, class_id, slot_index, gym=None):
 
     field = 'coach_1' if slot_index == 0 else 'coach_2'
     other_field = 'coach_2' if slot_index == 0 else 'coach_1'
+    open_field = 'coach_1_open_to_release' if slot_index == 0 else 'coach_2_open_to_release'
 
-    if getattr(cls, field) is not None:
+    current_coach = getattr(cls, field)
+    is_open_to_release = bool(getattr(cls, open_field))
+
+    if current_coach == user:
+        return False, 'You are already assigned to this position.'
+    if current_coach is not None and not is_open_to_release:
         return False, 'This position has already been claimed by another coach.'
     if getattr(cls, other_field) == user:
         return False, 'You are already assigned to the other position in this class.'
 
     setattr(cls, field, user)
-    cls.save(update_fields=[field, 'updated_at'])
+    setattr(cls, open_field, False)
+    cls.save(update_fields=[field, open_field, 'updated_at'])
 
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} claimed Coach {slot_index + 1} for {cls}'

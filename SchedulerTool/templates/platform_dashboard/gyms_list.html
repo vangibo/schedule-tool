@@ -1,0 +1,106 @@
+{% extends 'platform_dashboard/base_platform.html' %}
+
+{% block title %}Gyms / Organizations · Platform Control{% endblock %}
+{% block page_heading %}Gyms / Organizations{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+  <form method="get" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search gym name, slug, email, city..."
+           class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <option value="all">All Statuses</option>
+      {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="plan" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+      <option value="all">All Plans</option>
+      {% for val, label in plan_choices %}
+        <option value="{{ val }}" {% if plan_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <div class="flex gap-2">
+      <select name="sort" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="-created_at" {% if sort_by == '-created_at' %}selected{% endif %}>Newest First</option>
+        <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Oldest First</option>
+        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
+        <option value="-name" {% if sort_by == '-name' %}selected{% endif %}>Name (Z–A)</option>
+        <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+      </select>
+      <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Gym Name</th>
+          <th class="px-5 py-3">Primary Admin</th>
+          <th class="px-5 py-3">Contact Email</th>
+          <th class="px-5 py-3">Location</th>
+          <th class="px-5 py-3">Created</th>
+          <th class="px-5 py-3">Plan</th>
+          <th class="px-5 py-3">Status</th>
+          <th class="px-5 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for gym in gyms_list %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5 font-semibold text-slate-900">
+            <a href="{% url 'platform_dashboard:gym_detail' gym.slug %}" class="hover:text-indigo-600">{{ gym.name }}</a>
+            <div class="text-xs font-normal text-slate-500">{{ gym.slug }}</div>
+          </td>
+          <td class="px-5 py-3.5 text-slate-700">
+            {% with admin=gym.primary_admin %}
+              {% if admin %}{{ admin.get_full_name|default:admin.username }}{% else %}<span class="text-slate-400">Pending invite</span>{% endif %}
+            {% endwith %}
+          </td>
+          <td class="px-5 py-3.5 text-slate-600">{{ gym.contact_email|default:"—" }}</td>
+          <td class="px-5 py-3.5 text-slate-600">{{ gym.location_display }}</td>
+          <td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">{{ gym.created_at|date:"M j, Y" }}</td>
+          <td class="px-5 py-3.5 text-slate-700">{{ gym.subscription.get_plan_display|default:"—" }}</td>
+          <td class="px-5 py-3.5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+              {% if gym.status == 'active' %}bg-emerald-100 text-emerald-800
+              {% elif gym.status == 'pending_setup' %}bg-blue-100 text-blue-800
+              {% elif gym.status == 'suspended' %}bg-amber-100 text-amber-800
+              {% else %}bg-slate-200 text-slate-700{% endif %}">
+              {{ gym.get_status_display }}
+            </span>
+          </td>
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold">
+              <a href="{% url 'platform_dashboard:gym_detail' gym.slug %}" class="text-indigo-600 hover:underline">View</a>
+              <a href="{% url 'platform_dashboard:gym_edit' gym.slug %}" class="text-slate-600 hover:underline">Edit</a>
+              <a href="{% url 'platform_dashboard:gym_subscription' gym.slug %}" class="text-slate-600 hover:underline">Plan</a>
+              {% if gym.status == 'suspended' or gym.status == 'deactivated' %}
+                <form method="post" action="{% url 'platform_dashboard:gym_status' gym.slug %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="active">
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="text-emerald-600 hover:underline">Reactivate</button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'platform_dashboard:gym_status' gym.slug %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="suspended">
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="text-amber-600 hover:underline">Suspend</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="px-5 py-8 text-center text-slate-500">No gyms match the current filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

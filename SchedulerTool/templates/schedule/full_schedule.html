@@ -317,15 +317,15 @@
       ctx.fillStyle = '#f1f5f9';
       ctx.fillRect(0, 0, W, H);
 
-      // F45 Brand Header Banner
-      ctx.fillStyle = '#18125A';
+      // White-Label Brand Header Banner
+      ctx.fillStyle = '{{ brand.primary_color|escapejs }}';
       ctx.fillRect(0, 0, W, headerH);
-      ctx.fillStyle = '#C8102E';
+      ctx.fillStyle = '{{ brand.accent_color|escapejs }}';
       ctx.fillRect(0, headerH - 6, W, 6);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 32px Inter, system-ui, sans-serif';
-      ctx.fillText('O&B SCHEDULER · F45 OAK & BROADWAY', padX, 46);
+      ctx.fillText('{{ brand.app_title|upper|escapejs }} · {{ brand.gym_name|upper|escapejs }}', padX, 46);
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '600 18px Inter, system-ui, sans-serif';
@@ -344,7 +344,7 @@
       // Table Header
       const thY = headerH + 14;
       scheduleExportData.headers.forEach((h, i) => {
-        ctx.fillStyle = (i === 0 || i === 7) ? '#110D42' : '#18125A';
+        ctx.fillStyle = (i === 0 || i === 7) ? '{{ brand.secondary_color|escapejs }}' : '{{ brand.primary_color|escapejs }}';
         ctx.fillRect(colX[i], thY, colWidths[i], thH);
         ctx.strokeStyle = 'rgba(255,255,255,0.2)';
         ctx.strokeRect(colX[i], thY, colWidths[i], thH);
@@ -451,14 +451,14 @@
       ctx.font = '600 13px Inter, system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Generated from O&B Scheduler · Green = Fully Staffed · Yellow = 1 Open · Red = 2 Open', padX, H - footerH / 2);
+      ctx.fillText('Generated from {{ brand.app_title|escapejs }} · Green = Fully Staffed · Yellow = 1 Open · Red = 2 Open', padX, H - footerH / 2);
 
       return canvas;
     }
 
     exportBtn.addEventListener('click', async () => {
       const canvas = renderScheduleCanvas();
-      const filename = 'OB-Schedule-' + scheduleExportData.weekKey + '.png';
+      const filename = '{{ brand.gym_slug|default:"schedule"|escapejs }}-' + scheduleExportData.weekKey + '.png';
 
       canvas.toBlob(async (blob) => {
         if (!blob) return;
@@ -468,7 +468,7 @@
           try {
             await navigator.share({
               files: [file],
-              title: 'O&B Scheduler - ' + scheduleExportData.title,
+              title: '{{ brand.app_title|escapejs }} - ' + scheduleExportData.title,
             });
             return;
           } catch (_) {

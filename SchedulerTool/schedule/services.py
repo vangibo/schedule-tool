@@ -2,6 +2,8 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from gyms.models import Gym, GymMembership
+from gyms.tenancy import PILOT_GYM_SLUG
 from .models import ClassTemplate, GymClass, ScheduleAuditLog
 from .notifications import notify_coverage_event
 
@@ -86,21 +88,37 @@ def get_past_weeks(count=4):
     return weeks
 
 
+def _resolve_default_gym(gym=None):
+    if gym is not None:
+        return gym
+    return Gym.objects.filter(slug=PILOT_GYM_SLUG).first() or Gym.objects.first()
+
+
 @transaction.atomic
-def sync_rolling_window():
-    """Keep SQLite/Postgres synchronized with 4 past weeks + 4 current/upcoming weeks."""
-    weeks = get_rolling_weeks(4)
-    past_weeks = get_past_weeks(4)
+def sync_rolling_window(gym=None):
+    """Keep a single gym's schedule synchronized with its past & upcoming rolling windows."""
+    gym = _resolve_default_gym(gym)
+    if gym is None:
+        return get_rolling_weeks(4)
+
+    config = getattr(gym, 'configuration', None)
+    past_count = config.past_weeks_retention if config else 4
+    upcoming_count = config.upcoming_weeks_horizon if config else 4
+
+    weeks = get_rolling_weeks(upcoming_count)
+    past_weeks = get_past_weeks(past_count)
     retained_mondays = {w['week_start'] for w in weeks} | {w['week_start'] for w in past_weeks}
 
-    # Only prune weeks older than 4 weeks ago
-    GymClass.objects.exclude(week_start__in=retained_mondays).delete()
+    # Only prune weeks older than retention window for THIS gym
+    GymClass.objects.filter(gym=gym).exclude(week_start__in=retained_mondays).delete()
 
-    templates = list(ClassTemplate.objects.select_related('default_coach_1', 'default_coach_2').all())
+    templates = list(
+        ClassTemplate.objects.filter(gym=gym).select_related('default_coach_1', 'default_coach_2')
+    )
     if not templates:
         return weeks
 
-    existing_weeks = set(GymClass.objects.values_list('week_start', flat=True).distinct())
+    existing_weeks = set(GymClass.objects.filter(gym=gym).values_list('week_start', flat=True).distinct())
     to_create = []
     for w in weeks:
         if w['week_start'] not in existing_weeks:
@@ -108,6 +126,7 @@ def sync_rolling_window():
                 class_date = w['week_start'] + timedelta(days=tpl.day_of_week)
                 to_create.append(
                     GymClass(
+                        gym=gym,
                         week_start=w['week_start'],
                         date=class_date,
                         day_of_week=tpl.day_of_week,
@@ -126,9 +145,15 @@ def sync_rolling_window():
     return weeks
 
 
-def is_coach_user(user):
+def is_coach_user(user, gym=None):
     if not user or not user.is_authenticated:
         return False
+    if gym is not None:
+        return GymMembership.objects.filter(
+            gym=gym,
+            user=user,
+            status=GymMembership.STATUS_ACTIVE,
+        ).exists()
     if user.is_superuser:
         return True
     profile = getattr(user, 'profile', None)
@@ -136,13 +161,23 @@ def is_coach_user(user):
 
 
 @transaction.atomic
-def release_position(user, class_id, slot_index, schedule_url=None):
-    if not is_coach_user(user):
-        return False, 'Only coaches can release their assigned classes.'
-
-    cls = GymClass.objects.select_for_update().filter(pk=class_id).first()
+def release_position(user, class_id, slot_index, schedule_url=None, gym=None):
+    qs = GymClass.objects.select_for_update().select_related('gym')
+    if gym is not None:
+        qs = qs.filter(gym=gym)
+    cls = qs.filter(pk=class_id).first()
     if cls is None:
         return False, 'Class not found.'
+
+    if cls.gym.status != Gym.STATUS_ACTIVE:
+        return False, 'This gym workspace is currently inactive.'
+
+    config = getattr(cls.gym, 'configuration', None)
+    if config is not None and not config.enable_shift_releases:
+        return False, 'Shift releases are disabled for this gym.'
+
+    if not is_coach_user(user, gym=cls.gym):
+        return False, 'Only active members of this gym can release their assigned classes.'
 
     field = 'coach_1' if slot_index == 0 else 'coach_2'
     if getattr(cls, field) != user:
@@ -153,19 +188,34 @@ def release_position(user, class_id, slot_index, schedule_url=None):
 
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} released Coach {slot_index + 1} for {cls}'
-    ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_RELEASE, summary=summary)
+    ScheduleAuditLog.objects.create(
+        gym=cls.gym,
+        actor=user,
+        action=ScheduleAuditLog.ACTION_RELEASE,
+        summary=summary,
+    )
     transaction.on_commit(lambda: notify_coverage_event('release', cls, user, slot_index, summary, schedule_url=schedule_url))
     return True, summary
 
 
 @transaction.atomic
-def claim_position(user, class_id, slot_index):
-    if not is_coach_user(user):
-        return False, 'Only coaches can claim available classes.'
-
-    cls = GymClass.objects.select_for_update().filter(pk=class_id).first()
+def claim_position(user, class_id, slot_index, gym=None):
+    qs = GymClass.objects.select_for_update().select_related('gym')
+    if gym is not None:
+        qs = qs.filter(gym=gym)
+    cls = qs.filter(pk=class_id).first()
     if cls is None:
         return False, 'Class not found.'
+
+    if cls.gym.status != Gym.STATUS_ACTIVE:
+        return False, 'This gym workspace is currently inactive.'
+
+    config = getattr(cls.gym, 'configuration', None)
+    if config is not None and not config.enable_shift_claims:
+        return False, 'Shift claims are disabled for this gym.'
+
+    if not is_coach_user(user, gym=cls.gym):
+        return False, 'Only active members of this gym can claim available classes.'
 
     field = 'coach_1' if slot_index == 0 else 'coach_2'
     other_field = 'coach_2' if slot_index == 0 else 'coach_1'
@@ -180,6 +230,11 @@ def claim_position(user, class_id, slot_index):
 
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} claimed Coach {slot_index + 1} for {cls}'
-    ScheduleAuditLog.objects.create(actor=user, action=ScheduleAuditLog.ACTION_CLAIM, summary=summary)
+    ScheduleAuditLog.objects.create(
+        gym=cls.gym,
+        actor=user,
+        action=ScheduleAuditLog.ACTION_CLAIM,
+        summary=summary,
+    )
     transaction.on_commit(lambda: notify_coverage_event('claim', cls, user, slot_index, summary))
     return True, summary

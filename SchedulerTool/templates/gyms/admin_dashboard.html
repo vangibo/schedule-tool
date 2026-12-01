@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Gym Admin · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">{{ gym.name }} · Admin Console</h2>
+      <p class="text-xs text-slate-600">Manage coaches, class templates, weekly assignments, and white-label branding for your gym only.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs font-bold">
+      <a href="{% url 'gyms:admin_coaches' %}" class="px-3.5 py-2 rounded-full bg-f45navy text-white shadow-sm">Coaches &amp; Invites</a>
+      <a href="{% url 'gyms:admin_templates' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Class Templates</a>
+      <a href="{% url 'gyms:admin_classes' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Assign Coaches</a>
+      <a href="{% url 'gyms:admin_branding' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Branding &amp; Settings</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold uppercase text-slate-500">Active Members</div>
+      <div class="text-2xl font-extrabold text-f45navy mt-1">{{ members_count }}</div>
+    </div>
+    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold uppercase text-slate-500">Class Templates</div>
+      <div class="text-2xl font-extrabold text-f45navy mt-1">{{ templates_count }}</div>
+    </div>
+    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold uppercase text-slate-500">Open Positions (4w)</div>
+      <div class="text-2xl font-extrabold text-f45red mt-1">{{ open_slots }}</div>
+    </div>
+    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold uppercase text-slate-500">Pending Invites</div>
+      <div class="text-2xl font-extrabold text-slate-800 mt-1">{{ pending_invites }}</div>
+    </div>
+  </div>
+
+  <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200/70 font-bold text-sm text-f45navy">Recent Schedule Activity</div>
+    <ul class="divide-y divide-slate-200/60 text-sm">
+      {% for log in recent_logs %}
+      <li class="px-5 py-3 flex items-center justify-between gap-3">
+        <span>{{ log.summary }}</span>
+        <span class="text-xs text-slate-500 whitespace-nowrap">{{ log.timestamp|date:"M j, g:i A" }}</span>
+      </li>
+      {% empty %}
+      <li class="px-5 py-6 text-center text-slate-500">No recent activity logged.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -80,21 +80,26 @@ class ScheduleWorkflowTests(TestCase):
 
     def test_past_4_weeks_retained_and_older_weeks_pruned(self):
         from datetime import timedelta
+        from gyms.models import Gym
+        from gyms.tenancy import PILOT_GYM_SLUG
         from schedule.services import get_monday_of_current_week, sync_rolling_window
 
+        pilot_gym = Gym.objects.get(slug=PILOT_GYM_SLUG)
         base_monday = get_monday_of_current_week()
         week_2_ago = base_monday - timedelta(days=14)
         week_5_ago = base_monday - timedelta(days=35)
 
         recent_past = GymClass.objects.create(
+            gym=pilot_gym,
             date=week_2_ago,
             time_label='5:30 AM',
         )
         old_past = GymClass.objects.create(
+            gym=pilot_gym,
             date=week_5_ago,
             time_label='5:30 AM',
         )
 
-        sync_rolling_window()
+        sync_rolling_window(gym=pilot_gym)
         self.assertTrue(GymClass.objects.filter(pk=recent_past.pk).exists())
         self.assertFalse(GymClass.objects.filter(pk=old_past.pk).exists())

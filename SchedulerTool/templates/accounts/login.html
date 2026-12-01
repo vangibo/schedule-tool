@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In · O&amp;B Scheduler · F45 Oak &amp; Broadway</title>
+  <title>Sign In · {{ brand.app_title }} · {{ brand.gym_name }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,8 +17,8 @@
             display: ['Barlow Condensed', 'Inter', 'sans-serif']
           },
           colors: {
-            f45navy: { DEFAULT: '#18125A', dark: '#110D42' },
-            f45red: { DEFAULT: '#C8102E', dark: '#A30D25' }
+            f45navy: { DEFAULT: '{{ brand.primary_color|escapejs }}', dark: '{{ brand.secondary_color|escapejs }}' },
+            f45red: { DEFAULT: '{{ brand.accent_color|escapejs }}', dark: '{{ brand.accent_color|escapejs }}' }
           }
         }
       }
@@ -35,12 +35,16 @@
       <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-f45navy via-f45red to-f45navy"></div>
 
       <div class="flex items-center gap-3.5 mb-5 mt-1">
-        <div class="px-3 py-2 rounded-xl bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-2xl tracking-wider shadow-md border-b-2 border-f45red shrink-0" aria-hidden="true">
-          O&amp;B
-        </div>
+        {% if brand.logo_url %}
+          <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-12 w-12 rounded-xl object-cover shadow-md shrink-0" />
+        {% else %}
+          <div class="px-3 py-2 rounded-xl bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-2xl tracking-wider shadow-md border-b-2 border-f45red shrink-0" aria-hidden="true">
+            {{ brand.badge_text }}
+          </div>
+        {% endif %}
         <div>
-          <h1 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy leading-none">O&amp;B Scheduler</h1>
-          <p class="text-xs font-bold uppercase tracking-widest text-f45red mt-1">F45 Oak &amp; Broadway · Coach Coverage</p>
+          <h1 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy leading-none">{{ brand.app_title }}</h1>
+          <p class="text-xs font-bold uppercase tracking-widest text-f45red mt-1">{{ brand.tagline }}</p>
         </div>
       </div>
 

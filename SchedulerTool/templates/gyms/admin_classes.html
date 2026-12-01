@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Classes · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">Assign Coaches · {{ selected_week.title }}</h2>
+    <div class="flex items-center gap-2">
+      {% for w in weeks %}
+        <a href="?week={{ w.week_key }}" class="px-3 py-1.5 rounded-full text-xs font-bold {% if w.week_key == selected_week.week_key %}bg-f45navy text-white{% else %}bg-white/80 text-f45navy border{% endif %}">{{ w.title }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+    <table class="min-w-full divide-y divide-slate-200/60 text-sm">
+      <thead class="bg-slate-50/70 text-left text-xs font-bold uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-2.5">Date</th>
+          <th class="px-4 py-2.5">Time</th>
+          <th class="px-4 py-2.5">Class</th>
+          <th class="px-4 py-2.5">Coach 1</th>
+          <th class="px-4 py-2.5">Coach 2</th>
+          <th class="px-4 py-2.5 text-right">Save</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for cls in week_classes %}
+        <tr>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="class_id" value="{{ cls.id }}">
+            <td class="px-4 py-2.5 font-semibold whitespace-nowrap">{{ cls.date|date:"D, M j" }}</td>
+            <td class="px-4 py-2.5 whitespace-nowrap">{{ cls.time_label }}</td>
+            <td class="px-4 py-2.5">{{ cls.class_name|default:"—" }}</td>
+            <td class="px-4 py-2.5">
+              <select name="coach_1" class="border border-slate-300 rounded-lg px-2 py-1 text-xs">
+                <option value="">-- Open --</option>
+                {% for u in coaches %}
+                  <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td class="px-4 py-2.5">
+              <select name="coach_2" class="border border-slate-300 rounded-lg px-2 py-1 text-xs">
+                <option value="">-- Open --</option>
+                {% for u in coaches %}
+                  <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td class="px-4 py-2.5 text-right">
+              <button type="submit" class="px-3 py-1 rounded-full bg-f45navy text-white text-xs font-bold">Update</button>
+            </td>
+          </form>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No classes scheduled for this week.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

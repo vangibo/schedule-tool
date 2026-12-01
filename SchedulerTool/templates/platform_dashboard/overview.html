@@ -1,0 +1,78 @@
+{% extends 'platform_dashboard/base_platform.html' %}
+
+{% block title %}Platform Overview · SaaS Control Plane{% endblock %}
+{% block page_heading %}Platform Overview{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Registered Gyms</div>
+    <div class="mt-2 text-3xl font-extrabold text-slate-900">{{ metrics.total_gyms }}</div>
+    <div class="mt-1 text-xs text-slate-500">{{ metrics.pending_gyms }} pending setup · {{ metrics.new_gyms_30d }} new (30d)</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active / Suspended</div>
+    <div class="mt-2 text-3xl font-extrabold text-emerald-600">{{ metrics.active_gyms }} <span class="text-lg text-slate-400 font-normal">/</span> <span class="text-amber-600">{{ metrics.suspended_gyms }}</span></div>
+    <div class="mt-1 text-xs text-slate-500">Active vs. suspended workspaces</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Coaches &amp; Active Users</div>
+    <div class="mt-2 text-3xl font-extrabold text-slate-900">{{ metrics.total_coaches }} <span class="text-sm font-medium text-slate-500">coaches</span></div>
+    <div class="mt-1 text-xs text-slate-500">{{ metrics.total_active_users }} total active platform users</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Estimated MRR</div>
+    <div class="mt-2 text-3xl font-extrabold text-indigo-600">${{ metrics.mrr_dollars|floatformat:2 }}</div>
+    <div class="mt-1 text-xs text-slate-500">Active &amp; trial gym subscriptions</div>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div>
+      <h2 class="text-base font-bold text-slate-900">Recently Onboarded Gyms</h2>
+      <p class="text-xs text-slate-500">Manage customer workspaces, subscriptions, and account statuses.</p>
+    </div>
+    <a href="{% url 'platform_dashboard:gyms_list' %}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">View all gyms &rarr;</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-6 py-3">Gym Name</th>
+          <th class="px-6 py-3">Location</th>
+          <th class="px-6 py-3">Plan</th>
+          <th class="px-6 py-3">Status</th>
+          <th class="px-6 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for gym in recent_gyms %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-3.5 font-semibold text-slate-900">
+            <a href="{% url 'platform_dashboard:gym_detail' gym.slug %}" class="hover:text-indigo-600">{{ gym.name }}</a>
+            <div class="text-xs font-normal text-slate-500">{{ gym.slug }}</div>
+          </td>
+          <td class="px-6 py-3.5 text-slate-600">{{ gym.location_display }}</td>
+          <td class="px-6 py-3.5 text-slate-700">{{ gym.subscription.get_plan_display|default:"—" }}</td>
+          <td class="px-6 py-3.5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+              {% if gym.status == 'active' %}bg-emerald-100 text-emerald-800
+              {% elif gym.status == 'pending_setup' %}bg-blue-100 text-blue-800
+              {% elif gym.status == 'suspended' %}bg-amber-100 text-amber-800
+              {% else %}bg-slate-200 text-slate-700{% endif %}">
+              {{ gym.get_status_display }}
+            </span>
+          </td>
+          <td class="px-6 py-3.5 text-right space-x-2">
+            <a href="{% url 'platform_dashboard:gym_detail' gym.slug %}" class="text-indigo-600 hover:underline font-medium">Details</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No gyms registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

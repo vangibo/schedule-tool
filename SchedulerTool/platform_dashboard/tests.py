@@ -1,0 +1,132 @@
+from django.contrib.auth.models import User
+from django.core import mail
+from django.test import TestCase
+from django.urls import reverse
+
+from gyms.models import Gym, GymInvitation, GymMembership
+from gyms.tenancy import PILOT_GYM_SLUG
+
+
+class PlatformDashboardTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.platform_admin = User.objects.create_superuser(
+            username='saas_owner',
+            email='saas@example.com',
+            password='supersecretpassword',
+        )
+        cls.gym_admin = User.objects.create_user(
+            username='gym_mgr',
+            email='mgr@example.com',
+            password='password123',
+            is_staff=True,
+            is_superuser=False,
+        )
+        cls.pilot_gym = Gym.objects.get(slug=PILOT_GYM_SLUG)
+        GymMembership.objects.create(
+            gym=cls.pilot_gym,
+            user=cls.gym_admin,
+            role=GymMembership.ROLE_ADMIN,
+            status=GymMembership.STATUS_ACTIVE,
+        )
+        cls.coach = User.objects.create_user(
+            username='regular_coach',
+            email='coach@example.com',
+            password='password123',
+        )
+
+    def test_platform_dashboard_restricted_to_platform_admin(self):
+        # Unauthenticated redirects to login
+        self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 302)
+
+        # Gym admin (non-superuser) and coach both get 403 Forbidden
+        self.client.force_login(self.gym_admin)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:gyms_list')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:gym_create')).status_code, 403)
+
+        self.client.force_login(self.coach)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 403)
+
+        # Platform superuser gets 200 OK
+        self.client.force_login(self.platform_admin)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:gyms_list')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:settings')).status_code, 200)
+
+    def test_add_new_gym_onboarding_workflow(self):
+        self.client.force_login(self.platform_admin)
+        payload = {
+            'name': 'Kitsilano Fitness',
+            'contact_email': 'hello@kitsfitness.ca',
+            'phone_number': '+16045550101',
+            'website': 'https://kitsfitness.ca',
+            'country': 'Canada',
+            'province_state': 'BC',
+            'city': 'Vancouver',
+            'address': '2100 W 4th Ave',
+            'postal_code': 'V6K 1N6',
+            'app_title': 'Kitsilano Scheduler',
+            'tagline': 'KITSILANO FITNESS',
+            'primary_color': '#14532d',
+            'secondary_color': '#052e16',
+            'accent_color': '#16a34a',
+            'admin_first_name': 'Alex',
+            'admin_last_name': 'Morgan',
+            'admin_email': 'alex@kitsfitness.ca',
+            'admin_phone': '+16045550199',
+            'location_count': 2,
+            'default_coaches_per_class': 2,
+            'enable_shift_releases': 'on',
+            'enable_shift_claims': 'on',
+            'min_release_notice_hours': 12,
+            'operating_hours': 'Mon-Sun 6am-8pm',
+            'timezone': 'America/Vancouver',
+            'default_class_categories': 'Strength, Conditioning',
+            'subscription_plan': 'growth',
+            'subscription_status': 'active',
+            'monthly_price_cents': 14900,
+            'initial_status': 'active',
+        }
+        resp = self.client.post(reverse('platform_dashboard:gym_create'), data=payload)
+        self.assertEqual(resp.status_code, 302)
+
+        gym = Gym.objects.get(slug='kitsilano-fitness')
+        self.assertEqual(gym.name, 'Kitsilano Fitness')
+        self.assertEqual(gym.branding.primary_color, '#14532d')
+        self.assertEqual(gym.configuration.timezone, 'America/Vancouver')
+        self.assertEqual(gym.configuration.min_release_notice_hours, 12)
+        self.assertEqual(gym.subscription.plan, 'growth')
+        self.assertEqual(gym.class_categories.count(), 2)
+
+        invite = GymInvitation.objects.get(gym=gym, email='alex@kitsfitness.ca')
+        self.assertEqual(invite.role, GymMembership.ROLE_ADMIN)
+        self.assertFalse(User.objects.filter(email='alex@kitsfitness.ca').exists())
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(f'/accounts/invite/{invite.token}/', mail.outbox[0].body)
+
+    def test_gym_suspend_reactivate_edit_and_search(self):
+        self.client.force_login(self.platform_admin)
+
+        # Suspend pilot gym
+        resp = self.client.post(
+            reverse('platform_dashboard:gym_status', args=[PILOT_GYM_SLUG]),
+            data={'status': Gym.STATUS_SUSPENDED},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.pilot_gym.refresh_from_db()
+        self.assertEqual(self.pilot_gym.status, Gym.STATUS_SUSPENDED)
+
+        # Reactivate pilot gym
+        self.client.post(
+            reverse('platform_dashboard:gym_status', args=[PILOT_GYM_SLUG]),
+            data={'status': Gym.STATUS_ACTIVE},
+        )
+        self.pilot_gym.refresh_from_db()
+        self.assertEqual(self.pilot_gym.status, Gym.STATUS_ACTIVE)
+
+        # Filter gyms table
+        search_resp = self.client.get(reverse('platform_dashboard:gyms_list'), {'q': 'Oak & Broadway'})
+        self.assertEqual(search_resp.status_code, 200)
+        self.assertContains(search_resp, 'F45 Oak &amp; Broadway')

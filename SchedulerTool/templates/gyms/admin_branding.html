@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Branding &amp; Settings · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-3xl">
+  <div class="flex items-center justify-between">
+    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">White-Label Branding &amp; Settings</h2>
+    <a href="{% url 'gyms:admin_dashboard' %}" class="text-xs font-bold text-f45navy hover:underline">&larr; Back to Gym Admin</a>
+  </div>
+
+  <form method="post" class="space-y-5 text-sm">
+    {% csrf_token %}
+    <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl p-5 shadow-sm space-y-3">
+      <h3 class="font-bold text-f45navy">White-Label Visual Identity</h3>
+      {{ b_form.as_p }}
+    </div>
+
+    <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl p-5 shadow-sm space-y-3">
+      <h3 class="font-bold text-f45navy">Scheduling Rules</h3>
+      {{ c_form.as_p }}
+    </div>
+
+    <button type="submit" class="px-6 py-2.5 rounded-full bg-f45red text-white font-bold text-sm shadow-md">Save Branding &amp; Settings</button>
+  </form>
+</div>
+<style>
+  form p label { display: block; font-weight: 700; font-size: 0.75rem; color: #334155; margin-bottom: 0.25rem; }
+  form p input[type="text"], form p input[type="url"], form p input[type="number"], form p select {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.45rem 0.75rem;
+  }
+</style>
+{% endblock %}

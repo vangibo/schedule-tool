@@ -1,0 +1,24 @@
+from django.urls import path
+
+from schedule import views as schedule_views
+from . import views as gym_views
+
+app_name = 'gym_workspace'
+
+urlpatterns = [
+    path('', schedule_views.my_schedule_view, name='my_schedule'),
+    path('available/', schedule_views.available_classes_view, name='available_classes'),
+    path('schedule/', schedule_views.full_schedule_view, name='full_schedule'),
+    path('past-schedules/', schedule_views.past_schedules_view, name='past_schedules'),
+    path('class/<int:class_id>/release/<int:slot_index>/', schedule_views.release_class_view, name='release_class'),
+    path('class/<int:class_id>/claim/<int:slot_index>/', schedule_views.claim_class_view, name='claim_class'),
+    path('api/version/', schedule_views.api_schedule_version, name='api_version'),
+    # Isolated Gym Admin workspace routes
+    path('manage/', gym_views.gym_admin_dashboard_view, name='admin_dashboard'),
+    path('manage/coaches/', gym_views.gym_admin_coaches_view, name='admin_coaches'),
+    path('manage/coaches/<int:membership_id>/update/', gym_views.gym_admin_member_update_view, name='admin_member_update'),
+    path('manage/templates/', gym_views.gym_admin_templates_view, name='admin_templates'),
+    path('manage/templates/<int:template_id>/delete/', gym_views.gym_admin_template_delete_view, name='admin_template_delete'),
+    path('manage/classes/', gym_views.gym_admin_classes_view, name='admin_classes'),
+    path('manage/branding/', gym_views.gym_admin_branding_view, name='admin_branding'),
+]

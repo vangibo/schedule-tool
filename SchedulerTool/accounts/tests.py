@@ -103,3 +103,88 @@ class TokenAuthenticationTests(TestCase):
         self.assertEqual(res.status_code, 302)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('Password reset', mail.outbox[0].subject)
+
+
+class InvitationAndMultiGymOnboardingTests(TestCase):
+    def test_new_gym_admin_accepts_invitation_and_activates_pending_gym(self):
+        from gyms.models import Gym, GymBranding, GymConfiguration, GymInvitation, GymMembership
+
+        gym = Gym.objects.create(slug='north-shore', name='North Shore Barbell', status=Gym.STATUS_PENDING_SETUP)
+        GymBranding.objects.create(gym=gym, app_title='North Shore App', primary_color='#0f172a', accent_color='#e11d48')
+        GymConfiguration.objects.create(gym=gym)
+
+        invite = GymInvitation.create_invitation(
+            gym=gym,
+            email='founder@northshore.ca',
+            role=GymMembership.ROLE_ADMIN,
+            first_name='Taylor',
+            last_name='Reed',
+        )
+        invite_url = reverse('accounts:accept_invitation', args=[invite.token])
+
+        # Branded invitation page renders
+        get_res = self.client.get(invite_url)
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, 'North Shore App')
+
+        # Admin sets their own credentials
+        post_res = self.client.post(
+            invite_url,
+            {
+                'username': 'taylor_ns',
+                'password': 'VeryStrongPassword99!',
+                'password_confirm': 'VeryStrongPassword99!',
+            },
+        )
+        self.assertRedirects(post_res, reverse('gym_workspace:my_schedule', args=[gym.slug]))
+
+        gym.refresh_from_db()
+        invite.refresh_from_db()
+        self.assertEqual(gym.status, Gym.STATUS_ACTIVE)
+        self.assertIsNotNone(invite.accepted_at)
+
+        user = User.objects.get(username='taylor_ns')
+        membership = GymMembership.objects.get(gym=gym, user=user)
+        self.assertEqual(membership.role, GymMembership.ROLE_ADMIN)
+        self.assertTrue(membership.is_primary_admin)
+
+        # Single-use invite cannot be reused
+        self.assertEqual(self.client.get(invite_url).status_code, 410)
+
+    def test_existing_coach_invited_to_second_gym_links_without_duplicate_user(self):
+        from gyms.models import Gym, GymConfiguration, GymInvitation, GymMembership
+
+        gym_a = Gym.objects.create(slug='gym-one', name='Gym One', status=Gym.STATUS_ACTIVE)
+        GymConfiguration.objects.create(gym=gym_a)
+        gym_b = Gym.objects.create(slug='gym-two', name='Gym Two', status=Gym.STATUS_ACTIVE)
+        GymConfiguration.objects.create(gym=gym_b)
+
+        coach = User.objects.create_user(
+            username='sharedcoach',
+            email='shared@example.com',
+            password='SharedPassword123!',
+            first_name='Jordan',
+        )
+        GymMembership.objects.create(gym=gym_a, user=coach, role=GymMembership.ROLE_COACH, status=GymMembership.STATUS_ACTIVE)
+
+        invite = GymInvitation.create_invitation(
+            gym=gym_b,
+            email='shared@example.com',
+            role=GymMembership.ROLE_COACH,
+        )
+        invite_url = reverse('accounts:accept_invitation', args=[invite.token])
+
+        res = self.client.post(invite_url, {'password': 'SharedPassword123!'})
+        self.assertRedirects(res, reverse('gym_workspace:my_schedule', args=[gym_b.slug]))
+
+        # Still only 1 User account, now with 2 GymMemberships
+        self.assertEqual(User.objects.filter(email='shared@example.com').count(), 1)
+        self.assertEqual(GymMembership.objects.filter(user=coach, status=GymMembership.STATUS_ACTIVE).count(), 2)
+
+        # Signing in with >1 gyms routes to workspace selector
+        self.client.logout()
+        login_res = self.client.post(
+            reverse('accounts:login'),
+            {'username': 'shared@example.com', 'password': 'SharedPassword123!', 'action': 'signin'},
+        )
+        self.assertRedirects(login_res, reverse('accounts:workspaces'))

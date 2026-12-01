@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Class Templates · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">Weekly Class Templates</h2>
+    <div class="flex items-center gap-3">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sync_weeks">
+        <button type="submit" class="px-4 py-2 rounded-full bg-f45navy text-white text-xs font-bold shadow-sm">Sync Rolling 4-Week Schedule</button>
+      </form>
+      <a href="{% url 'gyms:admin_dashboard' %}" class="text-xs font-bold text-f45navy hover:underline">&larr; Back</a>
+    </div>
+  </div>
+
+  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl p-5 shadow-sm">
+    <h3 class="font-bold text-sm text-f45navy mb-3">Add Class Template</h3>
+    <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+      {% csrf_token %}
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Slug*</label>{{ form.slug }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Day*</label>{{ form.day_of_week }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Row Order*</label>{{ form.row_order }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Time Label*</label>{{ form.time_label }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Class Name</label>{{ form.class_name }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Default Coach 1</label>{{ form.default_coach_1 }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Default Coach 2</label>{{ form.default_coach_2 }}</div>
+      <div class="flex items-end"><button type="submit" class="w-full py-2 px-4 rounded-xl bg-f45red text-white font-bold text-xs shadow-sm">Add Template</button></div>
+    </form>
+  </div>
+
+  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+    <table class="min-w-full divide-y divide-slate-200/60 text-sm">
+      <thead class="bg-slate-50/70 text-left text-xs font-bold uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-2.5">Day</th>
+          <th class="px-4 py-2.5">Time</th>
+          <th class="px-4 py-2.5">Class</th>
+          <th class="px-4 py-2.5">Coach 1</th>
+          <th class="px-4 py-2.5">Coach 2</th>
+          <th class="px-4 py-2.5 text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for t in templates %}
+        <tr>
+          <td class="px-4 py-2.5 font-semibold">{{ t.get_day_of_week_display }}</td>
+          <td class="px-4 py-2.5">{{ t.time_label }}</td>
+          <td class="px-4 py-2.5">{{ t.class_name|default:"—" }}</td>
+          <td class="px-4 py-2.5">{{ t.default_coach_1.first_name|default:t.default_coach_1.username|default:"Open" }}</td>
+          <td class="px-4 py-2.5">{{ t.default_coach_2.first_name|default:t.default_coach_2.username|default:"Open" }}</td>
+          <td class="px-4 py-2.5 text-right">
+            <form method="post" action="{% url 'gyms:admin_template_delete' t.id %}" class="inline">
+              {% csrf_token %}
+              <button type="submit" class="text-xs font-bold text-f45red hover:underline">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No class templates configured yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<style>
+  form input, form select { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.45rem 0.65rem; font-size: 0.85rem; }
+</style>
+{% endblock %}

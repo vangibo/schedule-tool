@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Platform Admin · SaaS Control Plane{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex">
+  <!-- Sidebar -->
+  <aside class="w-64 bg-slate-900 text-slate-100 flex-shrink-0 hidden md:flex flex-col">
+    <div class="p-5 border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-extrabold text-white text-sm">SA</div>
+        <div>
+          <div class="font-bold text-sm tracking-tight">Platform Control</div>
+          <div class="text-xs text-slate-400">SaaS Owner Console</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="p-3 space-y-1 flex-1">
+      <a href="{% url 'platform_dashboard:overview' %}"
+         class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_tab == 'overview' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
+        <span>Overview</span>
+      </a>
+      <a href="{% url 'platform_dashboard:gyms_list' %}"
+         class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_tab == 'gyms' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
+        <span>Gyms / Organizations</span>
+      </a>
+      <a href="{% url 'platform_dashboard:settings' %}"
+         class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_tab == 'settings' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
+        <span>Platform Settings</span>
+      </a>
+      <div class="pt-4 mt-4 border-t border-slate-800">
+        <a href="{% url 'platform_dashboard:gym_create' %}"
+           class="block w-full text-center px-3 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          + Add New Gym
+        </a>
+      </div>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800 text-xs text-slate-400 space-y-1.5">
+      <div>Signed in as <span class="text-slate-200 font-semibold">{{ request.user.username }}</span></div>
+      <div class="flex items-center gap-3">
+        <a href="/admin/" class="hover:text-white underline">Django Admin</a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="inline">
+          {% csrf_token %}
+          <button type="submit" class="hover:text-white underline">Sign Out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="md:hidden font-bold text-slate-900">Platform Control</span>
+        <h1 class="text-lg font-bold text-slate-900">{% block page_heading %}Platform Overview{% endblock %}</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="{% url 'platform_dashboard:gym_create' %}"
+           class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          + Add New Gym
+        </a>
+      </div>
+    </header>
+
+    <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
+      {% if messages %}
+        <div class="space-y-2">
+          {% for message in messages %}
+            <div class="px-4 py-3 rounded-lg text-sm font-medium border {% if message.tags == 'error' %}bg-red-50 text-red-800 border-red-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200{% else %}bg-emerald-50 text-emerald-800 border-emerald-200{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

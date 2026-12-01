@@ -1,0 +1,292 @@
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from platform_dashboard.services import send_invitation_email
+from schedule.models import ClassTemplate, GymClass, ScheduleAuditLog
+from schedule.services import get_rolling_weeks, sync_rolling_window
+
+from .forms import ClassTemplateForm, GymBrandingForm, GymConfigurationForm, InviteMemberForm
+from .models import Gym, GymBranding, GymConfiguration, GymInvitation, GymMembership
+from .tenancy import SESSION_ACTIVE_GYM_KEY, get_default_gym_for_user, get_gym_and_membership
+
+
+def gym_admin_required(view_func):
+    """Strict guard: only active Gym Administrators of the current gym may access."""
+
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        gym = getattr(request, 'gym', None)
+        membership = getattr(request, 'gym_membership', None)
+        is_explicit_workspace = request.path.startswith('/g/')
+        if not is_explicit_workspace and (gym is None or membership is None):
+            gym, membership = get_default_gym_for_user(request.user)
+            request.gym = gym
+            request.gym_membership = membership
+
+        if gym is None or gym.status != Gym.STATUS_ACTIVE:
+            return HttpResponseForbidden('Gym workspace is unavailable.')
+        if membership is None or not membership.is_gym_admin:
+            return HttpResponseForbidden('Gym Administrator access required.')
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
+
+
+@login_required
+def switch_gym_view(request, gym_slug):
+    """Securely switch active gym workspace only if user holds an active membership."""
+    gym, membership = get_gym_and_membership(request.user, gym_slug)
+    if gym is None or gym.status != Gym.STATUS_ACTIVE or membership is None or not membership.is_active_member:
+        return HttpResponseForbidden('You do not have access to switch to that gym.')
+    request.session[SESSION_ACTIVE_GYM_KEY] = gym.slug
+    messages.success(request, f'Switched workspace to {gym.name}.')
+    return redirect('gym_workspace:my_schedule', gym_slug=gym.slug)
+
+
+@login_required
+@gym_admin_required
+def gym_admin_dashboard_view(request, gym_slug=None):
+    gym = request.gym
+    members_count = GymMembership.objects.filter(gym=gym, status=GymMembership.STATUS_ACTIVE).count()
+    templates_count = ClassTemplate.objects.filter(gym=gym).count()
+    weeks = sync_rolling_window(gym=gym)
+    active_mondays = {w['week_start'] for w in weeks}
+    upcoming_classes = GymClass.objects.filter(gym=gym, week_start__in=active_mondays)
+    open_slots = sum(c.open_positions_count for c in upcoming_classes)
+    pending_invites = GymInvitation.objects.filter(gym=gym, accepted_at__isnull=True).count()
+    recent_logs = ScheduleAuditLog.objects.filter(gym=gym).select_related('actor')[:10]
+
+    return render(
+        request,
+        'gyms/admin_dashboard.html',
+        {
+            'active_view': 'gym_admin',
+            'is_owner': True,
+            'gym': gym,
+            'members_count': members_count,
+            'templates_count': templates_count,
+            'open_slots': open_slots,
+            'pending_invites': pending_invites,
+            'recent_logs': recent_logs,
+        },
+    )
+
+
+@login_required
+@gym_admin_required
+def gym_admin_coaches_view(request, gym_slug=None):
+    gym = request.gym
+    if request.method == 'POST':
+        form = InviteMemberForm(request.POST)
+        if form.is_valid():
+            inv = GymInvitation.create_invitation(
+                gym=gym,
+                email=form.cleaned_data['email'],
+                role=form.cleaned_data['role'],
+                first_name=form.cleaned_data['first_name'],
+                last_name=form.cleaned_data['last_name'],
+                phone_number=form.cleaned_data['phone_number'],
+                invited_by=request.user,
+            )
+            invite_url = request.build_absolute_uri(f'/accounts/invite/{inv.token}/')
+            send_invitation_email(inv, invite_url)
+            messages.success(request, f'Invitation sent to {inv.email}.')
+            return redirect(request.path)
+    else:
+        form = InviteMemberForm()
+
+    memberships = GymMembership.objects.filter(gym=gym).select_related('user').order_by('role', 'user__first_name', 'user__username')
+    invitations = GymInvitation.objects.filter(gym=gym, accepted_at__isnull=True).order_by('-created_at')[:20]
+
+    return render(
+        request,
+        'gyms/admin_coaches.html',
+        {
+            'active_view': 'gym_admin',
+            'is_owner': True,
+            'gym': gym,
+            'form': form,
+            'memberships': memberships,
+            'invitations': invitations,
+        },
+    )
+
+
+@login_required
+@gym_admin_required
+@require_POST
+def gym_admin_member_update_view(request, membership_id, gym_slug=None):
+    gym = request.gym
+    member = get_object_or_404(GymMembership, pk=membership_id, gym=gym)
+    action = request.POST.get('action')
+    if action == 'toggle_status':
+        member.status = (
+            GymMembership.STATUS_SUSPENDED
+            if member.status == GymMembership.STATUS_ACTIVE
+            else GymMembership.STATUS_ACTIVE
+        )
+        member.save(update_fields=['status', 'updated_at'])
+        messages.success(request, f'Updated {member.display_name} status to {member.get_status_display()}.')
+    elif action == 'update_color':
+        color = request.POST.get('coach_color', '').strip()
+        if color:
+            member.coach_color = color[:16]
+            member.save(update_fields=['coach_color', 'updated_at'])
+            messages.success(request, f'Updated color for {member.display_name}.')
+    elif action == 'toggle_role':
+        if member.user_id == request.user.id:
+            messages.error(request, 'You cannot demote your own administrator role.')
+        else:
+            member.role = (
+                GymMembership.ROLE_COACH
+                if member.role == GymMembership.ROLE_ADMIN
+                else GymMembership.ROLE_ADMIN
+            )
+            member.save(update_fields=['role', 'updated_at'])
+            messages.success(request, f'Updated {member.display_name} role to {member.get_role_display()}.')
+
+    return redirect(request.POST.get('next') or request.META.get('HTTP_REFERER') or reverse('gyms:admin_coaches'))
+
+
+@login_required
+@gym_admin_required
+def gym_admin_templates_view(request, gym_slug=None):
+    gym = request.gym
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'sync_weeks':
+            weeks = sync_rolling_window(gym=gym)
+            messages.success(request, f'Synchronized {len(weeks)} rolling weeks from templates.')
+            return redirect(request.path)
+
+        form = ClassTemplateForm(request.POST, gym=gym)
+        if form.is_valid():
+            tpl = form.save(commit=False)
+            tpl.gym = gym
+            tpl.save()
+            messages.success(request, f'Created class template "{tpl}".')
+            return redirect(request.path)
+    else:
+        form = ClassTemplateForm(gym=gym)
+
+    templates = ClassTemplate.objects.filter(gym=gym).select_related('default_coach_1', 'default_coach_2')
+    return render(
+        request,
+        'gyms/admin_templates.html',
+        {
+            'active_view': 'gym_admin',
+            'is_owner': True,
+            'gym': gym,
+            'form': form,
+            'templates': templates,
+        },
+    )
+
+
+@login_required
+@gym_admin_required
+@require_POST
+def gym_admin_template_delete_view(request, template_id, gym_slug=None):
+    gym = request.gym
+    tpl = get_object_or_404(ClassTemplate, pk=template_id, gym=gym)
+    tpl.delete()
+    messages.success(request, 'Class template deleted.')
+    return redirect(request.POST.get('next') or request.META.get('HTTP_REFERER') or reverse('gyms:admin_templates'))
+
+
+@login_required
+@gym_admin_required
+def gym_admin_classes_view(request, gym_slug=None):
+    gym = request.gym
+    weeks = get_rolling_weeks(4)
+    selected_week_key = request.GET.get('week') or weeks[0]['week_key']
+    selected_week = next((w for w in weeks if w['week_key'] == selected_week_key), weeks[0])
+
+    if request.method == 'POST':
+        class_id = request.POST.get('class_id')
+        cls = get_object_or_404(GymClass, pk=class_id, gym=gym)
+        c1_id = request.POST.get('coach_1') or None
+        c2_id = request.POST.get('coach_2') or None
+
+        allowed_users = set(
+            User.objects.filter(
+                gym_memberships__gym=gym,
+                gym_memberships__status=GymMembership.STATUS_ACTIVE,
+            ).values_list('id', flat=True)
+        )
+        c1 = int(c1_id) if c1_id and int(c1_id) in allowed_users else None
+        c2 = int(c2_id) if c2_id and int(c2_id) in allowed_users else None
+
+        if c1 and c2 and c1 == c2:
+            messages.error(request, 'Coach 1 and Coach 2 cannot be the same coach.')
+        else:
+            cls.coach_1_id = c1
+            cls.coach_2_id = c2
+            cls.save(update_fields=['coach_1', 'coach_2', 'updated_at'])
+            ScheduleAuditLog.objects.create(
+                gym=gym,
+                actor=request.user,
+                action=ScheduleAuditLog.ACTION_OVERRIDE,
+                summary=f'Admin updated coach assignments for {cls}',
+            )
+            messages.success(request, f'Updated coach assignments for {cls}.')
+        return redirect(f'{request.path}?week={selected_week["week_key"]}')
+
+    week_classes = GymClass.objects.filter(gym=gym, week_start=selected_week['week_start']).select_related('coach_1', 'coach_2')
+    coaches = User.objects.filter(
+        gym_memberships__gym=gym,
+        gym_memberships__status=GymMembership.STATUS_ACTIVE,
+    ).order_by('first_name', 'username')
+
+    return render(
+        request,
+        'gyms/admin_classes.html',
+        {
+            'active_view': 'gym_admin',
+            'is_owner': True,
+            'gym': gym,
+            'weeks': weeks,
+            'selected_week': selected_week,
+            'week_classes': week_classes,
+            'coaches': coaches,
+        },
+    )
+
+
+@login_required
+@gym_admin_required
+def gym_admin_branding_view(request, gym_slug=None):
+    gym = request.gym
+    branding, _ = GymBranding.objects.get_or_create(gym=gym, defaults={'app_title': gym.name})
+    config, _ = GymConfiguration.objects.get_or_create(gym=gym)
+
+    if request.method == 'POST':
+        b_form = GymBrandingForm(request.POST, instance=branding, prefix='brand')
+        c_form = GymConfigurationForm(request.POST, instance=config, prefix='cfg')
+        if b_form.is_valid() and c_form.is_valid():
+            b_form.save()
+            c_form.save()
+            messages.success(request, 'Updated gym branding and scheduling settings.')
+            return redirect(request.path)
+    else:
+        b_form = GymBrandingForm(instance=branding, prefix='brand')
+        c_form = GymConfigurationForm(instance=config, prefix='cfg')
+
+    return render(
+        request,
+        'gyms/admin_branding.html',
+        {
+            'active_view': 'gym_admin',
+            'is_owner': True,
+            'gym': gym,
+            'b_form': b_form,
+            'c_form': c_form,
+        },
+    )

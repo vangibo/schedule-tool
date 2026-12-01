@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.services import is_user_approved
+from gyms.models import Gym
+from gyms.tenancy import get_default_gym_for_user
 from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass
 from .services import (
     TIME_ROWS,
@@ -23,31 +25,52 @@ from .services import (
 def approved_required(view_func):
     @wraps(view_func)
     def _wrapped(request, *args, **kwargs):
-        if not is_user_approved(request.user):
-            logout(request)
-            messages.error(request, 'Your account is pending approval by the gym owner/admin.')
-            return redirect('accounts:login')
+        gym = getattr(request, 'gym', None)
+        membership = getattr(request, 'gym_membership', None)
+        is_explicit_workspace = request.path.startswith('/g/')
+
+        if not is_explicit_workspace and (gym is None or membership is None):
+            gym, membership = get_default_gym_for_user(request.user)
+            request.gym = gym
+            request.gym_membership = membership
+
+        if gym is None and request.user.is_superuser and not is_explicit_workspace:
+            return redirect('platform_dashboard:overview')
+
+        if gym is None or membership is None or not membership.is_active_member:
+            if is_explicit_workspace:
+                return HttpResponseForbidden('You do not have access to this gym workspace.')
+            if not is_user_approved(request.user):
+                logout(request)
+                messages.error(request, 'Your account is pending approval by your gym administrator.')
+                return redirect('accounts:login')
+            return HttpResponseForbidden('You do not have an active gym membership.')
+
+        if gym.status != Gym.STATUS_ACTIVE:
+            return HttpResponseForbidden('This gym workspace is currently suspended or inactive.')
+
+        kwargs.pop('gym_slug', None)
         return view_func(request, *args, **kwargs)
 
     return _wrapped
 
 
 def _build_base_context(request):
-    weeks = sync_rolling_window()
+    gym = request.gym
+    membership = request.gym_membership
+    weeks = sync_rolling_window(gym=gym)
     selected_week_key = request.GET.get('week') or weeks[0]['week_key']
     selected_week = next((w for w in weeks if w['week_key'] == selected_week_key), weeks[0])
 
     active_mondays = {w['week_start'] for w in weeks}
-    all_classes = GymClass.objects.select_related('coach_1__profile', 'coach_2__profile').all()
+    all_classes = GymClass.objects.filter(gym=gym).select_related('coach_1__profile', 'coach_2__profile')
     upcoming_classes = [c for c in all_classes if c.week_start in active_mondays]
 
     for w in weeks:
         w_classes = [c for c in upcoming_classes if c.week_start == w['week_start']]
         w['open_count'] = sum(c.open_positions_count for c in w_classes)
 
-    is_owner = request.user.is_superuser or (
-        hasattr(request.user, 'profile') and request.user.profile.is_owner
-    )
+    is_owner = bool(membership and membership.is_gym_admin)
     total_open_all_weeks = sum(c.open_positions_count for c in upcoming_classes)
     my_count = sum(
         1 for c in upcoming_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
@@ -57,6 +80,8 @@ def _build_base_context(request):
     db_version = latest_update.isoformat() if latest_update else '0'
 
     return {
+        'current_gym': gym,
+        'current_membership': membership,
         'weeks': weeks,
         'selected_week': selected_week,
         'selected_week_key': selected_week['week_key'],
@@ -260,7 +285,7 @@ def past_schedules_view(request):
 @require_POST
 def release_class_view(request, class_id, slot_index):
     schedule_url = request.build_absolute_uri(reverse('schedule:full_schedule'))
-    ok, msg = release_position(request.user, class_id, slot_index, schedule_url=schedule_url)
+    ok, msg = release_position(request.user, class_id, slot_index, schedule_url=schedule_url, gym=request.gym)
     if ok:
         messages.warning(request, msg)
     else:
@@ -272,7 +297,7 @@ def release_class_view(request, class_id, slot_index):
 @approved_required
 @require_POST
 def claim_class_view(request, class_id, slot_index):
-    ok, msg = claim_position(request.user, class_id, slot_index)
+    ok, msg = claim_position(request.user, class_id, slot_index, gym=request.gym)
     if ok:
         messages.success(request, msg)
     else:
@@ -281,6 +306,10 @@ def claim_class_view(request, class_id, slot_index):
 
 
 @login_required
-def api_schedule_version(request):
-    latest = GymClass.objects.aggregate(latest=Max('updated_at'))['latest']
+def api_schedule_version(request, gym_slug=None):
+    gym = getattr(request, 'gym', None)
+    membership = getattr(request, 'gym_membership', None)
+    if gym is None or membership is None or not membership.is_active_member or gym.status != Gym.STATUS_ACTIVE:
+        return JsonResponse({'error': 'No active gym workspace'}, status=403)
+    latest = GymClass.objects.filter(gym=gym).aggregate(latest=Max('updated_at'))['latest']
     return JsonResponse({'version': latest.isoformat() if latest else '0'})

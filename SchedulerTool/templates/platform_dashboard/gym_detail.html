@@ -1,0 +1,120 @@
+{% extends 'platform_dashboard/base_platform.html' %}
+
+{% block title %}{{ gym.name }} · Platform Control{% endblock %}
+{% block page_heading %}{{ gym.name }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+  <div class="space-y-1">
+    <div class="flex items-center gap-3">
+      <span class="text-lg font-extrabold text-slate-900">{{ gym.name }}</span>
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+        {% if gym.status == 'active' %}bg-emerald-100 text-emerald-800
+        {% elif gym.status == 'pending_setup' %}bg-blue-100 text-blue-800
+        {% elif gym.status == 'suspended' %}bg-amber-100 text-amber-800
+        {% else %}bg-slate-200 text-slate-700{% endif %}">
+        {{ gym.get_status_display }}
+      </span>
+    </div>
+    <div class="text-xs text-slate-500">Slug: <code>{{ gym.slug }}</code> · UUID: <code>{{ gym.uuid }}</code> · Created {{ gym.created_at|date:"M j, Y" }}</div>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 text-sm">
+    <a href="{% url 'platform_dashboard:gym_edit' gym.slug %}" class="px-3.5 py-2 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-100">Edit Info</a>
+    <a href="{% url 'platform_dashboard:gym_subscription' gym.slug %}" class="px-3.5 py-2 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-100">Manage Subscription</a>
+    {% if gym.status == 'suspended' or gym.status == 'deactivated' %}
+      <form method="post" action="{% url 'platform_dashboard:gym_status' gym.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="active">
+        <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-500">Activate / Reactivate</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'platform_dashboard:gym_status' gym.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="suspended">
+        <button type="submit" class="px-3.5 py-2 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-500">Suspend</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-sm">
+    <h2 class="font-bold text-slate-900">Business &amp; Location</h2>
+    <div><span class="text-slate-500">Contact Email:</span> {{ gym.contact_email|default:"—" }}</div>
+    <div><span class="text-slate-500">Phone:</span> {{ gym.phone_number|default:"—" }}</div>
+    <div><span class="text-slate-500">Website:</span> {{ gym.website|default:"—" }}</div>
+    <div><span class="text-slate-500">Address:</span> {{ gym.address|default:"—" }}</div>
+    <div><span class="text-slate-500">Location:</span> {{ gym.location_display }} {{ gym.postal_code }}</div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-sm">
+    <h2 class="font-bold text-slate-900">Branding &amp; Configuration</h2>
+    <div><span class="text-slate-500">App Title:</span> {{ gym.branding.app_title|default:gym.name }}</div>
+    <div class="flex items-center gap-2">
+      <span class="text-slate-500">Colors:</span>
+      <span class="inline-block w-4 h-4 rounded border" style="background:{{ gym.branding.primary_color|default:'#1e293b' }}"></span>
+      <span class="inline-block w-4 h-4 rounded border" style="background:{{ gym.branding.accent_color|default:'#2563eb' }}"></span>
+    </div>
+    <div><span class="text-slate-500">Time Zone:</span> {{ gym.configuration.timezone|default:"America/Los_Angeles" }}</div>
+    <div><span class="text-slate-500">Coaches / Class:</span> {{ gym.configuration.default_coaches_per_class|default:"2" }}</div>
+    <div><span class="text-slate-500">Releases / Claims:</span>
+      {% if gym.configuration.enable_shift_releases %}Releases On{% else %}Releases Off{% endif %} ·
+      {% if gym.configuration.enable_shift_claims %}Claims On{% else %}Claims Off{% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-sm">
+    <h2 class="font-bold text-slate-900">Subscription</h2>
+    <div><span class="text-slate-500">Plan:</span> <span class="font-semibold">{{ gym.subscription.get_plan_display|default:"—" }}</span></div>
+    <div><span class="text-slate-500">Status:</span> {{ gym.subscription.get_status_display|default:"—" }}</div>
+    <div><span class="text-slate-500">Monthly Price:</span> ${{ gym.subscription.monthly_price_dollars|default:0|floatformat:2 }}</div>
+    {% if gym.subscription.billing_notes %}
+      <div class="text-xs text-slate-500 pt-1">{{ gym.subscription.billing_notes }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200 font-bold text-sm text-slate-900">Members ({{ memberships|length }})</div>
+    <table class="min-w-full divide-y divide-slate-100 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr><th class="px-5 py-2.5">User</th><th class="px-5 py-2.5">Role</th><th class="px-5 py-2.5">Status</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for m in memberships %}
+        <tr>
+          <td class="px-5 py-2.5">{{ m.display_name }} <span class="text-xs text-slate-400">({{ m.user.email|default:m.user.username }})</span></td>
+          <td class="px-5 py-2.5">{{ m.get_role_display }}</td>
+          <td class="px-5 py-2.5">{{ m.get_status_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="px-5 py-6 text-center text-slate-500">No active members yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200 font-bold text-sm text-slate-900">Recent Invitations</div>
+    <table class="min-w-full divide-y divide-slate-100 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr><th class="px-5 py-2.5">Email</th><th class="px-5 py-2.5">Role</th><th class="px-5 py-2.5">State</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for inv in invitations %}
+        <tr>
+          <td class="px-5 py-2.5">{{ inv.email }}</td>
+          <td class="px-5 py-2.5">{{ inv.get_role_display }}</td>
+          <td class="px-5 py-2.5">
+            {% if inv.is_accepted %}Accepted{% elif inv.is_expired %}Expired{% else %}Pending{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="px-5 py-6 text-center text-slate-500">No invitations sent.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

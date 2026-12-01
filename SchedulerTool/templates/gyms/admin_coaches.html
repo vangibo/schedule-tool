@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Coaches &amp; Invites · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">Coaches &amp; Team Members</h2>
+    <a href="{% url 'gyms:admin_dashboard' %}" class="text-xs font-bold text-f45navy hover:underline">&larr; Back to Gym Admin</a>
+  </div>
+
+  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl p-5 shadow-sm">
+    <h3 class="font-bold text-sm text-f45navy mb-3">Invite Coach or Gym Admin</h3>
+    <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-sm items-end">
+      {% csrf_token %}
+      <div class="lg:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">Email*</label>{{ form.email }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">First Name</label>{{ form.first_name }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Last Name</label>{{ form.last_name }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Role</label>{{ form.role }}</div>
+      <div><button type="submit" class="w-full py-2 px-4 rounded-xl bg-f45red text-white font-bold text-xs shadow-sm">Send Invite</button></div>
+    </form>
+  </div>
+
+  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200/70 font-bold text-sm text-f45navy">Team Memberships ({{ memberships|length }})</div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200/60 text-sm">
+        <thead class="bg-slate-50/70 text-left text-xs font-bold uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-2.5">Name</th>
+            <th class="px-4 py-2.5">Email</th>
+            <th class="px-4 py-2.5">Role</th>
+            <th class="px-4 py-2.5">Color</th>
+            <th class="px-4 py-2.5">Status</th>
+            <th class="px-4 py-2.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for m in memberships %}
+          <tr>
+            <td class="px-4 py-2.5 font-semibold">{{ m.display_name }}</td>
+            <td class="px-4 py-2.5 text-slate-600">{{ m.user.email|default:m.user.username }}</td>
+            <td class="px-4 py-2.5">{{ m.get_role_display }}</td>
+            <td class="px-4 py-2.5">
+              <form method="post" action="{% url 'gyms:admin_member_update' m.id %}" class="inline-flex items-center gap-1">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_color">
+                <input type="color" name="coach_color" value="{{ m.coach_color|default:'#0891b2' }}" class="w-7 h-7 rounded border-0 p-0 cursor-pointer">
+                <button type="submit" class="text-[11px] font-bold text-f45navy hover:underline">Save</button>
+              </form>
+            </td>
+            <td class="px-4 py-2.5">{{ m.get_status_display }}</td>
+            <td class="px-4 py-2.5 text-right space-x-2 text-xs font-bold">
+              <form method="post" action="{% url 'gyms:admin_member_update' m.id %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_role">
+                <button type="submit" class="text-f45navy hover:underline">Toggle Role</button>
+              </form>
+              <form method="post" action="{% url 'gyms:admin_member_update' m.id %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_status">
+                <button type="submit" class="text-f45red hover:underline">{% if m.status == 'active' %}Suspend{% else %}Activate{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<style>
+  form input[type="text"], form input[type="email"], form select {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.45rem 0.65rem; font-size: 0.85rem;
+  }
+</style>
+{% endblock %}

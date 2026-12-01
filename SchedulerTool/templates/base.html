@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}O&amp;B Scheduler · F45 Oak &amp; Broadway{% endblock %}</title>
+  <title>{% block title %}{{ brand.app_title }} · {{ brand.gym_name }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,8 +17,15 @@
             display: ['Barlow Condensed', 'Inter', 'sans-serif']
           },
           colors: {
-            f45navy: { DEFAULT: '#18125A', dark: '#110D42', light: '#28207A' },
-            f45red: { DEFAULT: '#C8102E', dark: '#A30D25' }
+            f45navy: {
+              DEFAULT: '{{ brand.primary_color|escapejs }}',
+              dark: '{{ brand.secondary_color|escapejs }}',
+              light: '{{ brand.primary_color|escapejs }}'
+            },
+            f45red: {
+              DEFAULT: '{{ brand.accent_color|escapejs }}',
+              dark: '{{ brand.accent_color|escapejs }}'
+            }
           }
         }
       }
@@ -43,30 +50,45 @@
                 class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/70 border border-slate-200 text-f45navy hover:bg-white transition shrink-0"
                 aria-label="Toggle Menu">&#9776;</button>
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-base sm:text-lg tracking-wider shadow-sm border-b-2 border-f45red shrink-0" aria-hidden="true">
-            O&amp;B
-          </div>
+          {% if brand.logo_url %}
+            <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-9 w-9 rounded-lg object-cover shadow-sm border border-white shrink-0" />
+          {% else %}
+            <div class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-base sm:text-lg tracking-wider shadow-sm border-b-2 border-f45red shrink-0" aria-hidden="true">
+              {{ brand.badge_text }}
+            </div>
+          {% endif %}
           <div class="min-w-0">
             <span class="font-display font-extrabold text-base sm:text-xl tracking-wide uppercase leading-none block text-f45navy whitespace-nowrap truncate">
-              O&amp;B Scheduler
+              {{ brand.app_title }}
             </span>
             <span class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider sm:tracking-widest text-f45red block mt-0.5 whitespace-nowrap truncate">
-              F45 Oak &amp; Broadway
+              {{ brand.gym_name }}
             </span>
           </div>
         </div>
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        {% if user_memberships|length > 1 %}
+        <select aria-label="Switch Gym Workspace"
+                onchange="if (this.value) window.location.href = this.value;"
+                class="hidden md:block text-xs font-bold bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 text-f45navy shadow-sm">
+          {% for m in user_memberships %}
+            <option value="{% url 'gyms:switch_gym' m.gym.slug %}" {% if m.gym.slug == brand.gym_slug %}selected{% endif %}>
+              {{ m.gym.name }}
+            </option>
+          {% endfor %}
+        </select>
+        {% endif %}
         <div class="flex items-center gap-2 p-0.5 sm:py-1 sm:pl-1 sm:pr-3.5 bg-white/70 backdrop-blur-md border border-white/90 rounded-full shadow-sm">
           <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-sm shrink-0"
-                style="background: {{ request.user.profile.color|default:'#18125A' }}">
-            {{ request.user.profile.initials|default:'OB' }}
+                style="background: {{ current_membership.coach_color|default:brand.primary_color }}">
+            {{ current_membership.initials|default:brand.badge_text }}
           </span>
           <div class="hidden sm:flex flex-col leading-tight">
-            <span class="text-xs font-bold text-slate-900">{{ request.user.profile.display_name|default:request.user.username }}</span>
+            <span class="text-xs font-bold text-slate-900">{{ current_membership.display_name|default:request.user.username }}</span>
             <span class="text-[10px] text-f45navy font-semibold uppercase tracking-wider">
-              {% if is_owner %}Studio Owner / Admin{% else %}Coach{% endif %}
+              {% if is_owner %}Gym Admin{% else %}Coach{% endif %}
             </span>
           </div>
         </div>
@@ -115,22 +137,30 @@
 
         {% if is_owner %}
         <div class="border-t border-white/80 pt-4 flex flex-col gap-2">
-          <h4 class="text-[11px] font-extrabold uppercase tracking-widest text-f45navy/70 px-1">Admin Tools</h4>
-          <a href="/admin/" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
-            Open Django Admin
+          <h4 class="text-[11px] font-extrabold uppercase tracking-widest text-f45navy/70 px-1">Gym Admin</h4>
+          <a href="{% url 'gyms:admin_dashboard' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
+            Gym Admin Console
           </a>
-          <a href="/admin/schedule/gymclass/" class="w-full text-center px-3 py-2 rounded-full bg-f45navy/10 hover:bg-f45navy/20 text-f45navy border border-f45navy/20 text-xs font-bold transition">
-            Manage All Classes
+          <a href="{% url 'gyms:admin_classes' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45navy/10 hover:bg-f45navy/20 text-f45navy border border-f45navy/20 text-xs font-bold transition">
+            Manage Classes
           </a>
-          <a href="/admin/accounts/coachprofile/?is_approved__exact=0" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
-            Pending Coach Approvals
+          <a href="{% url 'gyms:admin_coaches' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
+            Coaches &amp; Invites
           </a>
+          <a href="{% url 'gyms:admin_branding' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
+            Branding &amp; Settings
+          </a>
+          {% if request.user.is_superuser %}
+          <a href="{% url 'platform_dashboard:overview' %}" class="w-full text-center px-3 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-sm transition mt-1">
+            Platform Control
+          </a>
+          {% endif %}
         </div>
         {% endif %}
       </aside>
 
       <main class="flex-1 p-4 sm:p-6 min-w-0">
-        {% if active_view != 'past_schedules' %}
+        {% if active_view != 'past_schedules' and active_view != 'gym_admin' %}
         <!-- Rolling 4-Week Selector Bar -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-5" aria-label="Rolling 4-Week Selector">
           {% for w in weeks %}

@@ -3,11 +3,14 @@ import urllib.error
 import urllib.request
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from gyms.models import Gym, GymMembership
 from .models import CoachProfile, LoginToken
 
 COACH_COLOR_PALETTE = [
@@ -33,8 +36,79 @@ def is_user_approved(user):
         return False
     if user.is_superuser:
         return True
+    if GymMembership.objects.filter(
+        user=user,
+        status=GymMembership.STATUS_ACTIVE,
+        gym__status=Gym.STATUS_ACTIVE,
+    ).exists():
+        return True
     profile = getattr(user, 'profile', None)
     return profile is not None and profile.is_account_approved
+
+
+@transaction.atomic
+def accept_gym_invitation(invitation, username=None, password=None, existing_user=None):
+    """Accept a valid GymInvitation without creating duplicate User identities."""
+    if not invitation.is_valid:
+        return None, 'This invitation link has expired or has already been used.'
+
+    gym = invitation.gym
+    user = existing_user or User.objects.filter(email__iexact=invitation.email).first()
+
+    if user is None:
+        clean_username = (username or '').strip()
+        if not clean_username:
+            return None, 'Please choose a username.'
+        if User.objects.filter(username__iexact=clean_username).exists():
+            return None, f'Username "{clean_username}" is already taken.'
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return None, ' '.join(exc.messages)
+
+        user = User.objects.create_user(
+            username=clean_username,
+            email=invitation.email,
+            password=password,
+            first_name=invitation.first_name,
+            last_name=invitation.last_name,
+        )
+        CoachProfile.objects.get_or_create(
+            user=user,
+            defaults={
+                'role': CoachProfile.ROLE_OWNER if invitation.role == GymMembership.ROLE_ADMIN else CoachProfile.ROLE_COACH,
+                'color': _pick_coach_color(),
+                'phone_number': invitation.phone_number,
+                'is_approved': True,
+            },
+        )
+
+    has_primary = GymMembership.objects.filter(
+        gym=gym,
+        role=GymMembership.ROLE_ADMIN,
+        is_primary_admin=True,
+    ).exists()
+
+    GymMembership.objects.update_or_create(
+        gym=gym,
+        user=user,
+        defaults={
+            'role': invitation.role,
+            'status': GymMembership.STATUS_ACTIVE,
+            'is_primary_admin': (invitation.role == GymMembership.ROLE_ADMIN and not has_primary),
+            'coach_color': _pick_coach_color(),
+            'phone_number': invitation.phone_number,
+        },
+    )
+
+    invitation.accepted_at = timezone.now()
+    invitation.save(update_fields=['accepted_at'])
+
+    if gym.status == Gym.STATUS_PENDING_SETUP and invitation.role == GymMembership.ROLE_ADMIN:
+        gym.status = Gym.STATUS_ACTIVE
+        gym.save(update_fields=['status', 'updated_at'])
+
+    return user, None
 
 
 @transaction.atomic

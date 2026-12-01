@@ -34,7 +34,12 @@ DAY_CHOICES = [
 class ClassTemplate(models.Model):
     """Recurring weekly class template used to populate the rolling 4-week schedule."""
 
-    slug = models.SlugField(max_length=40, unique=True)
+    gym = models.ForeignKey(
+        'gyms.Gym',
+        on_delete=models.CASCADE,
+        related_name='class_templates',
+    )
+    slug = models.SlugField(max_length=40)
     day_of_week = models.PositiveSmallIntegerField(choices=DAY_CHOICES)
     row_order = models.PositiveSmallIntegerField(default=1)
     time_label = models.CharField(max_length=24)
@@ -56,6 +61,9 @@ class ClassTemplate(models.Model):
 
     class Meta:
         ordering = ['row_order', 'day_of_week']
+        constraints = [
+            models.UniqueConstraint(fields=['gym', 'slug'], name='uniq_gym_class_template_slug'),
+        ]
 
     def clean(self):
         if self.default_coach_1 and self.default_coach_2 and self.default_coach_1 == self.default_coach_2:
@@ -69,6 +77,11 @@ class ClassTemplate(models.Model):
 class GymClass(models.Model):
     """Concrete scheduled class instance within the rolling 4-week window."""
 
+    gym = models.ForeignKey(
+        'gyms.Gym',
+        on_delete=models.CASCADE,
+        related_name='classes',
+    )
     week_start = models.DateField(db_index=True, help_text='Monday date of this schedule week')
     date = models.DateField(db_index=True)
     day_of_week = models.PositiveSmallIntegerField(choices=DAY_CHOICES)
@@ -104,6 +117,9 @@ class GymClass(models.Model):
         ordering = ['date', 'row_order', 'time_label']
         verbose_name = 'Gym Class'
         verbose_name_plural = 'Gym Classes'
+        indexes = [
+            models.Index(fields=['gym', 'week_start', 'date'], name='idx_gym_week_date'),
+        ]
 
     def clean(self):
         if self.coach_1 and self.coach_2 and self.coach_1 == self.coach_2:
@@ -166,6 +182,11 @@ class ScheduleAuditLog(models.Model):
         (ACTION_OVERRIDE, 'Admin Override'),
     ]
 
+    gym = models.ForeignKey(
+        'gyms.Gym',
+        on_delete=models.CASCADE,
+        related_name='audit_logs',
+    )
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
     actor = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
     action = models.CharField(max_length=16, choices=ACTION_CHOICES)
@@ -173,6 +194,9 @@ class ScheduleAuditLog(models.Model):
 
     class Meta:
         ordering = ['-timestamp']
+        indexes = [
+            models.Index(fields=['gym', 'timestamp'], name='idx_gym_audit_ts'),
+        ]
 
     def __str__(self):
         return f'[{self.action.upper()}] {self.summary}'

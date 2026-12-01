@@ -6,9 +6,8 @@ import urllib.request
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
-from django.db.models import Q
 
-from accounts.models import CoachProfile
+from gyms.models import GymMembership
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +67,10 @@ def notify_coverage_event(event_type, gym_class, actor, slot_index, summary, sch
     time_str = gym_class.time_label
     live_url = schedule_url or 'https://schedule-tool-production-a6ac197a.up.railway.app/schedule/'
 
-    subject = f'[O&B Scheduler] Coverage Needed: {date_str} {time_str}'
+    gym = gym_class.gym
+    branding = getattr(gym, 'branding', None)
+    app_title = branding.app_title if branding else gym.name
+    subject = f'[{app_title}] Coverage Needed: {date_str} {time_str}'
     text_body = f'{actor_name} released the shift on {date_str} {time_str}. Click here to see live schedule: {live_url}'
     html_body = (
         f'<p>{actor_name} released the shift on <strong>{date_str} {time_str}</strong>.</p>'
@@ -76,8 +78,11 @@ def notify_coverage_event(event_type, gym_class, actor, slot_index, summary, sch
     )
 
     recipients = list(
-        User.objects.filter(is_active=True)
-        .filter(Q(is_superuser=True) | Q(profile__role=CoachProfile.ROLE_OWNER) | Q(profile__is_approved=True))
+        User.objects.filter(
+            is_active=True,
+            gym_memberships__gym=gym,
+            gym_memberships__status=GymMembership.STATUS_ACTIVE,
+        )
         .exclude(email='')
         .values_list('email', flat=True)
         .distinct()

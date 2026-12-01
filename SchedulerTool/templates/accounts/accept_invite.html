@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accept Invitation · {{ brand.app_title }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            f45navy: { DEFAULT: '{{ brand.primary_color|escapejs }}', dark: '{{ brand.secondary_color|escapejs }}' },
+            f45red: { DEFAULT: '{{ brand.accent_color|escapejs }}' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6 bg-slate-100">
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8 relative overflow-hidden">
+    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-f45navy via-f45red to-f45navy"></div>
+
+    <div class="flex items-center gap-3 mb-6">
+      {% if brand.logo_url %}
+        <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-11 w-11 rounded-xl object-cover shadow" />
+      {% else %}
+        <div class="px-3 py-2 rounded-xl bg-f45navy text-white font-extrabold text-lg">{{ brand.badge_text }}</div>
+      {% endif %}
+      <div>
+        <h1 class="text-xl font-extrabold text-f45navy">{{ brand.app_title }}</h1>
+        <p class="text-xs font-bold uppercase tracking-wider text-f45red">{{ invitation.gym.name }}</p>
+      </div>
+    </div>
+
+    {% if expired_or_used %}
+      <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
+        This invitation link has expired or has already been accepted. Please contact your gym administrator for a new invite.
+      </div>
+      <div class="mt-4 text-center">
+        <a href="{% url 'accounts:login' %}" class="text-sm font-bold text-f45navy hover:underline">Go to Sign In</a>
+      </div>
+    {% else %}
+      <div class="mb-5 text-sm text-slate-700">
+        You have been invited as <strong>{{ invitation.get_role_display }}</strong> for <strong>{{ invitation.gym.name }}</strong>
+        (<span class="text-slate-500">{{ invitation.email }}</span>).
+      </div>
+
+      {% if error %}
+        <div class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-xs font-semibold mb-4">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" class="space-y-4 text-sm">
+        {% csrf_token %}
+        {% if existing_user %}
+          {% if is_same_logged_in_user %}
+            <p class="text-xs text-slate-600">You are signed in as <strong>{{ existing_user.username }}</strong>. Click below to join {{ invitation.gym.name }}.</p>
+          {% else %}
+            <p class="text-xs text-slate-600">An account already exists for <strong>{{ existing_user.email }}</strong> ({{ existing_user.username }}). Enter your existing password to link {{ invitation.gym.name }} to your account.</p>
+            <div>
+              <label class="block text-xs font-bold uppercase text-f45navy mb-1">Existing Password</label>
+              <input type="password" name="password" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5" />
+            </div>
+          {% endif %}
+          <button type="submit" class="w-full py-2.5 rounded-full bg-f45red text-white font-bold shadow">Accept &amp; Join {{ invitation.gym.name }}</button>
+        {% else %}
+          <div>
+            <label class="block text-xs font-bold uppercase text-f45navy mb-1">Choose Username</label>
+            <input type="text" name="username" value="{{ suggested_username }}" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-f45navy mb-1">Create Password</label>
+            <input type="password" name="password" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-f45navy mb-1">Confirm Password</label>
+            <input type="password" name="password_confirm" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-full bg-f45red text-white font-bold shadow">Create Account &amp; Join</button>
+        {% endif %}
+      </form>
+    {% endif %}
+  </div>
+</body>
+</html>

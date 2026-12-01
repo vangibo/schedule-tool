@@ -3,6 +3,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from accounts.models import CoachProfile
+from gyms.models import Gym, GymBranding, GymConfiguration, GymMembership, GymSubscription
+from gyms.tenancy import PILOT_GYM_SLUG
 from schedule.models import ClassTemplate, GymClass, ScheduleAuditLog
 from schedule.services import sync_rolling_window
 
@@ -101,6 +103,32 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        pilot_gym, _ = Gym.objects.get_or_create(
+            slug=PILOT_GYM_SLUG,
+            defaults={
+                'name': 'F45 Oak & Broadway',
+                'status': Gym.STATUS_ACTIVE,
+                'country': 'Canada',
+                'province_state': 'BC',
+                'city': 'Vancouver',
+            },
+        )
+        GymBranding.objects.get_or_create(
+            gym=pilot_gym,
+            defaults={
+                'app_title': 'O&B Scheduler',
+                'tagline': 'F45 OAK & BROADWAY · COACH COVERAGE',
+                'primary_color': '#18125A',
+                'secondary_color': '#100b3d',
+                'accent_color': '#C8102E',
+            },
+        )
+        GymConfiguration.objects.get_or_create(gym=pilot_gym)
+        GymSubscription.objects.get_or_create(
+            gym=pilot_gym,
+            defaults={'plan': GymSubscription.PLAN_PILOT, 'status': GymSubscription.STATUS_ACTIVE},
+        )
+
         users_by_name = {}
         for username, password, first_name, role, color, is_admin in SEED_ACCOUNTS:
             user, created = User.objects.get_or_create(
@@ -118,6 +146,16 @@ class Command(BaseCommand):
                 user=user,
                 defaults={'role': role, 'color': color, 'is_approved': True},
             )
+            GymMembership.objects.update_or_create(
+                gym=pilot_gym,
+                user=user,
+                defaults={
+                    'role': GymMembership.ROLE_ADMIN if is_admin else GymMembership.ROLE_COACH,
+                    'status': GymMembership.STATUS_ACTIVE,
+                    'is_primary_admin': (username == 'owner'),
+                    'coach_color': color,
+                },
+            )
             users_by_name[username] = user
 
         # Link Vanessa's email account if present and no separate 'vanessa' assignments preferred
@@ -125,6 +163,7 @@ class Command(BaseCommand):
         for slug, dow, row_order, time_label, class_name, c1, c2 in WEEKLY_TEMPLATE:
             active_slugs.add(slug)
             ClassTemplate.objects.update_or_create(
+                gym=pilot_gym,
                 slug=slug,
                 defaults={
                     'day_of_week': dow,
@@ -136,20 +175,21 @@ class Command(BaseCommand):
                 },
             )
 
-        ClassTemplate.objects.exclude(slug__in=active_slugs).delete()
+        ClassTemplate.objects.filter(gym=pilot_gym).exclude(slug__in=active_slugs).delete()
 
         if options['reset']:
-            GymClass.objects.all().delete()
+            GymClass.objects.filter(gym=pilot_gym).delete()
             ScheduleAuditLog.objects.create(
+                gym=pilot_gym,
                 actor=users_by_name['owner'],
                 action=ScheduleAuditLog.ACTION_OVERRIDE,
                 summary='Reset rolling 4-week schedule to updated weekly template.',
             )
 
-        weeks = sync_rolling_window()
+        weeks = sync_rolling_window(gym=pilot_gym)
         self.stdout.write(
             self.style.SUCCESS(
-                f'Seeded {len(users_by_name)} accounts, {ClassTemplate.objects.count()} templates, '
-                f'and {GymClass.objects.count()} classes across {len(weeks)} rolling weeks.'
+                f'Seeded {len(users_by_name)} accounts, {ClassTemplate.objects.filter(gym=pilot_gym).count()} templates, '
+                f'and {GymClass.objects.filter(gym=pilot_gym).count()} classes across {len(weeks)} rolling weeks.'
             )
         )

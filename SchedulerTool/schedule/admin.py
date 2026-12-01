@@ -7,10 +7,10 @@ from .services import sync_rolling_window
 
 @admin.register(ClassTemplate)
 class ClassTemplateAdmin(admin.ModelAdmin):
-    list_display = ('__str__', 'day_of_week', 'time_label', 'class_name', 'default_coach_1', 'default_coach_2')
-    list_filter = ('day_of_week', 'default_coach_1', 'default_coach_2')
+    list_display = ('__str__', 'gym', 'day_of_week', 'time_label', 'class_name', 'default_coach_1', 'default_coach_2')
+    list_filter = ('gym', 'day_of_week', 'default_coach_1', 'default_coach_2')
     list_editable = ('default_coach_1', 'default_coach_2')
-    ordering = ('row_order', 'day_of_week')
+    ordering = ('gym', 'row_order', 'day_of_week')
 
 
 class CoverageStatusFilter(admin.SimpleListFilter):
@@ -42,8 +42,8 @@ class CoverageStatusFilter(admin.SimpleListFilter):
 
 @admin.register(GymClass)
 class GymClassAdmin(admin.ModelAdmin):
-    list_display = ('date', 'time_label', 'class_name', 'coach_1', 'coach_2', 'colored_status')
-    list_filter = ('week_start', CoverageStatusFilter, 'day_of_week', 'coach_1', 'coach_2')
+    list_display = ('date', 'gym', 'time_label', 'class_name', 'coach_1', 'coach_2', 'colored_status')
+    list_filter = ('gym', 'week_start', CoverageStatusFilter, 'day_of_week', 'coach_1', 'coach_2')
     list_editable = ('coach_1', 'coach_2')
     search_fields = ('class_name', 'time_label', 'coach_1__first_name', 'coach_2__first_name')
     date_hierarchy = 'date'
@@ -72,10 +72,10 @@ class GymClassAdmin(admin.ModelAdmin):
 
 @admin.register(ScheduleAuditLog)
 class ScheduleAuditLogAdmin(admin.ModelAdmin):
-    list_display = ('timestamp', 'action', 'actor', 'summary')
-    list_filter = ('action', 'actor')
+    list_display = ('timestamp', 'gym', 'action', 'actor', 'summary')
+    list_filter = ('gym', 'action', 'actor')
     search_fields = ('summary',)
-    readonly_fields = ('timestamp', 'actor', 'action', 'summary')
+    readonly_fields = ('timestamp', 'gym', 'actor', 'action', 'summary')
 
     def has_add_permission(self, request):
         return False

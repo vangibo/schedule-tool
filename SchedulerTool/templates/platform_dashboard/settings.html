@@ -1,0 +1,31 @@
+{% extends 'platform_dashboard/base_platform.html' %}
+
+{% block title %}Platform Settings &amp; Support · Platform Control{% endblock %}
+{% block page_heading %}Platform Configuration &amp; Support{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
+    <h2 class="text-base font-bold text-slate-900">Platform Feature Availability</h2>
+    <p class="text-xs text-slate-500">Global capabilities enabled across the multi-tenant SaaS deployment.</p>
+    <ul class="space-y-2 pt-2">
+      <li class="flex justify-between"><span>Multi-Tenant Row-Level Security (PostgreSQL)</span><span class="font-semibold text-emerald-600">Enabled</span></li>
+      <li class="flex justify-between"><span>White-Label Gym Branding</span><span class="font-semibold text-emerald-600">Enabled</span></li>
+      <li class="flex justify-between"><span>Invitation-Based Admin &amp; Coach Onboarding</span><span class="font-semibold text-emerald-600">Enabled</span></li>
+      <li class="flex justify-between"><span>Coverage Release Email Alerts (Resend)</span><span class="font-semibold text-emerald-600">Enabled</span></li>
+      <li class="flex justify-between"><span>Rolling 4-Week Schedule &amp; Past Archives</span><span class="font-semibold text-emerald-600">Enabled</span></li>
+    </ul>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
+    <h2 class="text-base font-bold text-slate-900">Customer Support &amp; Operations</h2>
+    <p class="text-xs text-slate-500">Quick operational summary for SaaS support escalations.</p>
+    <div class="space-y-2 pt-2">
+      <div><span class="text-slate-500">Active Workspaces:</span> <span class="font-semibold">{{ metrics.active_gyms }}</span></div>
+      <div><span class="text-slate-500">Suspended Workspaces:</span> <span class="font-semibold">{{ metrics.suspended_gyms }}</span></div>
+      <div><span class="text-slate-500">Pending Setup:</span> <span class="font-semibold">{{ metrics.pending_gyms }}</span></div>
+      <div><span class="text-slate-500">Django Superuser Console:</span> <a href="/admin/" class="text-indigo-600 hover:underline font-semibold">Open /admin/</a></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

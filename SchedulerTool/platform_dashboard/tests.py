@@ -11,9 +11,14 @@ class PlatformDashboardTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.platform_admin = User.objects.create_superuser(
-            username='saas_owner',
-            email='saas@example.com',
+            username='vanessa_owner',
+            email='vanessa.gibeault@gmail.com',
             password='supersecretpassword',
+        )
+        cls.other_superuser_gym_admin = User.objects.create_superuser(
+            username='eric_f45',
+            email='oakandbroadway@f45training.com',
+            password='password123',
         )
         cls.gym_admin = User.objects.create_user(
             username='gym_mgr',
@@ -23,6 +28,12 @@ class PlatformDashboardTests(TestCase):
             is_superuser=False,
         )
         cls.pilot_gym = Gym.objects.get(slug=PILOT_GYM_SLUG)
+        GymMembership.objects.create(
+            gym=cls.pilot_gym,
+            user=cls.other_superuser_gym_admin,
+            role=GymMembership.ROLE_ADMIN,
+            status=GymMembership.STATUS_ACTIVE,
+        )
         GymMembership.objects.create(
             gym=cls.pilot_gym,
             user=cls.gym_admin,
@@ -48,7 +59,15 @@ class PlatformDashboardTests(TestCase):
         self.client.force_login(self.coach)
         self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 403)
 
-        # Platform superuser gets 200 OK
+        # Another superuser who is a gym admin (not vanessa.gibeault@gmail.com) gets 403 Forbidden
+        self.client.force_login(self.other_superuser_gym_admin)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:gyms_list')).status_code, 403)
+        gym_resp = self.client.get(reverse('gym_workspace:my_schedule', args=[PILOT_GYM_SLUG]))
+        self.assertEqual(gym_resp.status_code, 200)
+        self.assertNotContains(gym_resp, 'Spotter Platform')
+
+        # Only vanessa.gibeault@gmail.com gets 200 OK
         self.client.force_login(self.platform_admin)
         self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 200)
         self.assertEqual(self.client.get(reverse('platform_dashboard:gyms_list')).status_code, 200)

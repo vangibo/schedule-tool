@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 
+from django.conf import settings
 from django.db import connection
 
 from .models import Gym, GymMembership
@@ -114,7 +115,11 @@ class TenantContextMiddleware:
         try:
             user = getattr(request, 'user', None)
             if user and user.is_authenticated:
-                if request.path.startswith('/platform/') or request.path.startswith('/admin/'):
+                if request.path.startswith('/platform/'):
+                    allowed_email = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
+                    if user.is_superuser and (user.email or '').strip().lower() == allowed_email:
+                        set_rls_context(gym_id=None, bypass=True)
+                elif request.path.startswith('/admin/'):
                     if user.is_superuser:
                         set_rls_context(gym_id=None, bypass=True)
                 elif request.path.startswith('/g/'):

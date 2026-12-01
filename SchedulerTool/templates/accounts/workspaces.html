@@ -36,7 +36,7 @@
       </a>
       {% endfor %}
 
-      {% if request.user.is_superuser %}
+      {% if is_platform_owner %}
       <a href="{% url 'platform_dashboard:overview' %}"
          class="block rounded-2xl border border-indigo-200 bg-indigo-50 p-5 hover:border-indigo-500 hover:shadow-md transition">
         <div class="font-bold text-indigo-900">Spotter Platform Admin</div>

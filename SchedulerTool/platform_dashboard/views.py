@@ -1,5 +1,6 @@
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
@@ -15,13 +16,21 @@ from .forms import GymEditForm, GymOnboardingForm, GymSubscriptionForm
 from .services import get_platform_metrics, onboard_new_gym
 
 
+def is_platform_admin(user):
+    """Only the designated Spotter platform owner email (with superuser status) may access Spotter."""
+    if not user or not user.is_authenticated or not user.is_active or not user.is_superuser:
+        return False
+    allowed_email = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
+    return (user.email or '').strip().lower() == allowed_email
+
+
 def platform_admin_required(view_func):
-    """Strict guard: only the SaaS Platform Administrator (is_superuser) may access."""
+    """Strict guard: only the Spotter Platform Administrator may access."""
 
     @wraps(view_func)
     def _wrapped(request, *args, **kwargs):
-        if not request.user.is_superuser:
-            return HttpResponseForbidden('Platform Administrator access is restricted.')
+        if not is_platform_admin(request.user):
+            return HttpResponseForbidden('Spotter Platform Administrator access is restricted.')
         with rls_context(gym_id=None, bypass=True):
             return view_func(request, *args, **kwargs)
 

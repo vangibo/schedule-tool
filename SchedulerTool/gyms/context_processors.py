@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from .models import Gym, GymBranding
 from .tenancy import get_user_active_memberships
 
@@ -60,11 +62,17 @@ def gym_branding(request):
         }
 
     user_memberships = []
+    is_platform_owner = False
     user = getattr(request, 'user', None)
     if user and user.is_authenticated:
         user_memberships = list(get_user_active_memberships(user))
+        allowed_email = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
+        is_platform_owner = bool(
+            user.is_active and user.is_superuser and (user.email or '').strip().lower() == allowed_email
+        )
 
     return {
         'brand': brand,
         'user_memberships': user_memberships,
+        'is_platform_owner': is_platform_owner,
     }

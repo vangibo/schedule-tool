@@ -150,7 +150,7 @@
           <a href="{% url 'gyms:admin_branding' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
             Branding &amp; Settings
           </a>
-          {% if request.user.is_superuser %}
+          {% if is_platform_owner %}
           <a href="{% url 'platform_dashboard:overview' %}" class="w-full text-center px-3 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-sm transition mt-1">
             Spotter Platform
           </a>

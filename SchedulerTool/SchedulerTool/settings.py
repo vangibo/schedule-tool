@@ -153,3 +153,7 @@ RESEND_FROM_EMAIL = DEFAULT_FROM_EMAIL
 
 # Coverage Email Alerts
 COVERAGE_EMAIL_ALERTS = os.environ.get('COVERAGE_EMAIL_ALERTS', 'True').lower() in ('true', '1', 'yes')
+
+# Spotter SaaS Platform Owner (only this user may access /platform/)
+PLATFORM_ADMIN_EMAIL = os.environ.get('PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
+COVERAGE_EMAIL_ALERTS = os.environ.get('COVERAGE_EMAIL_ALERTS', 'True').lower() in ('true', '1', 'yes')

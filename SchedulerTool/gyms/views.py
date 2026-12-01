@@ -96,8 +96,14 @@ def gym_admin_coaches_view(request, gym_slug=None):
                 invited_by=request.user,
             )
             invite_url = request.build_absolute_uri(f'/accounts/invite/{inv.token}/')
-            send_invitation_email(inv, invite_url)
-            messages.success(request, f'Invitation sent to {inv.email}.')
+            sent, email_err = send_invitation_email(inv, invite_url)
+            if sent:
+                messages.success(request, f'Invitation sent to {inv.email}.')
+            else:
+                messages.warning(
+                    request,
+                    f'Invitation created for {inv.email}, but email failed ({email_err}). Share the invite link below directly.',
+                )
             return redirect(request.path)
     else:
         form = InviteMemberForm()

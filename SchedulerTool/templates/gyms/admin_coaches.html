@@ -68,6 +68,29 @@
       </table>
     </div>
   </div>
+
+  {% if invitations %}
+  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200/70 font-bold text-sm text-f45navy">Pending Invitations ({{ invitations|length }})</div>
+    <div class="divide-y divide-slate-100 text-sm">
+      {% for inv in invitations %}
+      <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-semibold">{{ inv.email }}</span>
+          <span class="text-xs text-slate-500 ml-2">{{ inv.get_role_display }} · {% if inv.is_expired %}Expired{% else %}Expires {{ inv.expires_at|date:"M j" }}{% endif %}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}/accounts/invite/{{ inv.token }}/"
+                 onclick="this.select();"
+                 class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 w-56 sm:w-72" />
+          <a href="{% url 'accounts:accept_invitation' inv.token %}" target="_blank"
+             class="px-3 py-1 rounded-full bg-f45navy text-white text-xs font-bold whitespace-nowrap">Open Link</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
 </div>
 <style>
   form input[type="text"], form input[type="email"], form select {

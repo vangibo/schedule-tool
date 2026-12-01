@@ -120,16 +120,22 @@ def send_invitation_email(invitation, invite_url):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
-                'User-Agent': 'Spotter/1.0',
+                'User-Agent': 'OBScheduler/1.0',
             },
             method='POST',
         )
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
-                return 200 <= resp.status < 300
-        except (urllib.error.HTTPError, urllib.error.URLError) as exc:
+                if 200 <= resp.status < 300:
+                    return True, None
+                return False, f'HTTP {resp.status}'
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode('utf-8', errors='replace')
+            logger.warning('Resend invitation email failed for %s (%s): %s', invitation.email, exc.code, err_body)
+            return False, f'Resend {exc.code}: {err_body[:120]}'
+        except urllib.error.URLError as exc:
             logger.warning('Resend invitation email failed for %s: %s', invitation.email, exc)
-            return False
+            return False, str(exc)
 
     send_mail(
         subject=subject,
@@ -138,7 +144,7 @@ def send_invitation_email(invitation, invite_url):
         recipient_list=[invitation.email],
         fail_silently=True,
     )
-    return True
+    return True, None
 
 
 @transaction.atomic

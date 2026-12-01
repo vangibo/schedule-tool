@@ -17,6 +17,7 @@ from .services import (
     TIME_ROWS,
     claim_position,
     get_past_weeks,
+    reclaim_unclaimed_releases,
     release_position,
     sync_rolling_window,
     toggle_open_to_release,
@@ -324,5 +325,6 @@ def api_schedule_version(request, gym_slug=None):
     membership = getattr(request, 'gym_membership', None)
     if gym is None or membership is None or not membership.is_active_member or gym.status != Gym.STATUS_ACTIVE:
         return JsonResponse({'error': 'No active gym workspace'}, status=403)
+    reclaim_unclaimed_releases(gym=gym)
     latest = GymClass.objects.filter(gym=gym).aggregate(latest=Max('updated_at'))['latest']
     return JsonResponse({'version': latest.isoformat() if latest else '0'})

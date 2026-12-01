@@ -113,6 +113,20 @@ class GymClass(models.Model):
     )
     coach_1_open_to_release = models.BooleanField(default=False)
     coach_2_open_to_release = models.BooleanField(default=False)
+    released_by_1 = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='released_pos1_classes',
+    )
+    released_by_2 = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='released_pos2_classes',
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -183,11 +197,13 @@ class ScheduleAuditLog(models.Model):
 
     ACTION_RELEASE = 'release'
     ACTION_OPEN_TO_RELEASE = 'open_to_release'
+    ACTION_AUTO_REASSIGN = 'auto_reassign'
     ACTION_CLAIM = 'claim'
     ACTION_OVERRIDE = 'override'
     ACTION_CHOICES = [
         (ACTION_RELEASE, 'Release'),
         (ACTION_OPEN_TO_RELEASE, 'Open to Release'),
+        (ACTION_AUTO_REASSIGN, 'Auto Reassign'),
         (ACTION_CLAIM, 'Claim'),
         (ACTION_OVERRIDE, 'Admin Override'),
     ]

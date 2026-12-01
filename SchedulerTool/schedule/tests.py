@@ -135,3 +135,36 @@ class ScheduleWorkflowTests(TestCase):
         cls.refresh_from_db()
         self.assertEqual(cls.coach_1, vantest)
         self.assertFalse(cls.coach_1_open_to_release)
+
+    def test_unclaimed_release_auto_reassigns_6_hours_before_class(self):
+        from datetime import timedelta
+        from schedule.services import get_class_start_datetime, reclaim_unclaimed_releases
+
+        vanessa = User.objects.get(username='vanessa')
+        cls = GymClass.objects.filter(coach_1=vanessa).order_by('-date').first()
+        self.assertIsNotNone(cls)
+
+        ok, _ = release_position(vanessa, cls.id, 0)
+        self.assertTrue(ok)
+        cls.refresh_from_db()
+        self.assertIsNone(cls.coach_1)
+        self.assertEqual(cls.released_by_1, vanessa)
+
+        class_start = get_class_start_datetime(cls)
+        self.assertIsNotNone(class_start)
+
+        # 7 hours before class -> still unclaimed / open
+        reclaimed_early = reclaim_unclaimed_releases(gym=cls.gym, now=class_start - timedelta(hours=7))
+        self.assertEqual(reclaimed_early, 0)
+        cls.refresh_from_db()
+        self.assertIsNone(cls.coach_1)
+
+        # 5 hours 59 minutes before class (within 6-hour cutoff) -> auto-reassigned to vanessa
+        reclaimed_now = reclaim_unclaimed_releases(gym=cls.gym, now=class_start - timedelta(hours=5, minutes=59))
+        self.assertGreaterEqual(reclaimed_now, 1)
+        cls.refresh_from_db()
+        self.assertEqual(cls.coach_1, vanessa)
+        self.assertIsNone(cls.released_by_1)
+        self.assertTrue(
+            ScheduleAuditLog.objects.filter(gym=cls.gym, action=ScheduleAuditLog.ACTION_AUTO_REASSIGN).exists()
+        )

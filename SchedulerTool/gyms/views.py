@@ -248,7 +248,19 @@ def gym_admin_classes_view(request, gym_slug=None):
             cls.coach_2_id = c2
             cls.coach_1_open_to_release = False
             cls.coach_2_open_to_release = False
-            cls.save(update_fields=['coach_1', 'coach_2', 'coach_1_open_to_release', 'coach_2_open_to_release', 'updated_at'])
+            cls.released_by_1 = None
+            cls.released_by_2 = None
+            cls.save(
+                update_fields=[
+                    'coach_1',
+                    'coach_2',
+                    'coach_1_open_to_release',
+                    'coach_2_open_to_release',
+                    'released_by_1',
+                    'released_by_2',
+                    'updated_at',
+                ]
+            )
             ScheduleAuditLog.objects.create(
                 gym=gym,
                 actor=request.user,

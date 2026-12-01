@@ -1,5 +1,8 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from gyms.models import Gym, GymMembership
@@ -142,7 +145,96 @@ def sync_rolling_window(gym=None):
     if to_create:
         GymClass.objects.bulk_create(to_create)
 
+    reclaim_unclaimed_releases(gym=gym)
     return weeks
+
+
+AUTO_REASSIGN_CUTOFF_HOURS = 6
+
+
+def get_class_start_datetime(cls):
+    """Return timezone-aware start datetime of a GymClass in its gym's configured timezone."""
+    if not cls.date or not cls.time_label:
+        return None
+    norm = ' '.join(cls.time_label.strip().upper().split())
+    parsed_time = None
+    for fmt in ('%I:%M %p', '%I:%M%p', '%H:%M'):
+        try:
+            parsed_time = datetime.strptime(norm, fmt).time()
+            break
+        except ValueError:
+            continue
+    if parsed_time is None:
+        return None
+
+    config = getattr(cls.gym, 'configuration', None)
+    tz_name = config.timezone if config and config.timezone else 'America/Los_Angeles'
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = timezone.get_current_timezone()
+    return datetime.combine(cls.date, parsed_time, tzinfo=tz)
+
+
+@transaction.atomic
+def reclaim_unclaimed_releases(gym=None, now=None):
+    """
+    Reassign any unclaimed released positions back to the original releasing coach
+    once the current time is within 6 hours of the class start time.
+    """
+    current_time = now or timezone.now()
+    cutoff_date_limit = (current_time + timedelta(days=2)).date()
+
+    qs = (
+        GymClass.objects.select_for_update()
+        .select_related('gym', 'gym__configuration', 'released_by_1', 'released_by_2')
+        .filter(date__lte=cutoff_date_limit)
+        .filter(
+            Q(coach_1__isnull=True, released_by_1__isnull=False)
+            | Q(coach_2__isnull=True, released_by_2__isnull=False)
+        )
+    )
+    if gym is not None:
+        qs = qs.filter(gym=gym)
+
+    reassigned_count = 0
+    for cls in qs:
+        class_start = get_class_start_datetime(cls)
+        if class_start is None:
+            continue
+        if current_time < class_start - timedelta(hours=AUTO_REASSIGN_CUTOFF_HOURS):
+            continue
+
+        updated_fields = []
+        for slot_index, (coach_field, rel_field, open_field) in enumerate(
+            [
+                ('coach_1', 'released_by_1', 'coach_1_open_to_release'),
+                ('coach_2', 'released_by_2', 'coach_2_open_to_release'),
+            ]
+        ):
+            original_coach = getattr(cls, rel_field)
+            if getattr(cls, coach_field) is None and original_coach is not None:
+                other_field = 'coach_2' if slot_index == 0 else 'coach_1'
+                if getattr(cls, other_field) != original_coach:
+                    setattr(cls, coach_field, original_coach)
+                    setattr(cls, open_field, False)
+                    updated_fields.extend([coach_field, open_field])
+                    reassigned_count += 1
+                    coach_name = original_coach.first_name or original_coach.username.capitalize()
+                    ScheduleAuditLog.objects.create(
+                        gym=cls.gym,
+                        actor=original_coach,
+                        action=ScheduleAuditLog.ACTION_AUTO_REASSIGN,
+                        summary=f'Auto-reassigned Coach {slot_index + 1} back to {coach_name} for {cls} (6-hour cutoff)',
+                    )
+                setattr(cls, rel_field, None)
+                updated_fields.append(rel_field)
+
+        if updated_fields:
+            updated_fields.append('updated_at')
+            cls.save(update_fields=list(dict.fromkeys(updated_fields)))
+
+    return reassigned_count
 
 
 def is_coach_user(user, gym=None):
@@ -181,12 +273,19 @@ def release_position(user, class_id, slot_index, schedule_url=None, gym=None):
 
     field = 'coach_1' if slot_index == 0 else 'coach_2'
     open_field = 'coach_1_open_to_release' if slot_index == 0 else 'coach_2_open_to_release'
+    released_field = 'released_by_1' if slot_index == 0 else 'released_by_2'
     if getattr(cls, field) != user:
         return False, 'You can only release a coaching position assigned to you.'
 
+    class_start = get_class_start_datetime(cls)
+    should_auto_reclaim = (
+        class_start is not None and timezone.now() < class_start - timedelta(hours=AUTO_REASSIGN_CUTOFF_HOURS)
+    )
+
     setattr(cls, field, None)
     setattr(cls, open_field, False)
-    cls.save(update_fields=[field, open_field, 'updated_at'])
+    setattr(cls, released_field, user if should_auto_reclaim else None)
+    cls.save(update_fields=[field, open_field, released_field, 'updated_at'])
 
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} released Coach {slot_index + 1} for {cls}'
@@ -263,6 +362,14 @@ def claim_position(user, class_id, slot_index, gym=None):
     field = 'coach_1' if slot_index == 0 else 'coach_2'
     other_field = 'coach_2' if slot_index == 0 else 'coach_1'
     open_field = 'coach_1_open_to_release' if slot_index == 0 else 'coach_2_open_to_release'
+    released_field = 'released_by_1' if slot_index == 0 else 'released_by_2'
+
+    # Enforce 6-hour auto-reassignment cutoff before allowing a claim
+    if getattr(cls, field) is None and getattr(cls, released_field) is not None:
+        class_start = get_class_start_datetime(cls)
+        if class_start is not None and timezone.now() >= class_start - timedelta(hours=AUTO_REASSIGN_CUTOFF_HOURS):
+            reclaim_unclaimed_releases(gym=cls.gym)
+            cls.refresh_from_db()
 
     current_coach = getattr(cls, field)
     is_open_to_release = bool(getattr(cls, open_field))
@@ -276,7 +383,8 @@ def claim_position(user, class_id, slot_index, gym=None):
 
     setattr(cls, field, user)
     setattr(cls, open_field, False)
-    cls.save(update_fields=[field, open_field, 'updated_at'])
+    setattr(cls, released_field, None)
+    cls.save(update_fields=[field, open_field, released_field, 'updated_at'])
 
     actor_name = user.first_name or user.username.capitalize()
     summary = f'{actor_name} claimed Coach {slot_index + 1} for {cls}'

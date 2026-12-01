@@ -1,3 +1,4 @@
+from datetime import datetime
 from functools import wraps
 
 from django.contrib import messages
@@ -6,10 +7,11 @@ from django.contrib.auth.models import User
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from platform_dashboard.services import send_invitation_email
-from schedule.models import ClassTemplate, GymClass, ScheduleAuditLog
+from schedule.models import ClassTemplate, DAY_CHOICES, GymClass, ScheduleAuditLog, TIME_TO_ROW_ORDER
 from schedule.services import get_rolling_weeks, sync_rolling_window
 
 from .forms import ClassTemplateForm, GymBrandingForm, GymConfigurationForm, InviteMemberForm
@@ -141,6 +143,32 @@ def gym_admin_member_update_view(request, membership_id, gym_slug=None):
     return redirect(request.POST.get('next') or request.META.get('HTTP_REFERER') or reverse('gyms:admin_coaches'))
 
 
+def _compute_row_order_and_slug(gym, day_of_week, time_label):
+    norm_time = ' '.join((time_label or '').strip().lower().split())
+    if norm_time == '7:30 am' and day_of_week >= 5:
+        row_order = 1
+    elif norm_time in TIME_TO_ROW_ORDER:
+        row_order = TIME_TO_ROW_ORDER[norm_time]
+    else:
+        row_order = 99
+        for fmt in ('%I:%M %p', '%I:%M%p', '%H:%M'):
+            try:
+                parsed = datetime.strptime(norm_time, fmt)
+                row_order = max(1, (parsed.hour * 60 + parsed.minute) // 15)
+                break
+            except ValueError:
+                continue
+
+    day_slug = dict(DAY_CHOICES).get(day_of_week, str(day_of_week)).lower()[:3]
+    base_slug = slugify(f'{day_slug}-{norm_time}')[:34] or f'{day_slug}-class'
+    candidate = base_slug
+    counter = 2
+    while ClassTemplate.objects.filter(gym=gym, slug=candidate).exists():
+        candidate = f'{base_slug}-{counter}'
+        counter += 1
+    return row_order, candidate
+
+
 @login_required
 @gym_admin_required
 def gym_admin_templates_view(request, gym_slug=None):
@@ -156,13 +184,16 @@ def gym_admin_templates_view(request, gym_slug=None):
         if form.is_valid():
             tpl = form.save(commit=False)
             tpl.gym = gym
+            row_order, auto_slug = _compute_row_order_and_slug(gym, tpl.day_of_week, tpl.time_label)
+            tpl.row_order = row_order
+            tpl.slug = auto_slug
             tpl.save()
             messages.success(request, f'Created class template "{tpl}".')
             return redirect(request.path)
     else:
         form = ClassTemplateForm(gym=gym)
 
-    templates = ClassTemplate.objects.filter(gym=gym).select_related('default_coach_1', 'default_coach_2')
+    templates = ClassTemplate.objects.filter(gym=gym).select_related('default_coach_1', 'default_coach_2').order_by('day_of_week', 'row_order', 'time_label')
     return render(
         request,
         'gyms/admin_templates.html',

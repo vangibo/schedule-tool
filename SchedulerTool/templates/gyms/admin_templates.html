@@ -17,17 +17,15 @@
   </div>
 
   <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl p-5 shadow-sm">
-    <h3 class="font-bold text-sm text-f45navy mb-3">Add Class Template</h3>
-    <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+    <h3 class="font-bold text-sm text-f45navy mb-1">Add Weekly Class</h3>
+    <p class="text-xs text-slate-500 mb-3">Classes are automatically ordered by time of day.</p>
+    <form method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm items-end">
       {% csrf_token %}
-      <div><label class="block text-xs font-bold text-slate-600 mb-1">Slug*</label>{{ form.slug }}</div>
       <div><label class="block text-xs font-bold text-slate-600 mb-1">Day*</label>{{ form.day_of_week }}</div>
-      <div><label class="block text-xs font-bold text-slate-600 mb-1">Row Order*</label>{{ form.row_order }}</div>
-      <div><label class="block text-xs font-bold text-slate-600 mb-1">Time Label*</label>{{ form.time_label }}</div>
-      <div><label class="block text-xs font-bold text-slate-600 mb-1">Class Name</label>{{ form.class_name }}</div>
+      <div><label class="block text-xs font-bold text-slate-600 mb-1">Time*</label>{{ form.time_label }}</div>
       <div><label class="block text-xs font-bold text-slate-600 mb-1">Default Coach 1</label>{{ form.default_coach_1 }}</div>
       <div><label class="block text-xs font-bold text-slate-600 mb-1">Default Coach 2</label>{{ form.default_coach_2 }}</div>
-      <div class="flex items-end"><button type="submit" class="w-full py-2 px-4 rounded-xl bg-f45red text-white font-bold text-xs shadow-sm">Add Template</button></div>
+      <div><button type="submit" class="w-full py-2 px-4 rounded-xl bg-f45red text-white font-bold text-xs shadow-sm">Add Class</button></div>
     </form>
   </div>
 
@@ -37,7 +35,6 @@
         <tr>
           <th class="px-4 py-2.5">Day</th>
           <th class="px-4 py-2.5">Time</th>
-          <th class="px-4 py-2.5">Class</th>
           <th class="px-4 py-2.5">Coach 1</th>
           <th class="px-4 py-2.5">Coach 2</th>
           <th class="px-4 py-2.5 text-right">Action</th>
@@ -48,7 +45,6 @@
         <tr>
           <td class="px-4 py-2.5 font-semibold">{{ t.get_day_of_week_display }}</td>
           <td class="px-4 py-2.5">{{ t.time_label }}</td>
-          <td class="px-4 py-2.5">{{ t.class_name|default:"—" }}</td>
           <td class="px-4 py-2.5">{% if t.default_coach_1 %}{{ t.default_coach_1.first_name|default:t.default_coach_1.username }}{% else %}Open{% endif %}</td>
           <td class="px-4 py-2.5">{% if t.default_coach_2 %}{{ t.default_coach_2.first_name|default:t.default_coach_2.username }}{% else %}Open{% endif %}</td>
           <td class="px-4 py-2.5 text-right">
@@ -59,7 +55,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No class templates configured yet.</td></tr>
+        <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No class templates configured yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>

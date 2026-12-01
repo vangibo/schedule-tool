@@ -213,6 +213,16 @@ class MultiTenantIsolationTests(TestCase):
             200,
         )
 
+        # Creating a weekly class template auto-generates slug and chronological row_order
+        post_tpl = self.client.post(
+            reverse('gym_workspace:admin_templates', args=[self.gym_b.slug]),
+            {'day_of_week': 2, 'time_label': '6:30 AM', 'default_coach_1': self.coach_b.id},
+        )
+        self.assertEqual(post_tpl.status_code, 302)
+        created_tpl = ClassTemplate.objects.get(gym=self.gym_b, day_of_week=2, time_label='6:30 AM')
+        self.assertEqual(created_tpl.row_order, 2)
+        self.assertTrue(created_tpl.slug.startswith('wed-630-am'))
+
         # Cannot delete Gym A's template from Gym B's admin endpoint -> 404
         del_resp = self.client.post(
             reverse('gym_workspace:admin_template_delete', args=[self.gym_b.slug, tpl_a.id])

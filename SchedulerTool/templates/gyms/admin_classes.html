@@ -19,7 +19,6 @@
         <tr>
           <th class="px-4 py-2.5">Date</th>
           <th class="px-4 py-2.5">Time</th>
-          <th class="px-4 py-2.5">Class</th>
           <th class="px-4 py-2.5">Coach 1</th>
           <th class="px-4 py-2.5">Coach 2</th>
           <th class="px-4 py-2.5 text-right">Save</th>
@@ -33,7 +32,6 @@
             <input type="hidden" name="class_id" value="{{ cls.id }}">
             <td class="px-4 py-2.5 font-semibold whitespace-nowrap">{{ cls.date|date:"D, M j" }}</td>
             <td class="px-4 py-2.5 whitespace-nowrap">{{ cls.time_label }}</td>
-            <td class="px-4 py-2.5">{{ cls.class_name|default:"—" }}</td>
             <td class="px-4 py-2.5">
               <select name="coach_1" class="border border-slate-300 rounded-lg px-2 py-1 text-xs">
                 <option value="">-- Open --</option>
@@ -56,7 +54,7 @@
           </form>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No classes scheduled for this week.</td></tr>
+        <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No classes scheduled for this week.</td></tr>
         {% endfor %}
       </tbody>
     </table>

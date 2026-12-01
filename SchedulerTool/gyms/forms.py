@@ -35,7 +35,10 @@ class InviteMemberForm(forms.Form):
 class ClassTemplateForm(forms.ModelForm):
     class Meta:
         model = ClassTemplate
-        fields = ['slug', 'day_of_week', 'row_order', 'time_label', 'class_name', 'default_coach_1', 'default_coach_2']
+        fields = ['day_of_week', 'time_label', 'default_coach_1', 'default_coach_2']
+        widgets = {
+            'time_label': forms.TextInput(attrs={'placeholder': 'e.g. 5:30 AM'}),
+        }
 
     def __init__(self, *args, gym=None, **kwargs):
         super().__init__(*args, **kwargs)

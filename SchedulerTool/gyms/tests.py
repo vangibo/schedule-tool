@@ -182,13 +182,34 @@ class MultiTenantIsolationTests(TestCase):
             403,
         )
 
-        # multi_user is gym_admin in Gym B -> 200 on Gym B admin console
+        # multi_user is gym_admin in Gym B -> 200 on all Gym B admin console pages
+        ClassTemplate.objects.create(
+            gym=self.gym_b,
+            slug='mon-open',
+            day_of_week=0,
+            row_order=1,
+            time_label='5:30 AM',
+            default_coach_1=None,
+            default_coach_2=None,
+        )
         self.assertEqual(
             self.client.get(reverse('gym_workspace:admin_dashboard', args=[self.gym_b.slug])).status_code,
             200,
         )
         self.assertEqual(
             self.client.get(reverse('gym_workspace:admin_coaches', args=[self.gym_b.slug])).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(reverse('gym_workspace:admin_templates', args=[self.gym_b.slug])).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(reverse('gym_workspace:admin_classes', args=[self.gym_b.slug])).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(reverse('gym_workspace:admin_branding', args=[self.gym_b.slug])).status_code,
             200,
         )
 

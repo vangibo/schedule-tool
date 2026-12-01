@@ -49,8 +49,8 @@
           <td class="px-4 py-2.5 font-semibold">{{ t.get_day_of_week_display }}</td>
           <td class="px-4 py-2.5">{{ t.time_label }}</td>
           <td class="px-4 py-2.5">{{ t.class_name|default:"—" }}</td>
-          <td class="px-4 py-2.5">{{ t.default_coach_1.first_name|default:t.default_coach_1.username|default:"Open" }}</td>
-          <td class="px-4 py-2.5">{{ t.default_coach_2.first_name|default:t.default_coach_2.username|default:"Open" }}</td>
+          <td class="px-4 py-2.5">{% if t.default_coach_1 %}{{ t.default_coach_1.first_name|default:t.default_coach_1.username }}{% else %}Open{% endif %}</td>
+          <td class="px-4 py-2.5">{% if t.default_coach_2 %}{{ t.default_coach_2.first_name|default:t.default_coach_2.username }}{% else %}Open{% endif %}</td>
           <td class="px-4 py-2.5 text-right">
             <form method="post" action="{% url 'gyms:admin_template_delete' t.id %}" class="inline">
               {% csrf_token %}

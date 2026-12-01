@@ -48,15 +48,15 @@ def gym_branding(request):
         }
     else:
         brand = {
-            'gym_name': 'Gym Scheduler',
+            'gym_name': 'Spotter',
             'gym_slug': '',
-            'app_title': 'Gym Scheduler',
+            'app_title': 'Spotter',
             'tagline': 'Multi-Tenant Coach Scheduling',
             'logo_url': '',
             'primary_color': '#1e293b',
             'secondary_color': '#0f172a',
             'accent_color': '#2563eb',
-            'badge_text': 'GS',
+            'badge_text': 'SP',
         }
 
     user_memberships = []

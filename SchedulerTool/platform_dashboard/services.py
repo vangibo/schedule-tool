@@ -120,7 +120,7 @@ def send_invitation_email(invitation, invite_url):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
-                'User-Agent': 'SchedulerPlatform/1.0',
+                'User-Agent': 'Spotter/1.0',
             },
             method='POST',
         )

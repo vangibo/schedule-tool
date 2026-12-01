@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Select Workspace · Gym Scheduler</title>
+  <title>Select Workspace · Spotter</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-100 flex items-center justify-center p-6">
@@ -39,8 +39,8 @@
       {% if request.user.is_superuser %}
       <a href="{% url 'platform_dashboard:overview' %}"
          class="block rounded-2xl border border-indigo-200 bg-indigo-50 p-5 hover:border-indigo-500 hover:shadow-md transition">
-        <div class="font-bold text-indigo-900">Platform Control Plane</div>
-        <div class="text-xs text-indigo-700 mt-1">SaaS Owner Administration Dashboard</div>
+        <div class="font-bold text-indigo-900">Spotter Platform Admin</div>
+        <div class="text-xs text-indigo-700 mt-1">Platform Owner Administration Dashboard</div>
       </a>
       {% endif %}
     </div>

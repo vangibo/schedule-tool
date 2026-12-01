@@ -9,7 +9,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from gyms.models import GymInvitation
+from gyms.models import Gym, GymInvitation
 from gyms.tenancy import SESSION_ACTIVE_GYM_KEY, get_user_active_memberships
 from .models import CoachProfile
 from .services import (
@@ -61,6 +61,7 @@ def login_view(request):
             reg_username = request.POST.get('reg_username', '').strip()
             reg_email = request.POST.get('reg_email', '').strip()
             reg_phone = request.POST.get('reg_phone', '').strip()
+            reg_gym = request.POST.get('reg_gym', '').strip() or request.GET.get('gym', '').strip()
             reg_password = request.POST.get('reg_password', '')
 
             try:
@@ -71,7 +72,13 @@ def login_view(request):
                 if not reg_password:
                     error = 'Please enter a password.'
                 else:
-                    user, reg_err = register_coach_account(reg_username, reg_email, reg_password, phone_number=reg_phone)
+                    user, reg_err = register_coach_account(
+                        reg_username,
+                        reg_email,
+                        reg_password,
+                        phone_number=reg_phone,
+                        gym_slug=reg_gym,
+                    )
                     if reg_err:
                         error = reg_err
                     else:
@@ -129,6 +136,8 @@ def login_view(request):
         if settings.DEBUG
         else CoachProfile.objects.none()
     )
+    active_gyms = list(Gym.objects.filter(status=Gym.STATUS_ACTIVE).order_by('name'))
+    selected_gym_slug = request.POST.get('reg_gym', '').strip() or request.GET.get('gym', '').strip()
     return render(
         request,
         'accounts/login.html',
@@ -141,6 +150,8 @@ def login_view(request):
             'reg_email': reg_email,
             'coaches': coaches,
             'show_quick_login': settings.DEBUG,
+            'active_gyms': active_gyms,
+            'selected_gym_slug': selected_gym_slug,
         },
     )
 

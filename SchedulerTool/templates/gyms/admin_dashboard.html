@@ -10,9 +10,7 @@
       <p class="text-xs text-slate-600">Manage coaches, class templates, weekly assignments, and white-label branding for your gym only.</p>
     </div>
     <div class="flex flex-wrap gap-2 text-xs font-bold">
-      <a href="{% url 'gyms:admin_coaches' %}" class="px-3.5 py-2 rounded-full bg-f45navy text-white shadow-sm">Coaches &amp; Invites</a>
       <a href="{% url 'gyms:admin_templates' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Class Templates</a>
-      <a href="{% url 'gyms:admin_classes' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Assign Coaches</a>
       <a href="{% url 'gyms:admin_branding' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Branding &amp; Settings</a>
     </div>
   </div>
@@ -31,8 +29,8 @@
       <div class="text-2xl font-extrabold text-f45red mt-1">{{ open_slots }}</div>
     </div>
     <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
-      <div class="text-xs font-bold uppercase text-slate-500">Pending Invites</div>
-      <div class="text-2xl font-extrabold text-slate-800 mt-1">{{ pending_invites }}</div>
+      <div class="text-xs font-bold uppercase text-slate-500">Pending Approvals</div>
+      <div class="text-2xl font-extrabold text-slate-800 mt-1">{{ pending_approvals }}</div>
     </div>
   </div>
 

@@ -116,6 +116,19 @@
                  placeholder="coach@example.com" required
                  class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition" />
         </div>
+        {% if active_gyms|length > 1 %}
+        <div>
+          <label for="reg-gym" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Gym</label>
+          <select id="reg-gym" name="reg_gym"
+                  class="w-full px-3.5 py-2.5 bg-white/80 border border-white rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-f45navy focus:bg-white transition">
+            {% for g in active_gyms %}
+              <option value="{{ g.slug }}" {% if selected_gym_slug == g.slug %}selected{% endif %}>{{ g.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% elif active_gyms|length == 1 %}
+          <input type="hidden" name="reg_gym" value="{{ active_gyms.0.slug }}" />
+        {% endif %}
         <div>
           <label for="reg-phone" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Mobile Number (for SMS alerts)</label>
           <input id="reg-phone" name="reg_phone" type="tel"

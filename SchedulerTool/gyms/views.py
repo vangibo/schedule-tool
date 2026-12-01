@@ -60,7 +60,7 @@ def gym_admin_dashboard_view(request, gym_slug=None):
     active_mondays = {w['week_start'] for w in weeks}
     upcoming_classes = GymClass.objects.filter(gym=gym, week_start__in=active_mondays)
     open_slots = sum(c.open_positions_count for c in upcoming_classes)
-    pending_invites = GymInvitation.objects.filter(gym=gym, accepted_at__isnull=True).count()
+    pending_approvals = GymMembership.objects.filter(gym=gym, status=GymMembership.STATUS_INVITED).count()
     recent_logs = ScheduleAuditLog.objects.filter(gym=gym).select_related('actor')[:10]
 
     return render(
@@ -73,7 +73,7 @@ def gym_admin_dashboard_view(request, gym_slug=None):
             'members_count': members_count,
             'templates_count': templates_count,
             'open_slots': open_slots,
-            'pending_invites': pending_invites,
+            'pending_approvals': pending_approvals,
             'recent_logs': recent_logs,
         },
     )
@@ -83,33 +83,11 @@ def gym_admin_dashboard_view(request, gym_slug=None):
 @gym_admin_required
 def gym_admin_coaches_view(request, gym_slug=None):
     gym = request.gym
-    if request.method == 'POST':
-        form = InviteMemberForm(request.POST)
-        if form.is_valid():
-            inv = GymInvitation.create_invitation(
-                gym=gym,
-                email=form.cleaned_data['email'],
-                role=form.cleaned_data['role'],
-                first_name=form.cleaned_data['first_name'],
-                last_name=form.cleaned_data['last_name'],
-                phone_number=form.cleaned_data['phone_number'],
-                invited_by=request.user,
-            )
-            invite_url = request.build_absolute_uri(f'/accounts/invite/{inv.token}/')
-            sent, email_err = send_invitation_email(inv, invite_url)
-            if sent:
-                messages.success(request, f'Invitation sent to {inv.email}.')
-            else:
-                messages.warning(
-                    request,
-                    f'Invitation created for {inv.email}, but email failed ({email_err}). Share the invite link below directly.',
-                )
-            return redirect(request.path)
-    else:
-        form = InviteMemberForm()
-
-    memberships = GymMembership.objects.filter(gym=gym).select_related('user').order_by('role', 'user__first_name', 'user__username')
-    invitations = GymInvitation.objects.filter(gym=gym, accepted_at__isnull=True).order_by('-created_at')[:20]
+    memberships = (
+        GymMembership.objects.filter(gym=gym)
+        .select_related('user')
+        .order_by('-status', 'role', 'user__first_name', 'user__username')
+    )
 
     return render(
         request,
@@ -118,9 +96,7 @@ def gym_admin_coaches_view(request, gym_slug=None):
             'active_view': 'gym_admin',
             'is_owner': True,
             'gym': gym,
-            'form': form,
             'memberships': memberships,
-            'invitations': invitations,
         },
     )
 
@@ -139,6 +115,10 @@ def gym_admin_member_update_view(request, membership_id, gym_slug=None):
             else GymMembership.STATUS_ACTIVE
         )
         member.save(update_fields=['status', 'updated_at'])
+        profile = getattr(member.user, 'profile', None)
+        if profile is not None:
+            profile.is_approved = (member.status == GymMembership.STATUS_ACTIVE)
+            profile.save(update_fields=['is_approved'])
         messages.success(request, f'Updated {member.display_name} status to {member.get_status_display()}.')
     elif action == 'update_color':
         color = request.POST.get('coach_color', '').strip()

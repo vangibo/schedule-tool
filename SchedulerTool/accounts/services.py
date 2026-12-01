@@ -112,8 +112,8 @@ def accept_gym_invitation(invitation, username=None, password=None, existing_use
 
 
 @transaction.atomic
-def register_coach_account(username, email, password, phone_number=''):
-    """Create a pending User + CoachProfile with a user-chosen username, email, phone, and password."""
+def register_coach_account(username, email, password, phone_number='', gym_slug=''):
+    """Create a pending User + CoachProfile + Coach GymMembership from the login page."""
     clean_username = username.strip()
     clean_email = email.strip().lower()
     clean_phone = phone_number.strip()
@@ -126,6 +126,7 @@ def register_coach_account(username, email, password, phone_number=''):
         return None, 'An account with this email already exists. Please sign in instead.'
 
     first_name = clean_username[:30].capitalize()
+    color = _pick_coach_color()
     user = User.objects.create_user(
         username=clean_username,
         email=clean_email,
@@ -135,10 +136,27 @@ def register_coach_account(username, email, password, phone_number=''):
     CoachProfile.objects.create(
         user=user,
         role=CoachProfile.ROLE_COACH,
-        color=_pick_coach_color(),
+        color=color,
         phone_number=clean_phone,
         is_approved=False,
     )
+
+    gym = None
+    if gym_slug:
+        gym = Gym.objects.filter(slug=gym_slug, status=Gym.STATUS_ACTIVE).first()
+    if gym is None:
+        gym = Gym.objects.filter(slug='f45-oak-and-broadway', status=Gym.STATUS_ACTIVE).first() or Gym.objects.filter(status=Gym.STATUS_ACTIVE).first()
+    if gym is not None:
+        GymMembership.objects.get_or_create(
+            gym=gym,
+            user=user,
+            defaults={
+                'role': GymMembership.ROLE_COACH,
+                'status': GymMembership.STATUS_INVITED,
+                'coach_color': color,
+                'phone_number': clean_phone,
+            },
+        )
     return user, None
 
 

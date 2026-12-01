@@ -138,17 +138,14 @@
         {% if is_owner %}
         <div class="border-t border-white/80 pt-4 flex flex-col gap-2">
           <h4 class="text-[11px] font-extrabold uppercase tracking-widest text-f45navy/70 px-1">Gym Admin</h4>
-          <a href="{% url 'gyms:admin_dashboard' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
-            Gym Admin Console
-          </a>
           <a href="{% url 'gyms:admin_classes' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45navy/10 hover:bg-f45navy/20 text-f45navy border border-f45navy/20 text-xs font-bold transition">
             Assign Coaches
           </a>
           <a href="{% url 'gyms:admin_coaches' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
             Coaches
           </a>
-          <a href="{% url 'gyms:admin_branding' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
-            Branding &amp; Settings
+          <a href="{% url 'gyms:admin_dashboard' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
+            Gym Admin Console
           </a>
           {% if is_platform_owner %}
           <a href="{% url 'platform_dashboard:overview' %}" class="w-full text-center px-3 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-sm transition mt-1">

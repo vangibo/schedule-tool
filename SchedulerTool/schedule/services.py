@@ -185,20 +185,22 @@ def reclaim_unclaimed_releases(gym=None, now=None):
     current_time = now or timezone.now()
     cutoff_date_limit = (current_time + timedelta(days=2)).date()
 
-    qs = (
-        GymClass.objects.select_for_update()
-        .select_related('gym', 'gym__configuration', 'released_by_1', 'released_by_2')
-        .filter(date__lte=cutoff_date_limit)
-        .filter(
-            Q(coach_1__isnull=True, released_by_1__isnull=False)
-            | Q(coach_2__isnull=True, released_by_2__isnull=False)
-        )
+    candidate_qs = GymClass.objects.filter(date__lte=cutoff_date_limit).filter(
+        Q(coach_1__isnull=True, released_by_1__isnull=False)
+        | Q(coach_2__isnull=True, released_by_2__isnull=False)
     )
     if gym is not None:
-        qs = qs.filter(gym=gym)
+        candidate_qs = candidate_qs.filter(gym=gym)
+
+    candidate_ids = list(candidate_qs.values_list('id', flat=True))
+    if not candidate_ids:
+        return 0
+
+    # Lock only GymClass rows (avoid select_for_update with nullable outer joins on PostgreSQL)
+    locked_classes = list(GymClass.objects.select_for_update().filter(pk__in=candidate_ids))
 
     reassigned_count = 0
-    for cls in qs:
+    for cls in locked_classes:
         class_start = get_class_start_datetime(cls)
         if class_start is None:
             continue

@@ -5,7 +5,6 @@ import {
   CalendarCheck2,
   Clock,
   Dumbbell,
-  MailCheck,
   RefreshCw,
   ShieldCheck,
   Users,
@@ -50,6 +49,12 @@ const coreBenefits = [
     icon: RefreshCw,
   },
   {
+    title: "Your Own White-Labelled Scheduling Product",
+    description:
+      "Design a white-labelled scheduling product for your gym—customize the app name, tagline, studio logo, and brand colors so your team feels at home.",
+    icon: ShieldCheck,
+  },
+  {
     title: "Release Shifts Without Losing Coverage",
     description:
       "Coaches can mark a shift as Open to Release so they stay assigned until an eligible teammate claims it.",
@@ -58,14 +63,8 @@ const coreBenefits = [
   {
     title: "Clear Coach & Class Visibility",
     description:
-      "Color-coded coach assignments, My Classes, and Available Classes views keep everyone aligned at a glance.",
+      "Color-coded coach assignments, My Classes, and Available Classes views keep everyone aligned—with automated email notifications.",
     icon: Users,
-  },
-  {
-    title: "Automated Notifications & Reminders",
-    description:
-      "Email alerts notify coaches when shifts open up, get claimed, or need urgent coverage before class.",
-    icon: MailCheck,
   },
 ];
 
@@ -109,11 +108,6 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-b from-slate-50/90 via-white to-white">
         <div className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs">
-              <span className="h-2 w-2 rounded-full bg-brand-accent animate-pulse-subtle" />
-              Built for gyms &amp; fitness studio operators
-            </div>
-
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">
               {brandConfig.tagline}
             </h1>

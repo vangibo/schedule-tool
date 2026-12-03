@@ -53,9 +53,6 @@ export function Navbar() {
             Login
             <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
           </a>
-          <Button href="/contact" variant="primary" size="sm">
-            Book a Demo
-          </Button>
         </div>
 
         <button

@@ -88,14 +88,14 @@ const features = [
     ],
   },
   {
-    title: "Gym-Specific Customization",
+    title: "White-Labelled Studio Branding",
     description:
-      "Make Spotter feel like your own studio portal with configurable gym branding, custom titles, taglines, logos, and studio colors.",
+      "Design a white-labelled scheduling product tailored to your gym. Configure your studio name, tagline, logo, and primary/accent brand colors.",
     icon: Palette,
     highlights: [
       "Custom gym display name and header tagline",
-      "Studio logo and brand color configuration",
-      "Clean, distraction-free interface for your coaching team",
+      "Upload your studio logo and set your brand colors",
+      "Deliver a white-labelled scheduling portal to your coaches",
     ],
   },
   {

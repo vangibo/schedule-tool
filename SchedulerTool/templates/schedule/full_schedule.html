@@ -14,7 +14,7 @@
       </h2>
       <p class="text-sm text-slate-600 mt-0.5">
         {% if is_owner %}
-          Monitor all coach assignments and coverage gaps in real time. Click any class to manage it in Django Admin.
+          Monitor all coach assignments and coverage gaps in real time. Use the dropdowns on any slot to assign or update coaches directly.
         {% else %}
           Complete weekly timetable. Release your assigned classes or claim any open coaching position.
         {% endif %}
@@ -89,25 +89,37 @@
             {% else %}
               <td class="border border-white/60 p-1.5 align-top bg-white/30">
                 {% for cls in cell_classes %}
-                  <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %} {% if is_owner %}cursor-pointer hover:shadow-md hover:-translate-y-0.5{% endif %}"
-                       {% if is_owner %}onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="Edit in Django Admin"{% endif %}>
-                    {% if cls.class_name or is_owner %}
+                  <div class="schedule-class-card rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
+                    {% if cls.class_name %}
                     <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
-                      {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
-                      {% if is_owner %}<span class="text-slate-600">Admin</span>{% endif %}
+                      <span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>
                     </div>
                     {% endif %}
 
                     <div class="grid grid-cols-2 gap-1">
                       <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                        <span class="flex items-center gap-1 truncate max-w-full">
-                          {% if cls.coach_1 %}
-                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
-                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
-                          {% else %}
-                            Available
-                          {% endif %}
-                        </span>
+                        {% if is_owner %}
+                          <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 0 %}" class="w-full admin-assign-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <select name="coach_id" aria-label="Coach 1 for {{ cls }}"
+                                    class="admin-coach-select w-full bg-transparent text-[11px] font-bold text-center rounded px-0.5 py-0.5 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                              <option value="">-- Open --</option>
+                              {% for u in gym_coaches %}
+                                <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                              {% endfor %}
+                            </select>
+                          </form>
+                        {% else %}
+                          <span class="flex items-center gap-1 truncate max-w-full">
+                            {% if cls.coach_1 %}
+                              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                              {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                            {% else %}
+                              Available
+                            {% endif %}
+                          </span>
+                        {% endif %}
                         {% if cls.coach_1_open_to_release %}
                           <span class="text-[9px] uppercase font-extrabold text-amber-800">Open to release</span>
                         {% endif %}
@@ -131,14 +143,28 @@
                       </div>
 
                       <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                        <span class="flex items-center gap-1 truncate max-w-full">
-                          {% if cls.coach_2 %}
-                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
-                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
-                          {% else %}
-                            Available
-                          {% endif %}
-                        </span>
+                        {% if is_owner %}
+                          <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 1 %}" class="w-full admin-assign-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <select name="coach_id" aria-label="Coach 2 for {{ cls }}"
+                                    class="admin-coach-select w-full bg-transparent text-[11px] font-bold text-center rounded px-0.5 py-0.5 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                              <option value="">-- Open --</option>
+                              {% for u in gym_coaches %}
+                                <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                              {% endfor %}
+                            </select>
+                          </form>
+                        {% else %}
+                          <span class="flex items-center gap-1 truncate max-w-full">
+                            {% if cls.coach_2 %}
+                              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                              {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                            {% else %}
+                              Available
+                            {% endif %}
+                          </span>
+                        {% endif %}
                         {% if cls.coach_2_open_to_release %}
                           <span class="text-[9px] uppercase font-extrabold text-amber-800">Open to release</span>
                         {% endif %}
@@ -174,24 +200,36 @@
           {% else %}
             <td class="border border-white/60 p-1.5 align-top bg-white/30">
               {% for cls in row.sunday %}
-                <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %} {% if is_owner %}cursor-pointer hover:shadow-md hover:-translate-y-0.5{% endif %}"
-                     {% if is_owner %}onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="Edit in Django Admin"{% endif %}>
-                  {% if cls.class_name or is_owner %}
+                <div class="schedule-class-card rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
+                  {% if cls.class_name %}
                   <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
-                    {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
-                    {% if is_owner %}<span class="text-slate-600">Admin</span>{% endif %}
+                    <span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>
                   </div>
                   {% endif %}
                   <div class="grid grid-cols-2 gap-1">
-                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                      <span class="flex items-center gap-1 truncate max-w-full">
-                        {% if cls.coach_1 %}
-                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
-                          {{ cls.coach_1.first_name|default:cls.coach_1.username }}
-                        {% else %}
-                          Available
-                        {% endif %}
-                      </span>
+                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      {% if is_owner %}
+                        <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 0 %}" class="w-full admin-assign-form">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <select name="coach_id" aria-label="Coach 1 for {{ cls }}"
+                                  class="admin-coach-select w-full bg-transparent text-[11px] font-bold text-center rounded px-0.5 py-0.5 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                            <option value="">-- Open --</option>
+                            {% for u in gym_coaches %}
+                              <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            {% endfor %}
+                          </select>
+                        </form>
+                      {% else %}
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_1 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                      {% endif %}
                       {% if not is_owner %}
                         {% if cls.coach_1_id == request.user.id %}
                           <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
@@ -208,15 +246,29 @@
                         {% endif %}
                       {% endif %}
                     </div>
-                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                      <span class="flex items-center gap-1 truncate max-w-full">
-                        {% if cls.coach_2 %}
-                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
-                          {{ cls.coach_2.first_name|default:cls.coach_2.username }}
-                        {% else %}
-                          Available
-                        {% endif %}
-                      </span>
+                    <div class="p-1 rounded-lg text-[11px] font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      {% if is_owner %}
+                        <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 1 %}" class="w-full admin-assign-form">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <select name="coach_id" aria-label="Coach 2 for {{ cls }}"
+                                  class="admin-coach-select w-full bg-transparent text-[11px] font-bold text-center rounded px-0.5 py-0.5 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                            <option value="">-- Open --</option>
+                            {% for u in gym_coaches %}
+                              <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            {% endfor %}
+                          </select>
+                        </form>
+                      {% else %}
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_2 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                      {% endif %}
                       {% if not is_owner %}
                         {% if cls.coach_2_id == request.user.id %}
                           <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
@@ -495,6 +547,38 @@
         a.remove();
         URL.revokeObjectURL(url);
       }, 'image/png');
+    });
+  })();
+</script>
+<script>
+  (function () {
+    document.querySelectorAll('.admin-coach-select').forEach((select) => {
+      let previousValue = select.value;
+      select.addEventListener('change', async () => {
+        const form = select.closest('form');
+        if (!form) return;
+        const formData = new FormData(form);
+        select.disabled = true;
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: formData,
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            alert(data.error || 'Could not update coach assignment.');
+            select.value = previousValue;
+            return;
+          }
+          previousValue = select.value;
+          window.location.reload();
+        } catch (_) {
+          form.submit();
+        } finally {
+          select.disabled = false;
+        }
+      });
     });
   })();
 </script>

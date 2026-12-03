@@ -3,16 +3,17 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.db.models import Max
 from django.http import HttpResponseForbidden, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.services import is_user_approved
-from gyms.models import Gym
+from gyms.models import Gym, GymMembership
 from gyms.tenancy import get_default_gym_for_user
-from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass
+from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass, ScheduleAuditLog
 from .services import (
     TIME_ROWS,
     claim_position,
@@ -208,12 +209,22 @@ def full_schedule_view(request):
         if day_classes:
             mobile_days.append({'label': day_obj['full_label'], 'classes': day_classes})
 
+    gym_coaches = []
+    if ctx['is_owner']:
+        gym_coaches = list(
+            User.objects.filter(
+                gym_memberships__gym=request.gym,
+                gym_memberships__status=GymMembership.STATUS_ACTIVE,
+            ).order_by('first_name', 'username')
+        )
+
     ctx.update(
         {
             'active_view': 'full_schedule',
             'status_filter': status_filter,
             'timetable_rows': rows,
             'mobile_days': mobile_days,
+            'gym_coaches': gym_coaches,
         }
     )
     return render(request, 'schedule/full_schedule.html', ctx)
@@ -317,6 +328,83 @@ def claim_class_view(request, class_id, slot_index):
     else:
         messages.error(request, msg)
     return redirect(request.POST.get('next') or 'schedule:available_classes')
+
+
+@login_required
+@approved_required
+@require_POST
+def admin_assign_coach_view(request, class_id, slot_index):
+    """Inline coach assignment from Current Schedule for Gym Admins without leaving the page."""
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    membership = getattr(request, 'gym_membership', None)
+    if membership is None or not membership.is_gym_admin:
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+        return HttpResponseForbidden('Gym Administrator access required.')
+
+    cls = get_object_or_404(GymClass, pk=class_id, gym=request.gym)
+    raw_coach_id = (request.POST.get('coach_id') or '').strip()
+
+    field = 'coach_1' if slot_index == 0 else 'coach_2'
+    other_field = 'coach_2' if slot_index == 0 else 'coach_1'
+    open_field = 'coach_1_open_to_release' if slot_index == 0 else 'coach_2_open_to_release'
+    released_field = 'released_by_1' if slot_index == 0 else 'released_by_2'
+
+    new_coach = None
+    if raw_coach_id:
+        if not raw_coach_id.isdigit():
+            if is_ajax:
+                return JsonResponse({'ok': False, 'error': 'Invalid coach selection.'}, status=400)
+            messages.error(request, 'Invalid coach selection.')
+            return redirect(request.POST.get('next') or 'schedule:full_schedule')
+
+        new_coach = (
+            User.objects.filter(
+                pk=int(raw_coach_id),
+                gym_memberships__gym=request.gym,
+                gym_memberships__status=GymMembership.STATUS_ACTIVE,
+            ).first()
+        )
+        if new_coach is None:
+            if is_ajax:
+                return JsonResponse({'ok': False, 'error': 'Selected coach is not an active member of this gym.'}, status=400)
+            messages.error(request, 'Selected coach is not an active member of this gym.')
+            return redirect(request.POST.get('next') or 'schedule:full_schedule')
+
+        if getattr(cls, other_field) == new_coach:
+            err = 'That coach is already assigned to the other position in this class.'
+            if is_ajax:
+                return JsonResponse({'ok': False, 'error': err}, status=400)
+            messages.error(request, err)
+            return redirect(request.POST.get('next') or 'schedule:full_schedule')
+
+    setattr(cls, field, new_coach)
+    setattr(cls, open_field, False)
+    setattr(cls, released_field, None)
+    cls.save(update_fields=[field, open_field, released_field, 'updated_at'])
+
+    coach_label = (new_coach.first_name or new_coach.username) if new_coach else 'Open'
+    summary = f'Admin assigned Coach {slot_index + 1} to {coach_label} for {cls}'
+    ScheduleAuditLog.objects.create(
+        gym=request.gym,
+        actor=request.user,
+        action=ScheduleAuditLog.ACTION_OVERRIDE,
+        summary=summary,
+    )
+
+    if is_ajax:
+        latest = GymClass.objects.filter(gym=request.gym).aggregate(latest=Max('updated_at'))['latest']
+        return JsonResponse(
+            {
+                'ok': True,
+                'message': summary,
+                'status': cls.status,
+                'version': latest.isoformat() if latest else '0',
+            }
+        )
+
+    messages.success(request, summary)
+    return redirect(request.POST.get('next') or 'schedule:full_schedule')
 
 
 @login_required

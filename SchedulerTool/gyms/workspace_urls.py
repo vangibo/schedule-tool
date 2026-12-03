@@ -13,6 +13,7 @@ urlpatterns = [
     path('class/<int:class_id>/release/<int:slot_index>/', schedule_views.release_class_view, name='release_class'),
     path('class/<int:class_id>/open-to-release/<int:slot_index>/', schedule_views.toggle_open_to_release_view, name='toggle_open_to_release'),
     path('class/<int:class_id>/claim/<int:slot_index>/', schedule_views.claim_class_view, name='claim_class'),
+    path('class/<int:class_id>/assign/<int:slot_index>/', schedule_views.admin_assign_coach_view, name='admin_assign_coach'),
     path('api/version/', schedule_views.api_schedule_version, name='api_version'),
     # Isolated Gym Admin workspace routes
     path('manage/', gym_views.gym_admin_dashboard_view, name='admin_dashboard'),

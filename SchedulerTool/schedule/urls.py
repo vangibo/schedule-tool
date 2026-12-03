@@ -11,5 +11,6 @@ urlpatterns = [
     path('class/<int:class_id>/release/<int:slot_index>/', views.release_class_view, name='release_class'),
     path('class/<int:class_id>/open-to-release/<int:slot_index>/', views.toggle_open_to_release_view, name='toggle_open_to_release'),
     path('class/<int:class_id>/claim/<int:slot_index>/', views.claim_class_view, name='claim_class'),
+    path('class/<int:class_id>/assign/<int:slot_index>/', views.admin_assign_coach_view, name='admin_assign_coach'),
     path('api/version/', views.api_schedule_version, name='api_version'),
 ]

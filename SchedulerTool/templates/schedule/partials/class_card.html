@@ -12,7 +12,7 @@
         <span class="inline-block mt-1 bg-indigo-500/15 text-indigo-900 text-[11px] font-bold px-2 py-0.5 rounded-md border border-indigo-300/50">{{ cls.class_name }}</span>
       {% endif %}
     </div>
-    {% if is_owner %}
+    {% if is_owner and not gym_coaches %}
       <a href="{% url 'gyms:admin_classes' %}?week={{ cls.week_start|date:'Y-m-d' }}" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition whitespace-nowrap">Assign Coaches</a>
     {% endif %}
   </div>
@@ -35,7 +35,19 @@
         {% endif %}
       </div>
 
-      {% if cls.coach_1_id == request.user.id %}
+      {% if is_owner and gym_coaches %}
+        <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 0 %}" class="admin-assign-form">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+          <select name="coach_id" aria-label="Assign Coach 1"
+                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+            <option value="">-- Open --</option>
+            {% for u in gym_coaches %}
+              <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      {% elif cls.coach_1_id == request.user.id %}
         <div class="flex items-center gap-1.5 flex-wrap">
           <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}">
             {% csrf_token %}
@@ -79,7 +91,19 @@
         {% endif %}
       </div>
 
-      {% if cls.coach_2_id == request.user.id %}
+      {% if is_owner and gym_coaches %}
+        <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 1 %}" class="admin-assign-form">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+          <select name="coach_id" aria-label="Assign Coach 2"
+                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+            <option value="">-- Open --</option>
+            {% for u in gym_coaches %}
+              <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      {% elif cls.coach_2_id == request.user.id %}
         <div class="flex items-center gap-1.5 flex-wrap">
           <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}">
             {% csrf_token %}
@@ -99,7 +123,19 @@
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}" />
           <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
-                  {% if cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
+                  {% if is_owner and gym_coaches %}
+        <form method="post" action="{% url 'schedule:admin_assign_coach' cls.id 0 %}" class="admin-assign-form">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+          <select name="coach_id" aria-label="Assign Coach 1"
+                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+            <option value="">-- Open --</option>
+            {% for u in gym_coaches %}
+              <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      {% elif cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
             Claim Class
           </button>
         </form>

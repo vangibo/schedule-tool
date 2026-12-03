@@ -168,3 +168,38 @@ class ScheduleWorkflowTests(TestCase):
         self.assertTrue(
             ScheduleAuditLog.objects.filter(gym=cls.gym, action=ScheduleAuditLog.ACTION_AUTO_REASSIGN).exists()
         )
+
+    def test_admin_inline_coach_assignment_on_current_schedule(self):
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+
+        cls = GymClass.objects.filter(coach_2__isnull=True).first()
+        self.assertIsNotNone(cls)
+
+        # Regular coach is blocked from admin inline assignment
+        self.client.force_login(vanessa)
+        forbidden = self.client.post(
+            reverse('schedule:admin_assign_coach', args=[cls.id, 1]),
+            {'coach_id': vantest.id},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        # Gym admin sees dropdowns on Current Schedule (and no /admin/ links)
+        self.client.force_login(owner)
+        sched_resp = self.client.get(reverse('schedule:full_schedule'))
+        self.assertEqual(sched_resp.status_code, 200)
+        self.assertContains(sched_resp, 'admin-coach-select')
+        self.assertNotContains(sched_resp, '/admin/schedule/gymclass/')
+
+        # Gym admin assigns vantest inline via AJAX
+        assign_resp = self.client.post(
+            reverse('schedule:admin_assign_coach', args=[cls.id, 1]),
+            {'coach_id': vantest.id},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(assign_resp.status_code, 200)
+        self.assertTrue(assign_resp.json()['ok'])
+        cls.refresh_from_db()
+        self.assertEqual(cls.coach_2, vantest)

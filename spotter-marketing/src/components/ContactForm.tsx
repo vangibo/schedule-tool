@@ -122,7 +122,7 @@ export function ContactForm() {
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Alex Morgan"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
+            className="mt-1.5 w-full rounded-xl border border-[#E4EBE7] bg-white px-3.5 py-2.5 text-sm text-[#102F2B] placeholder:text-[#64736F]/70 focus:border-[#063F36] focus:outline-none focus:ring-2 focus:ring-[#25D98B]/40"
           />
         </div>
 
@@ -142,7 +142,7 @@ export function ContactForm() {
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="alex@yourstudio.com"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
+            className="mt-1.5 w-full rounded-xl border border-[#E4EBE7] bg-white px-3.5 py-2.5 text-sm text-[#102F2B] placeholder:text-[#64736F]/70 focus:border-[#063F36] focus:outline-none focus:ring-2 focus:ring-[#25D98B]/40"
           />
         </div>
       </div>
@@ -164,7 +164,7 @@ export function ContactForm() {
             value={form.gymName}
             onChange={(e) => setForm({ ...form, gymName: e.target.value })}
             placeholder="Oak & Broadway Fitness"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
+            className="mt-1.5 w-full rounded-xl border border-[#E4EBE7] bg-white px-3.5 py-2.5 text-sm text-[#102F2B] placeholder:text-[#64736F]/70 focus:border-[#063F36] focus:outline-none focus:ring-2 focus:ring-[#25D98B]/40"
           />
         </div>
 
@@ -181,7 +181,7 @@ export function ContactForm() {
             required
             value={form.locations}
             onChange={(e) => setForm({ ...form, locations: e.target.value })}
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
+            className="mt-1.5 w-full rounded-xl border border-[#E4EBE7] bg-white px-3.5 py-2.5 text-sm text-[#102F2B] focus:border-[#063F36] focus:outline-none focus:ring-2 focus:ring-[#25D98B]/40"
           >
             <option value="1">1 location</option>
             <option value="2-5">2–5 locations</option>
@@ -206,7 +206,7 @@ export function ContactForm() {
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}
           placeholder="Tell us about your coaching team, class schedule, or what you'd like to see in a demo."
-          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
+          className="w-full rounded-xl border border-[#E4EBE7] bg-white px-3.5 py-2.5 text-sm text-[#102F2B] placeholder:text-[#64736F]/70 focus:border-[#063F36] focus:outline-none focus:ring-2 focus:ring-[#25D98B]/40"
         />
       </div>
 

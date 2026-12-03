@@ -99,14 +99,14 @@ export default function HomePage() {
   return (
     <>
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-b from-slate-50/90 via-white to-white">
+      <section className="border-b border-[#E4EBE7] bg-[#FAFBF9]">
         <div className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">
+            <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#102F2B] sm:text-6xl">
               {brandConfig.tagline}
             </h1>
 
-            <p className="mt-6 text-lg leading-relaxed text-slate-600 sm:text-xl">
+            <p className="mt-6 text-lg leading-relaxed text-[#64736F] sm:text-xl">
               {brandConfig.description}
             </p>
 
@@ -129,7 +129,7 @@ export default function HomePage() {
       </section>
 
       {/* Target Fitness Businesses */}
-      <section className="border-b border-slate-100 bg-white py-16 sm:py-24">
+      <section className="border-b border-[#E4EBE7] bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Who Spotter Is Built For"
@@ -143,15 +143,15 @@ export default function HomePage() {
               return (
                 <div
                   key={studio.title}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 transition-all duration-150 hover:border-slate-300 hover:bg-white hover:shadow-sm"
+                  className="rounded-2xl border border-[#E4EBE7] bg-[#FAFBF9] p-6 transition-all duration-150 hover:border-[#063F36]/25 hover:bg-white hover:shadow-sm"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F8E5] text-[#063F36]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-4 text-base font-bold text-slate-950">
+                  <h3 className="mt-4 font-display text-base font-bold text-[#102F2B]">
                     {studio.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-2 text-sm leading-relaxed text-[#64736F]">
                     {studio.description}
                   </p>
                 </div>
@@ -162,7 +162,7 @@ export default function HomePage() {
       </section>
 
       {/* Main Benefits */}
-      <section className="border-b border-slate-100 bg-slate-50/70 py-16 sm:py-24">
+      <section className="border-b border-[#E4EBE7] bg-[#FAFBF9] py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Why Gym Owners Switch"
@@ -176,16 +176,16 @@ export default function HomePage() {
               return (
                 <div
                   key={benefit.title}
-                  className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                  className="flex gap-4 rounded-2xl border border-[#E4EBE7] bg-white p-6 shadow-xs"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-accent-soft text-brand-accent">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D7F8E5] text-[#063F36]">
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-950">
+                    <h3 className="font-display text-lg font-bold text-[#102F2B]">
                       {benefit.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-2 text-sm leading-relaxed text-[#64736F]">
                       {benefit.description}
                     </p>
                   </div>
@@ -197,17 +197,17 @@ export default function HomePage() {
           <div className="mt-10 text-center">
             <Link
               href="/features"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-primary hover:text-brand-accent transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#063F36] hover:text-[#003B32] transition-colors"
             >
               See all Spotter features
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 text-[#25D98B]" />
             </Link>
           </div>
         </div>
       </section>
 
       {/* How It Works Overview */}
-      <section className="border-b border-slate-100 bg-white py-16 sm:py-24">
+      <section className="border-b border-[#E4EBE7] bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="How Spotter Works"
@@ -219,15 +219,15 @@ export default function HomePage() {
             {workflowSteps.map((item) => (
               <div
                 key={item.step}
-                className="rounded-2xl border border-slate-200 bg-slate-50/40 p-5"
+                className="rounded-2xl border border-[#E4EBE7] bg-[#FAFBF9] p-5"
               >
-                <span className="inline-block font-mono text-xs font-bold text-brand-accent">
+                <span className="inline-block rounded-md bg-[#D7F8E5] px-2 py-0.5 text-[11px] font-bold text-[#063F36]">
                   STEP {item.step}
                 </span>
-                <h3 className="mt-2.5 text-base font-bold text-slate-950">
+                <h3 className="mt-3 font-display text-base font-bold text-[#102F2B]">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <p className="mt-2 text-sm leading-relaxed text-[#64736F]">
                   {item.description}
                 </p>
               </div>
@@ -243,12 +243,12 @@ export default function HomePage() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="bg-brand-primary py-16 text-white sm:py-20">
+      <section className="bg-[#063F36] py-16 text-white sm:py-20">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
             Ready to simplify your studio&apos;s coaching schedule?
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#D7F8E5]/90 sm:text-lg">
             See how Spotter helps gym owners and head coaches eliminate manual
             scheduling and keep every class covered.
           </p>

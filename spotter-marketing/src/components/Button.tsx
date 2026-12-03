@@ -25,12 +25,12 @@ interface NativeButtonProps extends ButtonBaseProps {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand-primary text-white hover:bg-brand-primary-hover shadow-sm hover:shadow",
+    "bg-[#063F36] text-white hover:bg-[#003B32] shadow-xs hover:shadow-sm",
   secondary:
-    "bg-brand-accent text-white hover:bg-brand-accent-hover shadow-sm hover:shadow",
+    "bg-[#25D98B] text-[#003B32] hover:bg-[#1ec27b] shadow-xs hover:shadow-sm",
   outline:
-    "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-400",
-  ghost: "text-slate-700 hover:text-slate-950 hover:bg-slate-100",
+    "border border-[#E4EBE7] bg-white text-[#102F2B] hover:bg-[#D7F8E5]/45 hover:border-[#063F36]/30",
+  ghost: "text-[#102F2B] hover:text-[#063F36] hover:bg-[#D7F8E5]/40",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -40,7 +40,7 @@ const sizeClasses: Record<ButtonSize, string> = {
 };
 
 const baseClasses =
-  "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D98B] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
 
 export function Button(props: LinkButtonProps | NativeButtonProps) {
   const {

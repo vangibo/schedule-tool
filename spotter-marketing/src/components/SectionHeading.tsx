@@ -17,15 +17,15 @@ export function SectionHeading({
   return (
     <div className={alignment}>
       {eyebrow && (
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand-accent mb-3">
+        <p className="inline-flex items-center gap-2 rounded-full bg-[#D7F8E5] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#063F36] mb-3.5">
           {eyebrow}
         </p>
       )}
-      <h2 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+      <h2 className="font-display text-3xl font-bold tracking-tight text-[#102F2B] sm:text-4xl">
         {title}
       </h2>
       {description && (
-        <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
+        <p className="mt-4 text-base leading-relaxed text-[#64736F] sm:text-lg">
           {description}
         </p>
       )}

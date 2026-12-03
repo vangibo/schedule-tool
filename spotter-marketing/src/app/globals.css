@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --brand-primary: #132356;
-  --brand-primary-hover: #0d1940;
-  --brand-accent: #e11d48;
-  --brand-accent-hover: #be123c;
-  --brand-accent-soft: #fff1f2;
-  --surface-muted: #f8fafc;
-  --border-subtle: #e2e8f0;
+  --background: #fafbf9;
+  --foreground: #102f2b;
+  --brand-primary: #063f36;
+  --brand-primary-hover: #003b32;
+  --brand-accent: #25d98b;
+  --brand-accent-hover: #1ec27b;
+  --brand-accent-soft: #d7f8e5;
+  --surface-muted: #fafbf9;
+  --ink-muted: #64736f;
+  --border-subtle: #e4ebe7;
 }
 
 @theme inline {
@@ -21,9 +22,10 @@
   --color-brand-accent-hover: var(--brand-accent-hover);
   --color-brand-accent-soft: var(--brand-accent-soft);
   --color-surface-muted: var(--surface-muted);
+  --color-ink-muted: var(--ink-muted);
   --color-border-subtle: var(--border-subtle);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-sora);
 }
 
 html {
@@ -33,20 +35,15 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system,
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-@keyframes pulse-subtle {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.65;
-  }
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui,
+    sans-serif;
 }

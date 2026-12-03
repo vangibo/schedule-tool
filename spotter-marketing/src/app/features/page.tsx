@@ -114,7 +114,7 @@ const features = [
 export default function FeaturesPage() {
   return (
     <>
-      <section className="border-b border-slate-100 bg-slate-50/70 py-16 sm:py-20">
+      <section className="border-b border-[#E4EBE7] bg-[#FAFBF9] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Platform Features"
@@ -141,24 +141,24 @@ export default function FeaturesPage() {
               return (
                 <div
                   key={feature.title}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-7 shadow-xs transition-shadow hover:shadow-md"
+                  className="flex flex-col rounded-2xl border border-[#E4EBE7] bg-white p-7 shadow-xs transition-shadow hover:shadow-md"
                 >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7F8E5] text-[#063F36]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h2 className="mt-5 text-xl font-bold text-slate-950">
+                  <h2 className="mt-5 font-display text-xl font-bold text-[#102F2B]">
                     {feature.title}
                   </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#64736F]">
                     {feature.description}
                   </p>
-                  <ul className="mt-5 space-y-2 border-t border-slate-100 pt-4">
+                  <ul className="mt-5 space-y-2 border-t border-[#E4EBE7] pt-4">
                     {feature.highlights.map((item) => (
                       <li
                         key={item}
-                        className="flex items-start gap-2 text-sm text-slate-700"
+                        className="flex items-start gap-2 text-sm text-[#102F2B]"
                       >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#25D98B]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -170,12 +170,12 @@ export default function FeaturesPage() {
         </div>
       </section>
 
-      <section className="border-t border-slate-100 bg-brand-primary py-16 text-white">
+      <section className="border-t border-[#E4EBE7] bg-[#063F36] py-16 text-white">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h2 className="font-display text-3xl font-bold tracking-tight">
             Want to see these features with your own studio schedule?
           </h2>
-          <p className="mt-3 text-base text-slate-200">
+          <p className="mt-3 text-base text-[#D7F8E5]/90">
             Book a short walkthrough and we&apos;ll show you how Spotter fits
             your class templates and coaching workflow.
           </p>

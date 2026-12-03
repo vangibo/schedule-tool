@@ -67,7 +67,7 @@ const steps = [
 export default function HowItWorksPage() {
   return (
     <>
-      <section className="border-b border-slate-100 bg-slate-50/70 py-16 sm:py-20">
+      <section className="border-b border-[#E4EBE7] bg-[#FAFBF9] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="How Spotter Works"
@@ -85,23 +85,23 @@ export default function HowItWorksPage() {
               return (
                 <div
                   key={step.number}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+                  className="rounded-2xl border border-[#E4EBE7] bg-white p-6 shadow-xs sm:p-8"
                 >
                   <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-white">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#063F36] text-[#25D98B]">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <span className="font-mono text-xs font-bold tracking-wider text-brand-accent">
+                      <span className="inline-block rounded-md bg-[#D7F8E5] px-2 py-0.5 text-xs font-bold tracking-wider text-[#063F36]">
                         STEP {step.number}
                       </span>
-                      <h2 className="mt-1 text-xl font-bold text-slate-950">
+                      <h2 className="mt-2 font-display text-xl font-bold text-[#102F2B]">
                         {step.title}
                       </h2>
-                      <p className="mt-2.5 text-base leading-relaxed text-slate-600">
+                      <p className="mt-2.5 text-base leading-relaxed text-[#64736F]">
                         {step.description}
                       </p>
-                      <p className="mt-3 rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 border border-slate-100">
+                      <p className="mt-3 rounded-lg bg-[#FAFBF9] px-3.5 py-2.5 text-sm text-[#102F2B] border border-[#E4EBE7]">
                         {step.detail}
                       </p>
                     </div>

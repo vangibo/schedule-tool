@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <>
-      <section className="border-b border-slate-100 bg-slate-50/70 py-16 sm:py-20">
+      <section className="border-b border-[#E4EBE7] bg-[#FAFBF9] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Contact & Demo"
@@ -26,10 +26,10 @@ export default function ContactPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-950">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-[#102F2B]">
                 What to expect on your demo
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-slate-600">
+              <p className="mt-3 text-base leading-relaxed text-[#64736F]">
                 We&apos;ll walk through how Spotter handles your studio&apos;s
                 weekly class templates, coach approvals, and shift coverage
                 workflow.
@@ -37,14 +37,14 @@ export default function ContactPage() {
 
               <div className="mt-8 space-y-5">
                 <div className="flex gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D7F8E5] text-[#063F36]">
                     <CalendarCheck2 className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">
+                    <h3 className="text-sm font-bold text-[#102F2B]">
                       Tailored to your class schedule
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">
+                    <p className="mt-1 text-sm text-[#64736F]">
                       See how weekday and weekend class hours, multi-coach
                       slots, and shift releases work for your format.
                     </p>
@@ -52,29 +52,29 @@ export default function ContactPage() {
                 </div>
 
                 <div className="flex gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D7F8E5] text-[#063F36]">
                     <Clock className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">
+                    <h3 className="text-sm font-bold text-[#102F2B]">
                       Fast studio onboarding
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Learn how quickly you can configure your gym branding and
-                      invite coaches onto one shared schedule.
+                    <p className="mt-1 text-sm text-[#64736F]">
+                      Learn how quickly you can configure your white-labelled
+                      branding and invite coaches onto one shared schedule.
                     </p>
                   </div>
                 </div>
 
                 <div className="flex gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D7F8E5] text-[#063F36]">
                     <Mail className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-950">
+                    <h3 className="text-sm font-bold text-[#102F2B]">
                       Clear pricing conversation
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">
+                    <p className="mt-1 text-sm text-[#64736F]">
                       Get straightforward pricing based on your studio size and
                       number of locations.
                     </p>
@@ -84,7 +84,7 @@ export default function ContactPage() {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="rounded-3xl border border-[#E4EBE7] bg-white p-6 shadow-sm sm:p-8">
                 <ContactForm />
               </div>
             </div>

@@ -1,37 +1,49 @@
 {% extends 'base.html' %}
 
-{% block title %}Gym Admin · {{ brand.app_title }}{% endblock %}
+{% block title %}Gym &amp; Class Settings · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">{{ gym.name }} · Admin Console</h2>
-      <p class="text-xs text-slate-600">Manage coaches, class templates, weekly assignments, and white-label branding for your gym only.</p>
-    </div>
-    <div class="flex flex-wrap gap-2 text-xs font-bold">
-      <a href="{% url 'gyms:admin_templates' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Class Templates</a>
-      <a href="{% url 'gyms:admin_branding' %}" class="px-3.5 py-2 rounded-full bg-white/80 text-f45navy border border-slate-200">Branding &amp; Settings</a>
-    </div>
+  <div>
+    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">{{ gym.name }} · Gym &amp; Class Settings</h2>
+    <p class="text-xs text-slate-600">Manage weekly classes, white-label branding, scheduling rules, and team activity for your gym.</p>
   </div>
 
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  <!-- Prominent Action Buttons -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+    <a href="{% url 'gyms:admin_templates' %}"
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-f45red hover:bg-f45red-dark text-white shadow-md transition">
+      <div>
+        <div class="text-base font-extrabold tracking-wide">+ Add a new weekly class</div>
+        <div class="text-xs text-white/85 mt-0.5">Configure recurring weekly class times &amp; default coaches</div>
+      </div>
+      <span class="text-xl font-bold">&rarr;</span>
+    </a>
+
+    <a href="{% url 'gyms:admin_branding' %}"
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-f45navy hover:bg-f45navy-dark text-white shadow-md transition">
+      <div>
+        <div class="text-base font-extrabold tracking-wide">Branding &amp; Settings</div>
+        <div class="text-xs text-white/85 mt-0.5">Customize colors, logo, tagline, and shift rules</div>
+      </div>
+      <span class="text-xl font-bold">&rarr;</span>
+    </a>
+  </div>
+
+  <!-- Key Metrics -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
     <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
       <div class="text-xs font-bold uppercase text-slate-500">Active Members</div>
       <div class="text-2xl font-extrabold text-f45navy mt-1">{{ members_count }}</div>
     </div>
     <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
-      <div class="text-xs font-bold uppercase text-slate-500">Class Templates</div>
-      <div class="text-2xl font-extrabold text-f45navy mt-1">{{ templates_count }}</div>
-    </div>
-    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
       <div class="text-xs font-bold uppercase text-slate-500">Open Positions (4w)</div>
       <div class="text-2xl font-extrabold text-f45red mt-1">{{ open_slots }}</div>
     </div>
-    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
-      <div class="text-xs font-bold uppercase text-slate-500">Pending Approvals</div>
+    <a href="{% url 'gyms:admin_coaches' %}" class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm hover:bg-white transition block">
+      <div class="text-xs font-bold uppercase text-slate-500">Pending New Coach Approvals</div>
       <div class="text-2xl font-extrabold text-slate-800 mt-1">{{ pending_approvals }}</div>
-    </div>
+    </a>
   </div>
 
   <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">

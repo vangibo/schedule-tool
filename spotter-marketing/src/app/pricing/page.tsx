@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 const includedItems = [
   "Guided onboarding for your studio's class templates and hours",
   "Design a white-labelled scheduling product (your studio name, tagline, logo, and brand colors)",
+  "No maximum number of coaches — invite your entire coaching roster",
   "Coach account approval & role management",
   "Real-time shift release, Open to Release, and shift claiming",
   "Email notifications and automated coverage alerts",

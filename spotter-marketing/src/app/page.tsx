@@ -3,8 +3,8 @@ import {
   ArrowRight,
   Building2,
   CalendarCheck2,
-  Clock,
   Dumbbell,
+  Palette,
   RefreshCw,
   ShieldCheck,
   Users,
@@ -18,53 +18,47 @@ const targetStudios = [
   {
     title: "Independent Gyms",
     description:
-      "Replace ad-hoc spreadsheets and group chats with one reliable coaching schedule.",
+      "Replace ad-hoc spreadsheets and group chats with one reliable coaching schedule tailored to your gym.",
     icon: Dumbbell,
   },
   {
     title: "Boutique Fitness Studios",
     description:
-      "Keep specialized class formats staffed with the right coaches every day of the week.",
+      "Keep specialized class formats, high-frequency weekly templates, and weekend hours staffed effortlessly.",
     icon: CalendarCheck2,
-  },
-  {
-    title: "F45-Style Fitness Studios",
-    description:
-      "Manage multi-coach class slots, high-frequency weekly templates, and weekend hours effortlessly.",
-    icon: Clock,
   },
   {
     title: "Multi-Location Businesses",
     description:
-      "Support separate gym branding, schedules, and coaching rosters from one platform.",
+      "Support separate gym branding, schedules, and coaching rosters across every location from one platform.",
     icon: Building2,
   },
 ];
 
 const coreBenefits = [
   {
-    title: "End WhatsApp & Spreadsheet Chaos",
+    title: "White-Labelled to Your Gym",
     description:
-      "Stop chasing coaches across text threads. Every class slot, release, and claim lives in one live schedule.",
+      "Design a white-labelled scheduling product for your studio—customize the app name, tagline, logo, and brand colors so your team feels at home.",
+    icon: Palette,
+  },
+  {
+    title: "No Maximum Number of Coaches",
+    description:
+      "Add your entire coaching roster with no cap on team size. Approve new coaches, toggle roles, and assign color badges in one place.",
+    icon: Users,
+  },
+  {
+    title: "Swap Shifts Without Group Messages",
+    description:
+      "Coaches release or swap shifts directly in Spotter without messaging the group chat—eligible teammates claim open shifts in one click.",
     icon: RefreshCw,
   },
   {
-    title: "Your Own White-Labelled Scheduling Product",
+    title: "Zero-Gap Coverage Protection",
     description:
-      "Design a white-labelled scheduling product for your gym—customize the app name, tagline, studio logo, and brand colors so your team feels at home.",
+      "Use Open to Release so coaches remain assigned until covered, keeping the master schedule updated in real time with automated email alerts.",
     icon: ShieldCheck,
-  },
-  {
-    title: "Release Shifts Without Losing Coverage",
-    description:
-      "Coaches can mark a shift as Open to Release so they stay assigned until an eligible teammate claims it.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Clear Coach & Class Visibility",
-    description:
-      "Color-coded coach assignments, My Classes, and Available Classes views keep everyone aligned—with automated email notifications.",
-    icon: Users,
   },
 ];
 
@@ -143,7 +137,7 @@ export default function HomePage() {
             description="Whether you run a single neighborhood studio or multiple training locations, Spotter keeps your coaching floor covered."
           />
 
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
             {targetStudios.map((studio) => {
               const Icon = studio.icon;
               return (

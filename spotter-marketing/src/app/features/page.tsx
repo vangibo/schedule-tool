@@ -46,11 +46,11 @@ const features = [
   {
     title: "Coach Management & Approvals",
     description:
-      "Coaches create their own account and appear in your admin console for approval. Manage roles, active status, and individual coach colors in one place.",
+      "Add your entire coaching team with no maximum number of coaches. Coaches create their own account for admin approval, with role toggles and custom color badges.",
     icon: Users,
     highlights: [
+      "No maximum number of coaches on your studio roster",
       "Pending coach approval workflow for studio admins",
-      "Role toggles between Coach and Gym Admin",
       "Custom color badges per coach for fast visual scanning",
     ],
   },

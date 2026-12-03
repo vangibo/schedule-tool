@@ -82,12 +82,13 @@
       <thead>
         <tr>
           <th class="w-[88px] bg-f45navy-dark text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">Time</th>
-          {% for d in selected_week.days|slice:":6" %}
+          {% for d in selected_week.days|slice:":5" %}
             <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ d.header_label }}</th>
           {% endfor %}
           <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat Hours</th>
-          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
+          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.5.header_label }}</th>
           <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sun Hours</th>
+          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
         </tr>
       </thead>
       <tbody>
@@ -95,7 +96,7 @@
         <tr>
           <td class="border border-white/60 p-1.5 bg-white/45 font-bold text-xs text-slate-900 text-center align-middle">{{ row.weekday_time }}</td>
 
-          {% for cell_classes in row.weekdays %}
+          {% for cell_classes in row.mon_fri %}
             {% if not cell_classes %}
               <td class="border border-white/60 p-1.5 bg-white/20"></td>
             {% else %}
@@ -203,6 +204,70 @@
 
           <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sat_time }}</td>
 
+          {% if not row.saturday %}
+            <td class="border border-white/60 p-1.5 bg-white/20"></td>
+          {% else %}
+            <td class="border border-white/60 p-1.5 align-top bg-white/30">
+              {% for cls in row.saturday %}
+                <div class="schedule-class-card rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
+                  {% if cls.class_name %}
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
+                    <span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>
+                  </div>
+                  {% endif %}
+                  <div class="{% if is_owner %}flex flex-col gap-1.5{% else %}grid grid-cols-2 gap-1{% endif %}">
+                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      {% if is_owner %}
+                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                              style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
+                        <select data-field="coach_1_{{ cls.id }}" aria-label="Coach 1 for {{ cls }}"
+                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                          <option value="" data-color="#cbd5e1">-- Open --</option>
+                          {% for u in gym_coaches %}
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                          {% endfor %}
+                        </select>
+                      {% else %}
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_1 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                      {% endif %}
+                    </div>
+                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      {% if is_owner %}
+                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                              style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
+                        <select data-field="coach_2_{{ cls.id }}" aria-label="Coach 2 for {{ cls }}"
+                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                          <option value="" data-color="#cbd5e1">-- Open --</option>
+                          {% for u in gym_coaches %}
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                          {% endfor %}
+                        </select>
+                      {% else %}
+                        <span class="flex items-center gap-1 truncate max-w-full">
+                          {% if cls.coach_2 %}
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+                          {% else %}
+                            Available
+                          {% endif %}
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </td>
+          {% endif %}
+
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sun_time }}</td>
+
           {% if not row.sunday %}
             <td class="border border-white/60 p-1.5 bg-white/20"></td>
           {% else %}
@@ -294,7 +359,6 @@
               {% endfor %}
             </td>
           {% endif %}
-          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sun_time }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -314,10 +378,11 @@
       weekKey: "{{ selected_week_key|escapejs }}",
       headers: [
         "Time",
-        {% for d in selected_week.days|slice:":6" %}"{{ d.header_label|escapejs }}",{% endfor %}
+        {% for d in selected_week.days|slice:":5" %}"{{ d.header_label|escapejs }}",{% endfor %}
         "Sat Hours",
-        "{{ selected_week.days.6.header_label|escapejs }}",
-        "Sun Hours"
+        "{{ selected_week.days.5.header_label|escapejs }}",
+        "Sun Hours",
+        "{{ selected_week.days.6.header_label|escapejs }}"
       ],
       rows: [
         {% for row in timetable_rows %}
@@ -400,9 +465,9 @@
       ctx.font = '600 18px Inter, system-ui, sans-serif';
       ctx.fillText(scheduleExportData.title.toUpperCase() + '  (' + scheduleExportData.rangeLabel + ')', padX, 74);
 
-      // Table column widths: 10 columns totaling 1728px
+      // Table column widths: 10 columns totaling 1728px (Time, Mon-Fri, Sat Hours, Sat, Sun Hours, Sun)
       const tableW = W - padX * 2;
-      const colWidths = [100, 198, 198, 198, 198, 198, 198, 100, 240, 100];
+      const colWidths = [100, 198, 198, 198, 198, 198, 100, 219, 100, 219];
       const colX = [];
       let cx = padX;
       colWidths.forEach((w) => {
@@ -413,7 +478,7 @@
       // Table Header
       const thY = headerH + 14;
       scheduleExportData.headers.forEach((h, i) => {
-        ctx.fillStyle = (i === 0 || i === 7 || i === 9) ? '{{ brand.secondary_color|escapejs }}' : '{{ brand.primary_color|escapejs }}';
+        ctx.fillStyle = (i === 0 || i === 6 || i === 8) ? '{{ brand.secondary_color|escapejs }}' : '{{ brand.primary_color|escapejs }}';
         ctx.fillRect(colX[i], thY, colWidths[i], thH);
         ctx.strokeStyle = 'rgba(255,255,255,0.2)';
         ctx.strokeRect(colX[i], thY, colWidths[i], thH);
@@ -435,20 +500,20 @@
       scheduleExportData.rows.forEach((row, rIdx) => {
         const ry = thY + thH + rIdx * rowH;
 
-        // Draw 10 columns: 0=weekdayTime, 1..6=Mon..Sat, 7=satTime, 8=Sun, 9=sunTime
+        // Draw 10 columns: 0=weekdayTime, 1..5=Mon..Fri, 6=satTime, 7=Sat, 8=sunTime, 9=Sun
         for (let c = 0; c < 10; c++) {
           const x = colX[c];
           const w = colWidths[c];
 
-          ctx.fillStyle = (c === 0 || c === 7 || c === 9) ? '#f8fafc' : '#ffffff';
+          ctx.fillStyle = (c === 0 || c === 6 || c === 8) ? '#f8fafc' : '#ffffff';
           ctx.fillRect(x, ry, w, rowH);
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1;
           ctx.strokeRect(x, ry, w, rowH);
 
-          if (c === 0 || c === 7 || c === 9) {
-            const label = c === 0 ? row.weekdayTime : (c === 7 ? row.satTime : row.sunTime);
-            ctx.fillStyle = (c === 7 || c === 9) ? '{{ brand.primary_color|escapejs }}' : '#0f172a';
+          if (c === 0 || c === 6 || c === 8) {
+            const label = c === 0 ? row.weekdayTime : (c === 6 ? row.satTime : row.sunTime);
+            ctx.fillStyle = (c === 6 || c === 8) ? '{{ brand.primary_color|escapejs }}' : '#0f172a';
             ctx.font = '700 14px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -456,7 +521,7 @@
             continue;
           }
 
-          const cellIdx = c <= 6 ? c - 1 : 6;
+          const cellIdx = c <= 5 ? c - 1 : (c === 7 ? 5 : 6);
           const classes = row.cells[cellIdx] || [];
           if (classes.length === 0) continue;
 

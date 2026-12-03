@@ -190,6 +190,8 @@ def full_schedule_view(request):
                 'weekday_time': row_def['weekday_time'] or '—',
                 'sat_time': row_def['sat_time'] or '—',
                 'sun_time': row_def['sun_time'] or '—',
+                'mon_fri': [class_map.get((ro, dow), []) for dow in range(5)],
+                'saturday': class_map.get((ro, 5), []),
                 'weekdays': [class_map.get((ro, dow), []) for dow in range(6)],
                 'sunday': class_map.get((ro, 6), []),
             }
@@ -268,6 +270,8 @@ def past_schedules_view(request):
                 'weekday_time': row_def['weekday_time'] or '—',
                 'sat_time': row_def['sat_time'] or '—',
                 'sun_time': row_def['sun_time'] or '—',
+                'mon_fri': [class_map.get((ro, dow), []) for dow in range(5)],
+                'saturday': class_map.get((ro, 5), []),
                 'weekdays': [class_map.get((ro, dow), []) for dow in range(6)],
                 'sunday': class_map.get((ro, 6), []),
             }

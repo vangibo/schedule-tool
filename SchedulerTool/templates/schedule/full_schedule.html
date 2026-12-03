@@ -85,8 +85,9 @@
           {% for d in selected_week.days|slice:":6" %}
             <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ d.header_label }}</th>
           {% endfor %}
-          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat / Sun Hours</th>
+          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat Hours</th>
           <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
+          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sun Hours</th>
         </tr>
       </thead>
       <tbody>
@@ -200,7 +201,7 @@
             {% endif %}
           {% endfor %}
 
-          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.weekend_time }}</td>
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sat_time }}</td>
 
           {% if not row.sunday %}
             <td class="border border-white/60 p-1.5 bg-white/20"></td>
@@ -293,6 +294,7 @@
               {% endfor %}
             </td>
           {% endif %}
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sun_time }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -313,14 +315,16 @@
       headers: [
         "Time",
         {% for d in selected_week.days|slice:":6" %}"{{ d.header_label|escapejs }}",{% endfor %}
-        "Sat / Sun",
-        "{{ selected_week.days.6.header_label|escapejs }}"
+        "Sat Hours",
+        "{{ selected_week.days.6.header_label|escapejs }}",
+        "Sun Hours"
       ],
       rows: [
         {% for row in timetable_rows %}
         {
           weekdayTime: "{{ row.weekday_time|escapejs }}",
-          weekendTime: "{{ row.weekend_time|escapejs }}",
+          satTime: "{{ row.sat_time|escapejs }}",
+          sunTime: "{{ row.sun_time|escapejs }}",
           cells: [
             {% for cell_classes in row.weekdays %}
               [
@@ -396,9 +400,9 @@
       ctx.font = '600 18px Inter, system-ui, sans-serif';
       ctx.fillText(scheduleExportData.title.toUpperCase() + '  (' + scheduleExportData.rangeLabel + ')', padX, 74);
 
-      // Table column widths: Time (110), 6 weekdays (216 each), Sat/Sun (106), Sun (288) -> wait: 110 + 6*218 + 108 + 218 = 1744 -> 1800 - 72 = 1728
+      // Table column widths: 10 columns totaling 1728px
       const tableW = W - padX * 2;
-      const colWidths = [110, 214, 214, 214, 214, 214, 214, 110, 224];
+      const colWidths = [100, 198, 198, 198, 198, 198, 198, 100, 240, 100];
       const colX = [];
       let cx = padX;
       colWidths.forEach((w) => {
@@ -409,7 +413,7 @@
       // Table Header
       const thY = headerH + 14;
       scheduleExportData.headers.forEach((h, i) => {
-        ctx.fillStyle = (i === 0 || i === 7) ? '{{ brand.secondary_color|escapejs }}' : '{{ brand.primary_color|escapejs }}';
+        ctx.fillStyle = (i === 0 || i === 7 || i === 9) ? '{{ brand.secondary_color|escapejs }}' : '{{ brand.primary_color|escapejs }}';
         ctx.fillRect(colX[i], thY, colWidths[i], thH);
         ctx.strokeStyle = 'rgba(255,255,255,0.2)';
         ctx.strokeRect(colX[i], thY, colWidths[i], thH);
@@ -431,20 +435,20 @@
       scheduleExportData.rows.forEach((row, rIdx) => {
         const ry = thY + thH + rIdx * rowH;
 
-        // Draw 9 columns: 0=weekdayTime, 1..6=Mon..Sat, 7=weekendTime, 8=Sun
-        for (let c = 0; c < 9; c++) {
+        // Draw 10 columns: 0=weekdayTime, 1..6=Mon..Sat, 7=satTime, 8=Sun, 9=sunTime
+        for (let c = 0; c < 10; c++) {
           const x = colX[c];
           const w = colWidths[c];
 
-          ctx.fillStyle = (c === 0 || c === 7) ? '#f8fafc' : '#ffffff';
+          ctx.fillStyle = (c === 0 || c === 7 || c === 9) ? '#f8fafc' : '#ffffff';
           ctx.fillRect(x, ry, w, rowH);
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1;
           ctx.strokeRect(x, ry, w, rowH);
 
-          if (c === 0 || c === 7) {
-            const label = c === 0 ? row.weekdayTime : row.weekendTime;
-            ctx.fillStyle = c === 7 ? '#18125A' : '#0f172a';
+          if (c === 0 || c === 7 || c === 9) {
+            const label = c === 0 ? row.weekdayTime : (c === 7 ? row.satTime : row.sunTime);
+            ctx.fillStyle = (c === 7 || c === 9) ? '{{ brand.primary_color|escapejs }}' : '#0f172a';
             ctx.font = '700 14px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';

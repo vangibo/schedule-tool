@@ -42,7 +42,7 @@ WEEKLY_TEMPLATE = [
     ('thu-630am', 3, 2, '6:30 AM', '', 'julian', 'jake'),
     ('fri-630am', 4, 2, '6:30 AM', '', 'conor', 'jeff'),
     ('sat-845am', 5, 2, '8:45 AM', '', 'conor', 'cj'),
-    ('sun-845am', 6, 2, '8:45 AM', '', 'conor', 'corne'),
+    ('sun-845am', 6, 2, '8:30 AM', '', 'conor', 'corne'),
 
     # Row 3: 7:30 AM (Sat 10:00 AM / Sun 9:30 AM)
     ('mon-730am', 0, 3, '7:30 AM', '', 'eric', 'conor'),
@@ -51,10 +51,10 @@ WEEKLY_TEMPLATE = [
     ('thu-730am', 3, 3, '7:30 AM', '', 'julian', 'jake'),
     ('fri-730am', 4, 3, '7:30 AM', '', 'conor', 'jeff'),
     ('sat-1000am', 5, 3, '10:00 AM', '', 'conor', 'cj'),
-    ('sun-1000am', 6, 3, '10:00 AM', '', 'conor', 'corne'),
+    ('sun-1000am', 6, 3, '9:30 AM', '', 'conor', 'corne'),
 
-    # Row 4: Sun 11:30 AM (Hyrox 1hr)
-    ('sun-1130am', 6, 4, '11:30 AM', 'Hyrox 1hr', 'conor', None),
+    # Row 4: Sun 10:30 AM (Hyrox 1hr)
+    ('sun-1130am', 6, 4, '10:30 AM', 'Hyrox 1hr', 'conor', None),
 
     # Row 5: 9:15 AM (incl. Sat Hyrox / Open Gym)
     ('mon-915am', 0, 5, '9:15 AM', '', 'eric', None),

@@ -69,8 +69,9 @@
           {% for d in selected_week.days|slice:":6" %}
             <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ d.header_label }}</th>
           {% endfor %}
-          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat / Sun Hours</th>
+          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat Hours</th>
           <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
+          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sun Hours</th>
         </tr>
       </thead>
       <tbody>
@@ -117,7 +118,7 @@
             {% endif %}
           {% endfor %}
 
-          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.weekend_time }}</td>
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sat_time }}</td>
 
           {% if not row.sunday %}
             <td class="border border-white/60 p-1.5 bg-white/20"></td>
@@ -155,6 +156,7 @@
               {% endfor %}
             </td>
           {% endif %}
+          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sun_time }}</td>
         </tr>
         {% endfor %}
       </tbody>

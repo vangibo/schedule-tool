@@ -11,15 +11,15 @@ from .models import ClassTemplate, GymClass, ScheduleAuditLog
 from .notifications import notify_coverage_event
 
 TIME_ROWS = [
-    {'row_order': 1, 'weekday_time': '5:30 AM', 'weekend_time': '7:30 AM'},
-    {'row_order': 2, 'weekday_time': '6:30 AM', 'weekend_time': '8:45 AM'},
-    {'row_order': 3, 'weekday_time': '7:30 AM', 'weekend_time': '10:00 AM'},
-    {'row_order': 4, 'weekday_time': None, 'weekend_time': '11:30 AM'},
-    {'row_order': 5, 'weekday_time': '9:15 AM', 'weekend_time': None},
-    {'row_order': 6, 'weekday_time': '12:15 PM', 'weekend_time': None},
-    {'row_order': 7, 'weekday_time': '4:30 PM', 'weekend_time': None},
-    {'row_order': 8, 'weekday_time': '5:30 PM', 'weekend_time': None},
-    {'row_order': 9, 'weekday_time': '6:30 PM', 'weekend_time': None},
+    {'row_order': 1, 'weekday_time': '5:30 AM', 'sat_time': '7:30 AM', 'sun_time': '7:30 AM'},
+    {'row_order': 2, 'weekday_time': '6:30 AM', 'sat_time': '8:45 AM', 'sun_time': '8:30 AM'},
+    {'row_order': 3, 'weekday_time': '7:30 AM', 'sat_time': '10:00 AM', 'sun_time': '9:30 AM'},
+    {'row_order': 4, 'weekday_time': None, 'sat_time': None, 'sun_time': '10:30 AM'},
+    {'row_order': 5, 'weekday_time': '9:15 AM', 'sat_time': None, 'sun_time': None},
+    {'row_order': 6, 'weekday_time': '12:15 PM', 'sat_time': None, 'sun_time': None},
+    {'row_order': 7, 'weekday_time': '4:30 PM', 'sat_time': None, 'sun_time': None},
+    {'row_order': 8, 'weekday_time': '5:30 PM', 'sat_time': None, 'sun_time': None},
+    {'row_order': 9, 'weekday_time': '6:30 PM', 'sat_time': None, 'sun_time': None},
 ]
 
 

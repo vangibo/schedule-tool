@@ -201,7 +201,7 @@
         setInterval(async () => {
           try {
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+            if (window.__hasUnsavedScheduleChanges || activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
               return;
             }
             const res = await fetch("{% url 'schedule:api_version' %}", { cache: 'no-store' });

@@ -203,3 +203,16 @@ class ScheduleWorkflowTests(TestCase):
         self.assertTrue(assign_resp.json()['ok'])
         cls.refresh_from_db()
         self.assertEqual(cls.coach_2, vantest)
+
+        # Gym admin can bulk-save multiple coach changes in one POST
+        bulk_resp = self.client.post(
+            reverse('schedule:admin_bulk_assign'),
+            {
+                f'coach_1_{cls.id}': vanessa.id,
+                f'coach_2_{cls.id}': '',
+            },
+        )
+        self.assertEqual(bulk_resp.status_code, 302)
+        cls.refresh_from_db()
+        self.assertEqual(cls.coach_1, vanessa)
+        self.assertIsNone(cls.coach_2)

@@ -9,6 +9,7 @@ urlpatterns = [
     path('', schedule_views.my_schedule_view, name='my_schedule'),
     path('available/', schedule_views.available_classes_view, name='available_classes'),
     path('schedule/', schedule_views.full_schedule_view, name='full_schedule'),
+    path('schedule/bulk-assign/', schedule_views.admin_bulk_assign_view, name='admin_bulk_assign'),
     path('past-schedules/', schedule_views.past_schedules_view, name='past_schedules'),
     path('class/<int:class_id>/release/<int:slot_index>/', schedule_views.release_class_view, name='release_class'),
     path('class/<int:class_id>/open-to-release/<int:slot_index>/', schedule_views.toggle_open_to_release_view, name='toggle_open_to_release'),

@@ -408,6 +408,80 @@ def admin_assign_coach_view(request, class_id, slot_index):
 
 
 @login_required
+@approved_required
+@require_POST
+def admin_bulk_assign_view(request, gym_slug=None):
+    """Save all coach assignment changes from Current Schedule in one batch."""
+    membership = getattr(request, 'gym_membership', None)
+    if membership is None or not membership.is_gym_admin:
+        return HttpResponseForbidden('Gym Administrator access required.')
+
+    allowed_coaches = {
+        u.id: u
+        for u in User.objects.filter(
+            gym_memberships__gym=request.gym,
+            gym_memberships__status=GymMembership.STATUS_ACTIVE,
+        )
+    }
+
+    # Collect class_ids present in POST keys coach_1_<id> / coach_2_<id>
+    class_ids = set()
+    for key in request.POST.keys():
+        if key.startswith('coach_1_') or key.startswith('coach_2_'):
+            raw_id = key.split('_', 2)[2]
+            if raw_id.isdigit():
+                class_ids.add(int(raw_id))
+
+    classes = list(GymClass.objects.filter(gym=request.gym, pk__in=class_ids))
+    updated_count = 0
+    errors = []
+
+    for cls in classes:
+        raw_c1 = (request.POST.get(f'coach_1_{cls.id}') or '').strip()
+        raw_c2 = (request.POST.get(f'coach_2_{cls.id}') or '').strip()
+
+        c1_id = int(raw_c1) if raw_c1.isdigit() and int(raw_c1) in allowed_coaches else None
+        c2_id = int(raw_c2) if raw_c2.isdigit() and int(raw_c2) in allowed_coaches else None
+
+        if c1_id and c2_id and c1_id == c2_id:
+            errors.append(f'{cls}: cannot assign the same coach to both positions.')
+            continue
+
+        changed_fields = []
+        if cls.coach_1_id != c1_id:
+            cls.coach_1_id = c1_id
+            cls.coach_1_open_to_release = False
+            cls.released_by_1 = None
+            changed_fields.extend(['coach_1', 'coach_1_open_to_release', 'released_by_1'])
+        if cls.coach_2_id != c2_id:
+            cls.coach_2_id = c2_id
+            cls.coach_2_open_to_release = False
+            cls.released_by_2 = None
+            changed_fields.extend(['coach_2', 'coach_2_open_to_release', 'released_by_2'])
+
+        if changed_fields:
+            changed_fields.append('updated_at')
+            cls.save(update_fields=changed_fields)
+            updated_count += 1
+
+    if updated_count:
+        ScheduleAuditLog.objects.create(
+            gym=request.gym,
+            actor=request.user,
+            action=ScheduleAuditLog.ACTION_OVERRIDE,
+            summary=f'Admin saved coach assignments for {updated_count} class(es) on Current Schedule',
+        )
+        messages.success(request, f'Saved coach assignments for {updated_count} class(es).')
+    elif not errors:
+        messages.info(request, 'No schedule changes to save.')
+
+    for err in errors:
+        messages.error(request, err)
+
+    return redirect(request.POST.get('next') or 'schedule:full_schedule')
+
+
+@login_required
 def api_schedule_version(request, gym_slug=None):
     gym = getattr(request, 'gym', None)
     membership = getattr(request, 'gym_membership', None)

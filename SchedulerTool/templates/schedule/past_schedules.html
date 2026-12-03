@@ -84,8 +84,7 @@
             {% else %}
               <td class="border border-white/60 p-1.5 align-top bg-white/30">
                 {% for cls in cell_classes %}
-                  <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition cursor-pointer hover:shadow-md hover:-translate-y-0.5 {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}"
-                       onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="View or edit in Django Admin">
+                  <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
                     <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
                       {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
                       <span class="text-slate-600">Admin</span>
@@ -125,8 +124,7 @@
           {% else %}
             <td class="border border-white/60 p-1.5 align-top bg-white/30">
               {% for cls in row.sunday %}
-                <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition cursor-pointer hover:shadow-md hover:-translate-y-0.5 {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}"
-                     onclick="window.location='/admin/schedule/gymclass/{{ cls.id }}/change/'" title="View or edit in Django Admin">
+                <div class="rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
                   <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
                     {% if cls.class_name %}<span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>{% else %}<span></span>{% endif %}
                     <span class="text-slate-600">Admin</span>

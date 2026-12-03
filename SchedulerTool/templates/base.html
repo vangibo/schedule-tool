@@ -110,13 +110,13 @@
           <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'full_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
              href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}">
             <span>&#128467;</span>
-            <span>Current Schedule</span>
+            <span>Build Schedule</span>
           </a>
 
           <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'my_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
              href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
             <span>&#128197;</span>
-            <span>My Schedule</span>
+            <span>My Classes</span>
             <span class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-f45navy/10 text-f45navy{% endif %}">{{ my_count }}</span>
           </a>
 
@@ -129,7 +129,7 @@
           <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'my_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
              href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
             <span>&#128197;</span>
-            <span>My Schedule</span>
+            <span>My Classes</span>
             <span class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-f45navy/10 text-f45navy{% endif %}">{{ my_count }}</span>
           </a>
 
@@ -152,10 +152,10 @@
         <div class="border-t border-white/80 pt-4 flex flex-col gap-2">
           <h4 class="text-[11px] font-extrabold uppercase tracking-widest text-f45navy/70 px-1">Gym Admin</h4>
           <a href="{% url 'gyms:admin_classes' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45navy/10 hover:bg-f45navy/20 text-f45navy border border-f45navy/20 text-xs font-bold transition">
-            Assign Coaches
+            Manage Coaches
           </a>
           <a href="{% url 'gyms:admin_coaches' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
-            Coaches
+            Manage Coaches
           </a>
           <a href="{% url 'gyms:admin_dashboard' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
             Gym Admin Console

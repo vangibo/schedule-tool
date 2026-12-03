@@ -108,13 +108,15 @@
                     {% endif %}
 
                     <div class="{% if is_owner %}flex flex-col gap-1.5{% else %}grid grid-cols-2 gap-1{% endif %}">
-                      <div class="p-1 rounded-lg text-xs font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
                         {% if is_owner %}
+                          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                                style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
                           <select data-field="coach_1_{{ cls.id }}" aria-label="Coach 1 for {{ cls }}"
-                                  class="admin-coach-select w-full bg-transparent text-xs font-bold rounded px-1.5 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                            <option value="">-- Open --</option>
+                                  class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                            <option value="" data-color="#cbd5e1">-- Open --</option>
                             {% for u in gym_coaches %}
-                              <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
                             {% endfor %}
                           </select>
                         {% else %}
@@ -149,13 +151,15 @@
                         {% endif %}
                       </div>
 
-                      <div class="p-1 rounded-lg text-xs font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                      <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
                         {% if is_owner %}
+                          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                                style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
                           <select data-field="coach_2_{{ cls.id }}" aria-label="Coach 2 for {{ cls }}"
-                                  class="admin-coach-select w-full bg-transparent text-xs font-bold rounded px-1.5 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                            <option value="">-- Open --</option>
+                                  class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                            <option value="" data-color="#cbd5e1">-- Open --</option>
                             {% for u in gym_coaches %}
-                              <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
                             {% endfor %}
                           </select>
                         {% else %}
@@ -210,13 +214,15 @@
                   </div>
                   {% endif %}
                   <div class="{% if is_owner %}flex flex-col gap-1.5{% else %}grid grid-cols-2 gap-1{% endif %}">
-                    <div class="p-1 rounded-lg text-xs font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
                       {% if is_owner %}
+                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                              style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
                         <select data-field="coach_1_{{ cls.id }}" aria-label="Coach 1 for {{ cls }}"
-                                class="admin-coach-select w-full bg-transparent text-xs font-bold rounded px-1.5 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                          <option value="">-- Open --</option>
+                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                          <option value="" data-color="#cbd5e1">-- Open --</option>
                           {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
                           {% endfor %}
                         </select>
                       {% else %}
@@ -245,13 +251,15 @@
                         {% endif %}
                       {% endif %}
                     </div>
-                    <div class="p-1 rounded-lg text-xs font-bold text-center flex flex-col items-center gap-1 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
+                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
                       {% if is_owner %}
+                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                              style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
                         <select data-field="coach_2_{{ cls.id }}" aria-label="Coach 2 for {{ cls }}"
-                                class="admin-coach-select w-full bg-transparent text-xs font-bold rounded px-1.5 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                          <option value="">-- Open --</option>
+                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
+                          <option value="" data-color="#cbd5e1">-- Open --</option>
                           {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
                           {% endfor %}
                         </select>
                       {% else %}
@@ -545,25 +553,33 @@
     });
   })();
 </script>
+<!-- Unsaved Changes Modal -->
+<div id="unsaved-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="unsaved-modal-title">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+    <h3 id="unsaved-modal-title" class="text-lg font-extrabold text-f45navy">Save Schedule Changes?</h3>
+    <p class="text-sm text-slate-600">You have unsaved changes on this schedule. Would you like to save them before leaving this page?</p>
+    <div class="flex flex-wrap justify-end gap-2 pt-2">
+      <button type="button" id="unsaved-cancel" class="px-4 py-2 rounded-full border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">Stay Here</button>
+      <button type="button" id="unsaved-discard" class="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-800">Discard &amp; Leave</button>
+      <button type="button" id="unsaved-save" class="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-sm">Save &amp; Continue</button>
+    </div>
+  </div>
+</div>
+
 <script>
   (function () {
     const bulkForm = document.getElementById('bulk-assign-form');
     const saveLabel = document.getElementById('save-btn-label');
     const saveBtn = document.getElementById('btn-save-schedule');
+    const modal = document.getElementById('unsaved-modal');
+    const btnCancel = document.getElementById('unsaved-cancel');
+    const btnDiscard = document.getElementById('unsaved-discard');
+    const btnSaveAndGo = document.getElementById('unsaved-save');
     if (!bulkForm) return;
 
-    document.querySelectorAll('.admin-coach-select').forEach((select) => {
-      select.dataset.initial = select.value;
-      select.addEventListener('change', () => {
-        window.__hasUnsavedScheduleChanges = true;
-        select.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50');
-        if (saveLabel) saveLabel.textContent = 'Save Changes *';
-        if (saveBtn) saveBtn.classList.add('ring-2', 'ring-amber-300');
-      });
-    });
+    let pendingHref = null;
 
-    bulkForm.addEventListener('submit', () => {
-      window.__hasUnsavedScheduleChanges = false;
+    function populateBulkInputs() {
       bulkForm.querySelectorAll('input.dynamic-coach-input').forEach((el) => el.remove());
       document.querySelectorAll('.admin-coach-select').forEach((select) => {
         if (select.offsetParent === null) return;
@@ -576,6 +592,70 @@
         hidden.className = 'dynamic-coach-input';
         bulkForm.appendChild(hidden);
       });
+    }
+
+    document.querySelectorAll('.admin-coach-select').forEach((select) => {
+      select.dataset.initial = select.value;
+      select.addEventListener('change', () => {
+        window.__hasUnsavedScheduleChanges = true;
+        select.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50');
+        if (saveLabel) saveLabel.textContent = 'Save Changes *';
+        if (saveBtn) saveBtn.classList.add('ring-2', 'ring-amber-300');
+
+        const selectedOpt = select.options[select.selectedIndex];
+        const swatch = select.parentElement ? select.parentElement.querySelector('.coach-color-swatch') : null;
+        if (swatch && selectedOpt && selectedOpt.dataset.color) {
+          swatch.style.background = selectedOpt.dataset.color;
+        }
+      });
+    });
+
+    bulkForm.addEventListener('submit', () => {
+      window.__hasUnsavedScheduleChanges = false;
+      populateBulkInputs();
+    });
+
+    // Prompt before navigating away to any other page in the app with unsaved changes
+    document.addEventListener('click', (e) => {
+      if (!window.__hasUnsavedScheduleChanges) return;
+      const link = e.target.closest('a[href]');
+      if (!link) return;
+      const href = link.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+      e.preventDefault();
+      pendingHref = link.href;
+      if (modal) modal.classList.remove('hidden');
+    });
+
+    if (btnCancel) {
+      btnCancel.addEventListener('click', () => {
+        pendingHref = null;
+        modal.classList.add('hidden');
+      });
+    }
+    if (btnDiscard) {
+      btnDiscard.addEventListener('click', () => {
+        window.__hasUnsavedScheduleChanges = false;
+        if (pendingHref) window.location.href = pendingHref;
+      });
+    }
+    if (btnSaveAndGo) {
+      btnSaveAndGo.addEventListener('click', () => {
+        const nextInput = bulkForm.querySelector('input[name="next"]');
+        if (nextInput && pendingHref) {
+          nextInput.value = pendingHref;
+        }
+        window.__hasUnsavedScheduleChanges = false;
+        populateBulkInputs();
+        bulkForm.submit();
+      });
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (window.__hasUnsavedScheduleChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
     });
   })();
 </script>

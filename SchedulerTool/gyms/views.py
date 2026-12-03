@@ -127,6 +127,10 @@ def gym_admin_member_update_view(request, membership_id, gym_slug=None):
         if color:
             member.coach_color = color[:16]
             member.save(update_fields=['coach_color', 'updated_at'])
+            profile = getattr(member.user, 'profile', None)
+            if profile is not None:
+                profile.color = member.coach_color
+                profile.save(update_fields=['color'])
             messages.success(request, f'Updated color for {member.display_name}.')
     elif action == 'toggle_role':
         if member.user_id == request.user.id:

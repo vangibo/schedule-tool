@@ -211,12 +211,15 @@ def full_schedule_view(request):
 
     gym_coaches = []
     if ctx['is_owner']:
-        gym_coaches = list(
-            User.objects.filter(
-                gym_memberships__gym=request.gym,
-                gym_memberships__status=GymMembership.STATUS_ACTIVE,
-            ).order_by('first_name', 'username')
+        memberships = (
+            GymMembership.objects.select_related('user', 'user__profile')
+            .filter(gym=request.gym, status=GymMembership.STATUS_ACTIVE)
+            .order_by('user__first_name', 'user__username')
         )
+        for m in memberships:
+            u = m.user
+            u.gym_color = m.coach_color or (u.profile.color if hasattr(u, 'profile') else '#64748b')
+            gym_coaches.append(u)
 
     ctx.update(
         {

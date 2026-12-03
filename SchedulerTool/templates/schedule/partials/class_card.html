@@ -36,13 +36,17 @@
       </div>
 
       {% if is_owner and gym_coaches %}
-        <select data-field="coach_1_{{ cls.id }}" aria-label="Assign Coach 1"
-                class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
-          <option value="">-- Open --</option>
-          {% for u in gym_coaches %}
-            <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
-          {% endfor %}
-        </select>
+        <div class="flex items-center gap-1.5">
+          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
+          <select data-field="coach_1_{{ cls.id }}" aria-label="Assign Coach 1"
+                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+            <option value="" data-color="#cbd5e1">-- Open --</option>
+            {% for u in gym_coaches %}
+              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
       {% elif cls.coach_1_id == request.user.id %}
         <div class="flex items-center gap-1.5 flex-wrap">
           <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}">
@@ -88,13 +92,17 @@
       </div>
 
       {% if is_owner and gym_coaches %}
-        <select data-field="coach_2_{{ cls.id }}" aria-label="Assign Coach 2"
-                class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
-          <option value="">-- Open --</option>
-          {% for u in gym_coaches %}
-            <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
-          {% endfor %}
-        </select>
+        <div class="flex items-center gap-1.5">
+          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
+          <select data-field="coach_2_{{ cls.id }}" aria-label="Assign Coach 2"
+                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+            <option value="" data-color="#cbd5e1">-- Open --</option>
+            {% for u in gym_coaches %}
+              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
       {% elif cls.coach_2_id == request.user.id %}
         <div class="flex items-center gap-1.5 flex-wrap">
           <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}">
@@ -116,13 +124,17 @@
           <input type="hidden" name="next" value="{{ request.get_full_path }}" />
           <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
                   {% if is_owner and gym_coaches %}
-        <select data-field="coach_1_{{ cls.id }}" aria-label="Assign Coach 1"
-                class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
-          <option value="">-- Open --</option>
-          {% for u in gym_coaches %}
-            <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
-          {% endfor %}
-        </select>
+        <div class="flex items-center gap-1.5">
+          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+                style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
+          <select data-field="coach_1_{{ cls.id }}" aria-label="Assign Coach 1"
+                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+            <option value="" data-color="#cbd5e1">-- Open --</option>
+            {% for u in gym_coaches %}
+              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
       {% elif cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
             Claim Class
           </button>

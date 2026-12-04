@@ -1,7 +1,10 @@
+from unittest.mock import MagicMock, patch
+import urllib.parse
+
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from schedule.models import GymClass, ScheduleAuditLog
@@ -50,6 +53,74 @@ class ScheduleWorkflowTests(TestCase):
             self.assertTrue(ok)
 
         self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(
+        COVERAGE_TEXT_ALERTS=True,
+        TWILIO_ACCOUNT_SID='AC_TEST_123',
+        TWILIO_AUTH_TOKEN='test_token',
+        TWILIO_FROM_NUMBER='+16045550000',
+        TWILIO_WHATSAPP_ENABLED=False,
+    )
+    def test_coverage_text_alerts_fire_only_on_release_excluding_actor(self):
+        from gyms.models import GymMembership
+
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        GymMembership.objects.filter(user=vanessa).update(phone_number='604-555-1111')
+        GymMembership.objects.filter(user=vantest).update(phone_number='604-555-2222')
+
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_resp.__enter__.return_value = mock_resp
+
+        with patch('schedule.notifications.urllib.request.urlopen', return_value=mock_resp) as mock_open:
+            with self.captureOnCommitCallbacks(execute=True):
+                ok, _ = release_position(vanessa, cls.id, 0, schedule_url='https://example.com/schedule/')
+                self.assertTrue(ok)
+
+            self.assertEqual(mock_open.call_count, 1)
+            req = mock_open.call_args[0][0]
+            payload = urllib.parse.parse_qs(req.data.decode('utf-8'))
+            self.assertEqual(payload['From'][0], '+16045550000')
+            self.assertEqual(payload['To'][0], '+16045552222')
+            self.assertIn('released the shift on', payload['Body'][0])
+
+            # Claiming should NOT send a text alert
+            with self.captureOnCommitCallbacks(execute=True):
+                ok_claim, _ = claim_position(vantest, cls.id, 0)
+                self.assertTrue(ok_claim)
+            self.assertEqual(mock_open.call_count, 1)
+
+    @override_settings(
+        COVERAGE_TEXT_ALERTS=True,
+        TWILIO_ACCOUNT_SID='AC_TEST_123',
+        TWILIO_AUTH_TOKEN='test_token',
+        TWILIO_FROM_NUMBER='+14155238886',
+        TWILIO_WHATSAPP_ENABLED=True,
+    )
+    def test_coverage_whatsapp_prefix_when_enabled(self):
+        from gyms.models import GymMembership
+
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        GymMembership.objects.filter(user=vantest).update(phone_number='+16045552222')
+
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_resp.__enter__.return_value = mock_resp
+
+        with patch('schedule.notifications.urllib.request.urlopen', return_value=mock_resp) as mock_open:
+            with self.captureOnCommitCallbacks(execute=True):
+                ok, _ = release_position(vanessa, cls.id, 0)
+                self.assertTrue(ok)
+
+            self.assertEqual(mock_open.call_count, 1)
+            req = mock_open.call_args[0][0]
+            payload = urllib.parse.parse_qs(req.data.decode('utf-8'))
+            self.assertEqual(payload['From'][0], 'whatsapp:+14155238886')
+            self.assertEqual(payload['To'][0], 'whatsapp:+16045552222')
         self.assertIn('Coverage Needed', mail.outbox[0].subject)
         self.assertIn('released the shift on', mail.outbox[0].body)
         self.assertIn('https://example.com/schedule/', mail.outbox[0].body)
@@ -60,6 +131,74 @@ class ScheduleWorkflowTests(TestCase):
             self.assertTrue(ok_claim)
 
         self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(
+        COVERAGE_TEXT_ALERTS=True,
+        TWILIO_ACCOUNT_SID='AC_TEST_123',
+        TWILIO_AUTH_TOKEN='test_token',
+        TWILIO_FROM_NUMBER='+16045550000',
+        TWILIO_WHATSAPP_ENABLED=False,
+    )
+    def test_coverage_text_alerts_fire_only_on_release_excluding_actor(self):
+        from gyms.models import GymMembership
+
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        GymMembership.objects.filter(user=vanessa).update(phone_number='604-555-1111')
+        GymMembership.objects.filter(user=vantest).update(phone_number='604-555-2222')
+
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_resp.__enter__.return_value = mock_resp
+
+        with patch('schedule.notifications.urllib.request.urlopen', return_value=mock_resp) as mock_open:
+            with self.captureOnCommitCallbacks(execute=True):
+                ok, _ = release_position(vanessa, cls.id, 0, schedule_url='https://example.com/schedule/')
+                self.assertTrue(ok)
+
+            self.assertEqual(mock_open.call_count, 1)
+            req = mock_open.call_args[0][0]
+            payload = urllib.parse.parse_qs(req.data.decode('utf-8'))
+            self.assertEqual(payload['From'][0], '+16045550000')
+            self.assertEqual(payload['To'][0], '+16045552222')
+            self.assertIn('released the shift on', payload['Body'][0])
+
+            # Claiming should NOT send a text alert
+            with self.captureOnCommitCallbacks(execute=True):
+                ok_claim, _ = claim_position(vantest, cls.id, 0)
+                self.assertTrue(ok_claim)
+            self.assertEqual(mock_open.call_count, 1)
+
+    @override_settings(
+        COVERAGE_TEXT_ALERTS=True,
+        TWILIO_ACCOUNT_SID='AC_TEST_123',
+        TWILIO_AUTH_TOKEN='test_token',
+        TWILIO_FROM_NUMBER='+14155238886',
+        TWILIO_WHATSAPP_ENABLED=True,
+    )
+    def test_coverage_whatsapp_prefix_when_enabled(self):
+        from gyms.models import GymMembership
+
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        GymMembership.objects.filter(user=vantest).update(phone_number='+16045552222')
+
+        cls = GymClass.objects.filter(coach_1=vanessa).first()
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_resp.__enter__.return_value = mock_resp
+
+        with patch('schedule.notifications.urllib.request.urlopen', return_value=mock_resp) as mock_open:
+            with self.captureOnCommitCallbacks(execute=True):
+                ok, _ = release_position(vanessa, cls.id, 0)
+                self.assertTrue(ok)
+
+            self.assertEqual(mock_open.call_count, 1)
+            req = mock_open.call_args[0][0]
+            payload = urllib.parse.parse_qs(req.data.decode('utf-8'))
+            self.assertEqual(payload['From'][0], 'whatsapp:+14155238886')
+            self.assertEqual(payload['To'][0], 'whatsapp:+16045552222')
 
     def test_authenticated_views_and_admin_permissions(self):
         vanessa = User.objects.get(username='vanessa')

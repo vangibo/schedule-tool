@@ -14,9 +14,9 @@
       </h1>
       <p class="text-sm text-slate-500 mt-0.5">
         {% if is_owner %}
-          Click any coach dropdown to update assignments, then click <strong>Save Changes</strong>.
+          Click any class slot to assign a coach—changes save automatically.
         {% else %}
-          Everyone&apos;s classes at {{ brand.gym_name }}. Release your assigned shifts or claim any open shift.
+          Everyone&apos;s classes at {{ brand.gym_name }}. Click any open or amber slot to claim it.
         {% endif %}
       </p>
     </div>
@@ -35,23 +35,49 @@
         </select>
       </form>
       {% if is_owner %}
-      <form id="bulk-assign-form" method="post" action="{% url 'schedule:admin_bulk_assign' %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-        <button type="submit" id="btn-save-schedule"
-                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
-          <span>&#10003;</span>
-          <span id="save-btn-label">Save Changes</span>
-        </button>
-      </form>
+      <button type="button" id="btn-select-several"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+        Select several
+      </button>
       <button type="button" id="btn-export-schedule"
-              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
         <span>&#128247;</span>
         <span>Save Schedule as Image</span>
+      </button>
+      <a href="{% url 'gyms:admin_templates' %}"
+         class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap">
+        + Add class
+      </a>
+      <form id="bulk-assign-form" method="post" action="{% url 'schedule:admin_bulk_assign' %}" class="hidden">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+      </form>
+      {% else %}
+      <button type="button" id="btn-highlight-mine"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
+        Highlight my classes
       </button>
       {% endif %}
     </div>
   </div>
+
+  {% if is_owner %}
+  <!-- Attention Banner (Dismissible, shown when any classes need coverage) -->
+  <div id="attention-banner" class="hidden mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <div class="text-sm font-bold text-slate-900" id="attention-banner-title">Classes need attention this week</div>
+      <div class="text-xs text-slate-500 mt-0.5">Click any highlighted slot below to assign a coach right away.</div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="?week={{ selected_week_key }}&status=needs-coverage" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+        Show open classes
+      </a>
+      <button type="button" id="btn-dismiss-attention" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">
+        Dismiss &times;
+      </button>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- Legend -->
   <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 mb-4">
@@ -101,306 +127,330 @@
     {% endfor %}
   </div>
 
-  <!-- Desktop Timetable View -->
-  <div class="hidden md:block bg-white border border-slate-200 rounded-2xl shadow-xs overflow-x-auto">
-    <table class="w-full min-w-[1340px] border-collapse table-fixed">
-      <thead>
-        <tr>
-          <th class="w-[88px] bg-f45navy-dark text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">Time</th>
-          {% for d in selected_week.days|slice:":5" %}
-            <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ d.header_label }}</th>
-          {% endfor %}
-          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sat Hours</th>
-          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.5.header_label }}</th>
-          <th class="w-[84px] bg-f45navy-dark text-white p-2.5 text-[11px] font-bold uppercase tracking-wider text-center border border-white/15">Sun Hours</th>
-          <th class="bg-f45navy text-white p-2.5 text-xs font-bold uppercase tracking-wider text-center border border-white/15">{{ selected_week.days.6.header_label }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in timetable_rows %}
-        <tr>
-          <td class="border border-white/60 p-1.5 bg-white/45 font-bold text-xs text-slate-900 text-center align-middle">{{ row.weekday_time }}</td>
-
-          {% for cell_classes in row.mon_fri %}
-            {% if not cell_classes %}
-              <td class="border border-white/60 p-1.5 bg-white/20"></td>
-            {% else %}
-              <td class="border border-white/60 p-1.5 align-top bg-white/30">
-                {% for cls in cell_classes %}
-                  <div class="schedule-class-card rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
-                    {% if cls.class_name %}
-                    <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
-                      <span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>
-                    </div>
-                    {% endif %}
-
-                    <div class="{% if is_owner %}flex flex-col gap-1.5{% else %}grid grid-cols-2 gap-1{% endif %}">
-                      <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                        {% if is_owner %}
-                          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
-                                style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
-                          <select data-field="coach_1_{{ cls.id }}" aria-label="Coach 1 for {{ cls }}"
-                                  class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                            <option value="" data-color="#cbd5e1">-- Open --</option>
-                            {% for u in gym_coaches %}
-                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}</option>
-                            {% endfor %}
-                          </select>
-                        {% else %}
-                          <span class="flex items-center gap-1 truncate max-w-full">
-                            {% if cls.coach_1 %}
-                              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
-                              {{ cls.coach_1.first_name|default:cls.coach_1.username }}
-                            {% else %}
-                              Available
-                            {% endif %}
-                          </span>
-                        {% endif %}
-                        {% if cls.coach_1_open_to_release %}
-                          <span class="text-[9px] uppercase font-extrabold text-amber-800">Open to release</span>
-                        {% endif %}
-                        {% if not is_owner %}
-                          {% if cls.coach_1_id == request.user.id %}
-                            <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
-                              {% csrf_token %}
-                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
-                            </form>
-                          {% elif not cls.coach_1 or cls.coach_1_open_to_release %}
-                            {% if cls.coach_2_id != request.user.id %}
-                            <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
-                              {% csrf_token %}
-                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
-                            </form>
-                            {% endif %}
-                          {% endif %}
-                        {% endif %}
-                      </div>
-
-                      <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                        {% if is_owner %}
-                          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
-                                style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
-                          <select data-field="coach_2_{{ cls.id }}" aria-label="Coach 2 for {{ cls }}"
-                                  class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                            <option value="" data-color="#cbd5e1">-- Open --</option>
-                            {% for u in gym_coaches %}
-                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}</option>
-                            {% endfor %}
-                          </select>
-                        {% else %}
-                          <span class="flex items-center gap-1 truncate max-w-full">
-                            {% if cls.coach_2 %}
-                              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
-                              {{ cls.coach_2.first_name|default:cls.coach_2.username }}
-                            {% else %}
-                              Available
-                            {% endif %}
-                          </span>
-                        {% endif %}
-                        {% if cls.coach_2_open_to_release %}
-                          <span class="text-[9px] uppercase font-extrabold text-amber-800">Open to release</span>
-                        {% endif %}
-                        {% if not is_owner %}
-                          {% if cls.coach_2_id == request.user.id %}
-                            <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
-                              {% csrf_token %}
-                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
-                            </form>
-                          {% elif not cls.coach_2 or cls.coach_2_open_to_release %}
-                            {% if cls.coach_1_id != request.user.id %}
-                            <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
-                              {% csrf_token %}
-                              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                              <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
-                            </form>
-                            {% endif %}
-                          {% endif %}
-                        {% endif %}
-                      </div>
-                    </div>
-                  </div>
-                {% endfor %}
-              </td>
-            {% endif %}
-          {% endfor %}
-
-          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sat_time }}</td>
-
-          {% if not row.saturday %}
-            <td class="border border-white/60 p-1.5 bg-white/20"></td>
-          {% else %}
-            <td class="border border-white/60 p-1.5 align-top bg-white/30">
-              {% for cls in row.saturday %}
-                <div class="schedule-class-card rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
-                  {% if cls.class_name %}
-                  <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
-                    <span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>
-                  </div>
-                  {% endif %}
-                  <div class="{% if is_owner %}flex flex-col gap-1.5{% else %}grid grid-cols-2 gap-1{% endif %}">
-                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                      {% if is_owner %}
-                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
-                              style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
-                        <select data-field="coach_1_{{ cls.id }}" aria-label="Coach 1 for {{ cls }}"
-                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                          <option value="" data-color="#cbd5e1">-- Open --</option>
-                          {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}</option>
-                          {% endfor %}
-                        </select>
-                      {% else %}
-                        <span class="flex items-center gap-1 truncate max-w-full">
-                          {% if cls.coach_1 %}
-                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
-                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
-                          {% else %}
-                            Available
-                          {% endif %}
-                        </span>
-                      {% endif %}
-                    </div>
-                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                      {% if is_owner %}
-                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
-                              style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
-                        <select data-field="coach_2_{{ cls.id }}" aria-label="Coach 2 for {{ cls }}"
-                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                          <option value="" data-color="#cbd5e1">-- Open --</option>
-                          {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}</option>
-                          {% endfor %}
-                        </select>
-                      {% else %}
-                        <span class="flex items-center gap-1 truncate max-w-full">
-                          {% if cls.coach_2 %}
-                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
-                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
-                          {% else %}
-                            Available
-                          {% endif %}
-                        </span>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-              {% endfor %}
-            </td>
-          {% endif %}
-
-          <td class="border border-white/60 p-1.5 bg-white/55 font-bold text-xs text-f45navy text-center align-middle">{{ row.sun_time }}</td>
-
-          {% if not row.sunday %}
-            <td class="border border-white/60 p-1.5 bg-white/20"></td>
-          {% else %}
-            <td class="border border-white/60 p-1.5 align-top bg-white/30">
-              {% for cls in row.sunday %}
-                <div class="schedule-class-card rounded-xl p-1.5 border backdrop-blur-md flex flex-col gap-1 shadow-sm transition {% if cls.status == 'green' %}bg-emerald-50/75 border-emerald-300/80{% elif cls.status == 'yellow' %}bg-amber-50/80 border-amber-300/80{% else %}bg-red-50/80 border-red-300/80{% endif %}">
-                  {% if cls.class_name %}
-                  <div class="flex items-center justify-between gap-1 text-[11px] font-bold">
-                    <span class="text-indigo-900 bg-indigo-500/15 px-1.5 py-0.5 rounded">{{ cls.class_name }}</span>
-                  </div>
-                  {% endif %}
-                  <div class="{% if is_owner %}flex flex-col gap-1.5{% else %}grid grid-cols-2 gap-1{% endif %}">
-                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_1_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                      {% if is_owner %}
-                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
-                              style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
-                        <select data-field="coach_1_{{ cls.id }}" aria-label="Coach 1 for {{ cls }}"
-                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                          <option value="" data-color="#cbd5e1">-- Open --</option>
-                          {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}</option>
-                          {% endfor %}
-                        </select>
-                      {% else %}
-                        <span class="flex items-center gap-1 truncate max-w-full">
-                          {% if cls.coach_1 %}
-                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
-                            {{ cls.coach_1.first_name|default:cls.coach_1.username }}
-                          {% else %}
-                            Available
-                          {% endif %}
-                        </span>
-                      {% endif %}
-                      {% if not is_owner %}
-                        {% if cls.coach_1_id == request.user.id %}
-                          <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
-                          </form>
-                        {% elif not cls.coach_1 and cls.coach_2_id != request.user.id %}
-                          <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
-                          </form>
-                        {% endif %}
-                      {% endif %}
-                    </div>
-                    <div class="p-1 rounded-lg text-xs font-bold text-center flex items-center gap-1.5 border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/60 border-dashed border-amber-500 text-amber-900{% else %}bg-white/80 border-white{% endif %} {% if cls.coach_2_id == request.user.id %}ring-2 ring-blue-500{% endif %}">
-                      {% if is_owner %}
-                        <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
-                              style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
-                        <select data-field="coach_2_{{ cls.id }}" aria-label="Coach 2 for {{ cls }}"
-                                class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
-                          <option value="" data-color="#cbd5e1">-- Open --</option>
-                          {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}</option>
-                          {% endfor %}
-                        </select>
-                      {% else %}
-                        <span class="flex items-center gap-1 truncate max-w-full">
-                          {% if cls.coach_2 %}
-                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
-                            {{ cls.coach_2.first_name|default:cls.coach_2.username }}
-                          {% else %}
-                            Available
-                          {% endif %}
-                        </span>
-                      {% endif %}
-                      {% if not is_owner %}
-                        {% if cls.coach_2_id == request.user.id %}
-                          <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/15 text-orange-800 border border-orange-300/80 hover:bg-orange-500/25">Release</button>
-                          </form>
-                        {% elif not cls.coach_2 and cls.coach_1_id != request.user.id %}
-                          <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-                            <button type="submit" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-600/90 text-white hover:bg-emerald-600">Claim</button>
-                          </form>
-                        {% endif %}
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-              {% endfor %}
-            </td>
-          {% endif %}
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <!-- Desktop 7-Column Mon-Sun Day Card Grid (Matching Wireframe 2.1 & 7.5) -->
+  <div class="hidden md:grid md:grid-cols-7 gap-3 items-start" id="weekly-day-grid">
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.0.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.mon_fri.0 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.1.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.mon_fri.1 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.2.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.mon_fri.2 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.3.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.mon_fri.3 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.4.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.mon_fri.4 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.5.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.saturday %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
+      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.6.header_label }}</div>
+      {% for row in timetable_rows %}{% for cls in row.sunday %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+    </div>
   </div>
 </section>
 
 {% if is_owner %}
+<!-- Click-to-Assign Popover (Matching Wireframe 2.2) -->
+<div id="assign-popover" class="hidden fixed z-50 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 space-y-2.5" role="dialog" aria-modal="false">
+  <div class="flex items-center justify-between gap-2">
+    <div id="assign-popover-title" class="text-xs font-bold text-slate-900 truncate">Who is coaching?</div>
+    <button type="button" id="assign-popover-close" class="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
+  </div>
+  <input id="assign-popover-search" type="text" placeholder="Type a name..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15" />
+  <div id="assign-popover-list" class="max-h-56 overflow-y-auto space-y-1">
+    <button type="button" data-coach-id="" data-coach-name="Open" class="assign-coach-option w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-100 text-left text-xs font-semibold text-rose-700 cursor-pointer">
+      <span class="w-5 h-5 rounded-full bg-rose-100 flex items-center justify-center text-[10px] font-bold">?</span>
+      <span>Leave Open (Needs Coach)</span>
+    </button>
+    {% for u in gym_coaches %}
+      <button type="button"
+              data-coach-id="{{ u.id }}"
+              data-coach-name="{{ u.first_name|default:u.username }}"
+              data-coach-color="{{ u.gym_color }}"
+              class="assign-coach-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-100 text-left text-xs font-semibold text-slate-800 cursor-pointer">
+        <span class="flex items-center gap-2 min-w-0">
+          <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:{{ u.gym_color }}">
+            {{ u.first_name|default:u.username|slice:":2"|upper }}
+          </span>
+          <span class="truncate">{{ u.first_name|default:u.username }}</span>
+        </span>
+        <span class="assign-vac-tag hidden text-[10px] font-semibold text-slate-400">On vacation</span>
+      </button>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Multi-Select Floating Bar (Matching Wireframe 2.5) -->
+<div id="multi-select-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-white border border-slate-200 shadow-2xl rounded-2xl px-4 py-2.5 flex items-center gap-3 flex-wrap">
+  <span id="multi-select-count" class="text-xs font-bold text-slate-900">0 classes selected</span>
+  <select id="multi-select-coach" class="admin-coach-select px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50">
+    <option value="">-- Open --</option>
+    {% for u in gym_coaches %}
+      <option value="{{ u.id }}">{{ u.first_name|default:u.username }}</option>
+    {% endfor %}
+  </select>
+  <button type="button" id="multi-select-apply" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+    Assign Coach 1
+  </button>
+  <button type="button" id="multi-select-clear" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">
+    Clear
+  </button>
+</div>
+{% endif %}
+
 <script>
   (function () {
-    const exportBtn = document.getElementById('btn-export-schedule');
-    if (!exportBtn) return;
+    // Mobile 1-day agenda filter
+    const pills = document.querySelectorAll('.full-day-pill');
+    const groups = document.querySelectorAll('.full-day-group');
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const target = pill.dataset.day;
+        pills.forEach((p) => {
+          p.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
+        });
+        pill.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer';
+        groups.forEach((g) => {
+          g.classList.toggle('hidden', target !== 'all' && g.dataset.dayId !== target);
+        });
+      });
+    });
 
+    // Coach "Highlight my classes" toggle
+    const highlightBtn = document.getElementById('btn-highlight-mine');
+    if (highlightBtn) {
+      let highlighted = false;
+      highlightBtn.addEventListener('click', () => {
+        highlighted = !highlighted;
+        document.querySelectorAll('.weekly-class-card[data-my-class="1"]').forEach((card) => {
+          card.classList.toggle('ring-2', highlighted);
+          card.classList.toggle('ring-slate-900', highlighted);
+        });
+        highlightBtn.classList.toggle('bg-slate-900', highlighted);
+        highlightBtn.classList.toggle('text-white', highlighted);
+      });
+    }
+  })();
+</script>
+
+{% if is_owner %}
+<script>
+  (function () {
+    const csrfToken = document.querySelector('#bulk-assign-form input[name="csrfmiddlewaretoken"]')?.value || '';
+
+    // Attention banner count
+    const openCards = document.querySelectorAll('.weekly-class-card.border-rose-300, .weekly-class-card.border-amber-400').length;
+    const banner = document.getElementById('attention-banner');
+    const bannerTitle = document.getElementById('attention-banner-title');
+    const dismissBtn = document.getElementById('btn-dismiss-attention');
+    if (banner && openCards > 0) {
+      bannerTitle.textContent = openCards + (openCards === 1 ? ' class needs attention this week' : ' classes need attention this week');
+      banner.classList.remove('hidden');
+    }
+    if (dismissBtn && banner) {
+      dismissBtn.addEventListener('click', () => banner.classList.add('hidden'));
+    }
+
+    // Click-to-Assign Popover + Auto-save + Undo Toast
+    const popover = document.getElementById('assign-popover');
+    const popTitle = document.getElementById('assign-popover-title');
+    const popSearch = document.getElementById('assign-popover-search');
+    const popClose = document.getElementById('assign-popover-close');
+    let activeTrigger = null;
+
+    async function saveAssignment(classId, slot, coachId) {
+      const url = `/class/${classId}/assign/${slot}/`;
+      const body = new URLSearchParams({ coach_id: coachId || '' });
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: body.toString(),
+      });
+      return await resp.json();
+    }
+
+    document.querySelectorAll('.assign-slot-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeTrigger = btn;
+        const rect = btn.getBoundingClientRect();
+        popTitle.textContent = 'Who is coaching ' + btn.dataset.slotLabel + '?';
+        popSearch.value = '';
+
+        const vacIds = (btn.dataset.vacIds || '').split(',').filter(Boolean);
+        popover.querySelectorAll('.assign-coach-option').forEach((opt) => {
+          opt.classList.remove('hidden');
+          const cid = opt.dataset.coachId;
+          const isVac = cid && vacIds.includes(cid);
+          const vacTag = opt.querySelector('.assign-vac-tag');
+          if (vacTag) vacTag.classList.toggle('hidden', !isVac);
+          opt.disabled = !!isVac;
+          opt.classList.toggle('opacity-45', !!isVac);
+          opt.classList.toggle('cursor-not-allowed', !!isVac);
+        });
+
+        popover.classList.remove('hidden');
+        const top = Math.min(window.innerHeight - popover.offsetHeight - 16, rect.bottom + 6);
+        const left = Math.min(window.innerWidth - popover.offsetWidth - 16, Math.max(16, rect.left));
+        popover.style.top = top + 'px';
+        popover.style.left = left + 'px';
+        popSearch.focus();
+      });
+    });
+
+    if (popSearch) {
+      popSearch.addEventListener('input', () => {
+        const q = popSearch.value.trim().toLowerCase();
+        popover.querySelectorAll('.assign-coach-option').forEach((opt) => {
+          const name = (opt.dataset.coachName || '').toLowerCase();
+          opt.classList.toggle('hidden', q && !name.includes(q));
+        });
+      });
+    }
+
+    if (popClose) {
+      popClose.addEventListener('click', () => popover.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (popover && !popover.classList.contains('hidden') && !popover.contains(e.target) && !e.target.closest('.assign-slot-btn')) {
+        popover.classList.add('hidden');
+      }
+    });
+
+    popover.querySelectorAll('.assign-coach-option').forEach((opt) => {
+      opt.addEventListener('click', async () => {
+        if (!activeTrigger || opt.disabled) return;
+        const classId = activeTrigger.dataset.classId;
+        const slot = activeTrigger.dataset.slot;
+        const prevId = activeTrigger.dataset.currentId || '';
+        const newId = opt.dataset.coachId || '';
+        const newName = opt.dataset.coachName || 'Open';
+        const label = activeTrigger.dataset.slotLabel;
+        popover.classList.add('hidden');
+
+        const data = await saveAssignment(classId, slot, newId);
+        if (!data.ok) {
+          if (window.spotterToast) window.spotterToast(data.error || 'Could not save assignment.');
+          return;
+        }
+        if (window.spotterToast) {
+          window.spotterToast(`Assigned ${newName} to ${label}`, async () => {
+            await saveAssignment(classId, slot, prevId);
+            window.location.reload();
+          });
+        }
+        setTimeout(() => window.location.reload(), 900);
+      });
+    });
+
+    // Multi-Select "Select several"
+    const selectBtn = document.getElementById('btn-select-several');
+    const multiBar = document.getElementById('multi-select-bar');
+    const multiCount = document.getElementById('multi-select-count');
+    const multiCoach = document.getElementById('multi-select-coach');
+    const multiApply = document.getElementById('multi-select-apply');
+    const multiClear = document.getElementById('multi-select-clear');
+    const bulkForm = document.getElementById('bulk-assign-form');
+    let selectMode = false;
+
+    function updateMultiBar() {
+      const checked = document.querySelectorAll('.multi-select-checkbox:checked');
+      if (multiCount) multiCount.textContent = `${checked.length} class${checked.length === 1 ? '' : 'es'} selected`;
+      if (multiBar) multiBar.classList.toggle('hidden', !selectMode || checked.length === 0);
+    }
+
+    if (selectBtn) {
+      selectBtn.addEventListener('click', () => {
+        selectMode = !selectMode;
+        selectBtn.textContent = selectMode ? 'Done selecting' : 'Select several';
+        selectBtn.classList.toggle('bg-slate-900', selectMode);
+        selectBtn.classList.toggle('text-white', selectMode);
+        document.querySelectorAll('.multi-select-checkbox').forEach((cb) => {
+          cb.classList.toggle('hidden', !selectMode);
+          if (!selectMode) cb.checked = false;
+        });
+        updateMultiBar();
+      });
+    }
+
+    document.querySelectorAll('.multi-select-checkbox').forEach((cb) => {
+      cb.addEventListener('change', updateMultiBar);
+    });
+
+    if (multiClear) {
+      multiClear.addEventListener('click', () => {
+        document.querySelectorAll('.multi-select-checkbox').forEach((cb) => { cb.checked = false; });
+        updateMultiBar();
+      });
+    }
+
+    if (multiApply && bulkForm && multiCoach) {
+      multiApply.addEventListener('click', () => {
+        bulkForm.querySelectorAll('input.dynamic-coach-input').forEach((el) => el.remove());
+        document.querySelectorAll('.multi-select-checkbox:checked').forEach((cb) => {
+          const card = cb.closest('.weekly-class-card');
+          const cid = cb.value;
+          const h1 = document.createElement('input');
+          h1.type = 'hidden';
+          h1.name = `coach_1_${cid}`;
+          h1.value = multiCoach.value;
+          h1.className = 'dynamic-coach-input';
+          bulkForm.appendChild(h1);
+
+          const h2 = document.createElement('input');
+          h2.type = 'hidden';
+          h2.name = `coach_2_${cid}`;
+          h2.value = card ? (card.dataset.c2Id || '') : '';
+          h2.className = 'dynamic-coach-input';
+          bulkForm.appendChild(h2);
+        });
+        bulkForm.submit();
+      });
+    }
+  })();
+</script>
+
+<!-- Image Preview Modal + Canvas Export -->
+<div id="image-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="image-preview-title">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full p-5 sm:p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 id="image-preview-title" class="font-display text-lg font-bold text-slate-900">Save Schedule as Image</h3>
+      <button type="button" id="image-preview-cancel" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Close</button>
+    </div>
+    <p class="text-xs text-slate-500">Preview of your branded weekly schedule image before downloading.</p>
+    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 max-h-[60vh] overflow-y-auto">
+      <img id="image-preview-img" alt="Schedule preview" class="w-full h-auto block" />
+    </div>
+    <div class="flex justify-end gap-2">
+      <button type="button" id="image-preview-download" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer">
+        Download Image
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
     const scheduleExportData = {
+      weekKey: "{{ selected_week.week_key|escapejs }}",
       title: "{{ selected_week.title|escapejs }}",
       rangeLabel: "{{ selected_week.range_label|escapejs }}",
-      weekKey: "{{ selected_week_key|escapejs }}",
       headers: [
         "Time",
         {% for d in selected_week.days|slice:":5" %}"{{ d.header_label|escapejs }}",{% endfor %}
@@ -472,11 +522,9 @@
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // Background
       ctx.fillStyle = '#f1f5f9';
       ctx.fillRect(0, 0, W, H);
 
-      // White-Label Brand Header Banner
       ctx.fillStyle = '{{ brand.primary_color|escapejs }}';
       ctx.fillRect(0, 0, W, headerH);
       ctx.fillStyle = '{{ brand.accent_color|escapejs }}';
@@ -490,8 +538,6 @@
       ctx.font = '600 18px Inter, system-ui, sans-serif';
       ctx.fillText(scheduleExportData.title.toUpperCase() + '  (' + scheduleExportData.rangeLabel + ')', padX, 74);
 
-      // Table column widths: 10 columns totaling 1728px (Time, Mon-Fri, Sat Hours, Sat, Sun Hours, Sun)
-      const tableW = W - padX * 2;
       const colWidths = [100, 198, 198, 198, 198, 198, 100, 219, 100, 219];
       const colX = [];
       let cx = padX;
@@ -500,7 +546,6 @@
         cx += w;
       });
 
-      // Table Header
       const thY = headerH + 14;
       scheduleExportData.headers.forEach((h, i) => {
         ctx.fillStyle = (i === 0 || i === 6 || i === 8) ? '{{ brand.secondary_color|escapejs }}' : '{{ brand.primary_color|escapejs }}';
@@ -515,7 +560,6 @@
         ctx.fillText(h.toUpperCase(), colX[i] + colWidths[i] / 2, thY + thH / 2);
       });
 
-      // Table Rows
       const statusColors = {
         green: { bg: '#ecfdf5', border: '#6ee7b7' },
         yellow: { bg: '#fffbeb', border: '#fcd34d' },
@@ -524,8 +568,6 @@
 
       scheduleExportData.rows.forEach((row, rIdx) => {
         const ry = thY + thH + rIdx * rowH;
-
-        // Draw 10 columns: 0=weekdayTime, 1..5=Mon..Fri, 6=satTime, 7=Sat, 8=sunTime, 9=Sun
         for (let c = 0; c < 10; c++) {
           const x = colX[c];
           const w = colWidths[c];
@@ -564,14 +606,6 @@
           ctx.fill();
           ctx.stroke();
 
-          if (cls.className) {
-            ctx.fillStyle = '#3730a3';
-            ctx.font = '700 11px Inter, system-ui, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            ctx.fillText(cls.className, boxX + 8, boxY + 5);
-          }
-
           const slotTop = cls.className ? boxY + 22 : boxY + 10;
           const slotH = boxY + boxH - slotTop - 6;
           const slotW = (boxW - 14) / 2;
@@ -587,48 +621,22 @@
             ctx.fill();
             ctx.stroke();
 
-            // Color dot
             ctx.fillStyle = slot.open ? '#d97706' : slot.color;
             ctx.beginPath();
             ctx.arc(slot.sx + 10, slotTop + slotH / 2, 4, 0, Math.PI * 2);
             ctx.fill();
 
-            // Coach name
             ctx.fillStyle = slot.open ? '#92400e' : '#0f172a';
-            ctx.font = '700 12px Inter, system-ui, sans-serif';
+            ctx.font = '600 12px Inter, system-ui, sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            const maxChars = 11;
-            const displayName = slot.name.length > maxChars ? slot.name.slice(0, maxChars - 1) + '…' : slot.name;
-            ctx.fillText(displayName, slot.sx + 18, slotTop + slotH / 2);
+            ctx.fillText(slot.name, slot.sx + 18, slotTop + slotH / 2, slotW - 22);
           });
         }
       });
 
-      // Footer
-      ctx.fillStyle = '#64748b';
-      ctx.font = '600 13px Inter, system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Generated from {{ brand.app_title|escapejs }} · Green = Fully Staffed · Yellow = 1 Open · Red = 2 Open', padX, H - footerH / 2);
-
       return canvas;
     }
-
-    const pills = document.querySelectorAll('.full-day-pill');
-    const groups = document.querySelectorAll('.full-day-group');
-    pills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        const target = pill.dataset.day;
-        pills.forEach((p) => {
-          p.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
-        });
-        pill.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer';
-        groups.forEach((g) => {
-          g.classList.toggle('hidden', target !== 'all' && g.dataset.dayId !== target);
-        });
-      });
-    });
 
     const exportBtn = document.getElementById('btn-export-schedule');
     const previewModal = document.getElementById('image-preview-modal');
@@ -654,9 +662,7 @@
     });
 
     if (previewCancel && previewModal) {
-      previewCancel.addEventListener('click', () => {
-        previewModal.classList.add('hidden');
-      });
+      previewCancel.addEventListener('click', () => previewModal.classList.add('hidden'));
     }
 
     if (previewDownload && previewModal) {
@@ -665,10 +671,7 @@
         const file = new File([latestBlob], latestFilename, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
-            await navigator.share({
-              files: [file],
-              title: '{{ brand.app_title|escapejs }} - ' + scheduleExportData.title,
-            });
+            await navigator.share({ files: [file], title: '{{ brand.app_title|escapejs }} - ' + scheduleExportData.title });
             previewModal.classList.add('hidden');
             return;
           } catch (_) {}
@@ -684,131 +687,6 @@
         previewModal.classList.add('hidden');
       });
     }
-  })();
-</script>
-
-<!-- Save Schedule as Image Preview Modal -->
-<div id="image-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="image-preview-title">
-  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full p-5 sm:p-6 space-y-4">
-    <div class="flex items-center justify-between">
-      <h3 id="image-preview-title" class="font-display text-lg font-bold text-slate-900">Save Schedule as Image</h3>
-      <button type="button" id="image-preview-cancel" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Close</button>
-    </div>
-    <p class="text-xs text-slate-500">Preview of your branded weekly schedule image before downloading.</p>
-    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 max-h-[60vh] overflow-y-auto">
-      <img id="image-preview-img" alt="Schedule preview" class="w-full h-auto block" />
-    </div>
-    <div class="flex justify-end gap-2">
-      <button type="button" id="image-preview-download" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer">
-        Download Image
-      </button>
-    </div>
-  </div>
-</div>
-<!-- Unsaved Changes Modal -->
-<div id="unsaved-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="unsaved-modal-title">
-  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-    <h3 id="unsaved-modal-title" class="text-lg font-extrabold text-f45navy">Save Schedule Changes?</h3>
-    <p class="text-sm text-slate-600">You have unsaved changes on this schedule. Would you like to save them before leaving this page?</p>
-    <div class="flex flex-wrap justify-end gap-2 pt-2">
-      <button type="button" id="unsaved-cancel" class="px-4 py-2 rounded-full border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">Stay Here</button>
-      <button type="button" id="unsaved-discard" class="px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-800">Discard &amp; Leave</button>
-      <button type="button" id="unsaved-save" class="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-sm">Save &amp; Continue</button>
-    </div>
-  </div>
-</div>
-
-<script>
-  (function () {
-    const bulkForm = document.getElementById('bulk-assign-form');
-    const saveLabel = document.getElementById('save-btn-label');
-    const saveBtn = document.getElementById('btn-save-schedule');
-    const modal = document.getElementById('unsaved-modal');
-    const btnCancel = document.getElementById('unsaved-cancel');
-    const btnDiscard = document.getElementById('unsaved-discard');
-    const btnSaveAndGo = document.getElementById('unsaved-save');
-    if (!bulkForm) return;
-
-    let pendingHref = null;
-
-    function populateBulkInputs() {
-      bulkForm.querySelectorAll('input.dynamic-coach-input').forEach((el) => el.remove());
-      document.querySelectorAll('.admin-coach-select').forEach((select) => {
-        if (select.offsetParent === null) return;
-        const fieldName = select.dataset.field;
-        if (!fieldName) return;
-        const hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = fieldName;
-        hidden.value = select.value;
-        hidden.className = 'dynamic-coach-input';
-        bulkForm.appendChild(hidden);
-      });
-    }
-
-    document.querySelectorAll('.admin-coach-select').forEach((select) => {
-      select.dataset.initial = select.value;
-      select.addEventListener('change', () => {
-        window.__hasUnsavedScheduleChanges = true;
-        select.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50');
-        if (saveLabel) saveLabel.textContent = 'Save Changes *';
-        if (saveBtn) saveBtn.classList.add('ring-2', 'ring-amber-300');
-
-        const selectedOpt = select.options[select.selectedIndex];
-        const swatch = select.parentElement ? select.parentElement.querySelector('.coach-color-swatch') : null;
-        if (swatch && selectedOpt && selectedOpt.dataset.color) {
-          swatch.style.background = selectedOpt.dataset.color;
-        }
-      });
-    });
-
-    bulkForm.addEventListener('submit', () => {
-      window.__hasUnsavedScheduleChanges = false;
-      populateBulkInputs();
-    });
-
-    // Prompt before navigating away to any other page in the app with unsaved changes
-    document.addEventListener('click', (e) => {
-      if (!window.__hasUnsavedScheduleChanges) return;
-      const link = e.target.closest('a[href]');
-      if (!link) return;
-      const href = link.getAttribute('href');
-      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
-      e.preventDefault();
-      pendingHref = link.href;
-      if (modal) modal.classList.remove('hidden');
-    });
-
-    if (btnCancel) {
-      btnCancel.addEventListener('click', () => {
-        pendingHref = null;
-        modal.classList.add('hidden');
-      });
-    }
-    if (btnDiscard) {
-      btnDiscard.addEventListener('click', () => {
-        window.__hasUnsavedScheduleChanges = false;
-        if (pendingHref) window.location.href = pendingHref;
-      });
-    }
-    if (btnSaveAndGo) {
-      btnSaveAndGo.addEventListener('click', () => {
-        const nextInput = bulkForm.querySelector('input[name="next"]');
-        if (nextInput && pendingHref) {
-          nextInput.value = pendingHref;
-        }
-        window.__hasUnsavedScheduleChanges = false;
-        populateBulkInputs();
-        bulkForm.submit();
-      });
-    }
-
-    window.addEventListener('beforeunload', (e) => {
-      if (window.__hasUnsavedScheduleChanges) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    });
   })();
 </script>
 {% endif %}

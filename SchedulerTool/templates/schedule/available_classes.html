@@ -2,16 +2,16 @@
 {% block title %}Open Shifts · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
-<section>
+<section class="max-w-5xl">
   <div class="flex items-end justify-between gap-4 mb-5 flex-wrap">
     <div>
       <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Open Shifts</h1>
       <p class="text-sm text-slate-500 mt-0.5">
-        Classes your teammates need covered across the rolling 4-week schedule. Claim a shift to add it to My Classes.
+        Classes your teammates need covered. Claim a shift to move it straight to My Classes.
       </p>
     </div>
 
-    <form method="get" class="flex gap-2.5 flex-wrap">
+    <form method="get" class="flex gap-2.5 flex-wrap items-center">
       <input type="hidden" name="week" value="{{ selected_week_key }}" />
       <select name="scope" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter by week">
         <option value="all" {% if week_scope == 'all' %}selected{% endif %}>All 4 Weeks</option>
@@ -26,11 +26,110 @@
     </form>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+  <!-- Wide Row Cards (Matching Wireframe 7.3) -->
+  <div class="flex flex-col gap-3">
     {% for cls in open_classes %}
-      {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=False %}
+      {% if not cls.coach_1 or cls.coach_1_open_to_release %}
+        <div class="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition {% if not cls.coach_1 %}bg-rose-50/70 border-rose-300{% else %}bg-amber-50/70 border-dashed border-amber-400{% endif %}">
+          <div class="flex items-start sm:items-center gap-4 min-w-0">
+            <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+              <span class="text-[10px] font-bold uppercase text-slate-500 leading-none">{{ cls.date|date:"D" }}</span>
+              <span class="text-lg font-extrabold text-slate-900 leading-tight">{{ cls.date|date:"j" }}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-slate-900">{{ cls.time_label }}</span>
+                {% if cls.class_name %}
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">{{ cls.class_name }}</span>
+                {% endif %}
+                <span class="text-[11px] font-semibold text-slate-500">Coach 1</span>
+              </div>
+              <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+                {% if not cls.coach_1 %}
+                  <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-rose-600 text-white">! Needs a coach</span>
+                {% else %}
+                  <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-500 text-white">Looking for Sub &middot; Open to release</span>
+                  <span class="text-xs text-slate-600">Covered by {{ cls.coach_1.first_name|default:cls.coach_1.username }} until claimed</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="shrink-0">
+            {% if request.user.id in cls.vacation_coach_ids %}
+              <span class="inline-block w-full sm:w-auto text-center px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-200 text-slate-600 cursor-not-allowed">
+                Unavailable (On Vacation)
+              </span>
+            {% else %}
+              <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}"
+                    data-confirm-title="Claim {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                    data-confirm-bullets="It moves to My Classes right away.|The team schedule updates live for everyone."
+                    data-confirm-ok="Yes, claim it"
+                    data-confirm-cancel="Cancel">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button type="submit"
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                        {% if cls.coach_2_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
+                  Claim this shift
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if not cls.coach_2 or cls.coach_2_open_to_release %}
+        <div class="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition {% if not cls.coach_2 %}bg-rose-50/70 border-rose-300{% else %}bg-amber-50/70 border-dashed border-amber-400{% endif %}">
+          <div class="flex items-start sm:items-center gap-4 min-w-0">
+            <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+              <span class="text-[10px] font-bold uppercase text-slate-500 leading-none">{{ cls.date|date:"D" }}</span>
+              <span class="text-lg font-extrabold text-slate-900 leading-tight">{{ cls.date|date:"j" }}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-slate-900">{{ cls.time_label }}</span>
+                {% if cls.class_name %}
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">{{ cls.class_name }}</span>
+                {% endif %}
+                <span class="text-[11px] font-semibold text-slate-500">Coach 2</span>
+              </div>
+              <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+                {% if not cls.coach_2 %}
+                  <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-rose-600 text-white">! Needs a coach</span>
+                {% else %}
+                  <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-500 text-white">Looking for Sub &middot; Open to release</span>
+                  <span class="text-xs text-slate-600">Covered by {{ cls.coach_2.first_name|default:cls.coach_2.username }} until claimed</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="shrink-0">
+            {% if request.user.id in cls.vacation_coach_ids %}
+              <span class="inline-block w-full sm:w-auto text-center px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-200 text-slate-600 cursor-not-allowed">
+                Unavailable (On Vacation)
+              </span>
+            {% else %}
+              <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}"
+                    data-confirm-title="Claim {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                    data-confirm-bullets="It moves to My Classes right away.|The team schedule updates live for everyone."
+                    data-confirm-ok="Yes, claim it"
+                    data-confirm-cancel="Cancel">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button type="submit"
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                        {% if cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
+                  Claim this shift
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
     {% empty %}
-      <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
+      <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
         <p class="font-semibold text-slate-800">No open shifts match your filter.</p>
         <p class="text-sm mt-1">Every class is currently staffed.</p>
       </div>

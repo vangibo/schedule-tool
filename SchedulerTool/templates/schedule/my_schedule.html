@@ -20,41 +20,137 @@
     </form>
   </div>
 
-  {% if day_groups %}
-    <!-- Mobile 7-Day Horizontal Date Strip for 1-Day Vertical Agenda -->
-    <div class="lg:hidden mb-4 flex items-center gap-1.5 overflow-x-auto pb-1" id="mobile-day-strip" aria-label="Filter by day">
-      <button type="button" data-day="all" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer">
-        All
-      </button>
-      {% for group in day_groups %}
-        <button type="button" data-day="day-{{ forloop.counter }}" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">
-          {{ group.label }}
-        </button>
+  <!-- Desktop 7-Column Mon-Sun Layout (Matching Wireframe 7.1) -->
+  {% if week_scope == 'selected' %}
+    <div class="hidden lg:grid lg:grid-cols-7 gap-3 items-start">
+      {% for day in selected_week.days %}
+        <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 min-h-[320px] flex flex-col gap-2.5">
+          <div class="px-1.5 py-1 border-b border-slate-200/80">
+            <div class="text-xs font-bold text-slate-900">{{ day.header_label }}</div>
+          </div>
+
+          {% with found_any=False %}
+          <div class="flex flex-col gap-2.5 flex-1">
+            {% for group in day_groups %}
+              {% if group.date == day.date %}
+                {% for cls in group.classes %}
+                  <div class="rounded-xl border p-3 bg-white shadow-2xs flex flex-col gap-2 {% if cls.coach_1_id == request.user.id and cls.coach_1_open_to_release or cls.coach_2_id == request.user.id and cls.coach_2_open_to_release %}border-dashed border-amber-400 bg-amber-50/60{% else %}border-slate-200{% endif %}">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900">{{ cls.time_label }}</div>
+                      {% if cls.class_name %}
+                        <div class="text-xs font-medium text-slate-600 mt-0.5">{{ cls.class_name }}</div>
+                      {% endif %}
+                    </div>
+
+                    {% if cls.coach_1_id == request.user.id %}
+                      {% if cls.coach_1_open_to_release %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">Looking for Sub · Open to release</span>
+                      {% endif %}
+                      <div class="flex flex-col gap-1.5 pt-1">
+                        <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
+                              {% if not cls.coach_1_open_to_release %}
+                              data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                              data-confirm-ok="Offer Up Shift"
+                              data-confirm-cancel="Keep my class"
+                              {% endif %}>
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer">
+                            {% if cls.coach_1_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}"
+                              data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                              data-confirm-ok="Release Shift"
+                              data-confirm-cancel="Keep my class">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+                            Release
+                          </button>
+                        </form>
+                      </div>
+                    {% elif cls.coach_2_id == request.user.id %}
+                      {% if cls.coach_2_open_to_release %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">Looking for Sub · Open to release</span>
+                      {% endif %}
+                      <div class="flex flex-col gap-1.5 pt-1">
+                        <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
+                              {% if not cls.coach_2_open_to_release %}
+                              data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                              data-confirm-ok="Offer Up Shift"
+                              data-confirm-cancel="Keep my class"
+                              {% endif %}>
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer">
+                            {% if cls.coach_2_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}"
+                              data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                              data-confirm-ok="Release Shift"
+                              data-confirm-cancel="Keep my class">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+                            Release
+                          </button>
+                        </form>
+                      </div>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endwith %}
+        </div>
       {% endfor %}
     </div>
   {% endif %}
 
-  <div class="flex flex-col gap-4">
-    {% for group in day_groups %}
-      <div class="day-agenda-group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-day-id="day-{{ forloop.counter }}">
-        <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
-          <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
-          <span class="text-xs font-semibold text-slate-500">
-            {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
-          </span>
-        </div>
-        <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-          {% for cls in group.classes %}
-            {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
-          {% endfor %}
-        </div>
+  <!-- Mobile 1-Day Vertical Agenda + Date Strip (and All-4-Weeks Desktop Fallback) -->
+  <div class="{% if week_scope == 'selected' %}lg:hidden{% endif %}">
+    {% if day_groups %}
+      <div class="lg:hidden mb-4 flex items-center gap-1.5 overflow-x-auto pb-1" id="mobile-day-strip" aria-label="Filter by day">
+        <button type="button" data-day="all" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer">
+          All
+        </button>
+        {% for group in day_groups %}
+          <button type="button" data-day="day-{{ forloop.counter }}" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">
+            {{ group.label }}
+          </button>
+        {% endfor %}
       </div>
-    {% empty %}
-      <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
-        <p class="font-semibold text-slate-800">You have no assigned classes in this view.</p>
-        <p class="text-sm mt-1">Check <a href="{% url 'schedule:available_classes' %}" class="font-semibold text-slate-900 underline">Open Shifts</a> to claim available classes.</p>
-      </div>
-    {% endfor %}
+    {% endif %}
+
+    <div class="flex flex-col gap-4">
+      {% for group in day_groups %}
+        <div class="day-agenda-group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-day-id="day-{{ forloop.counter }}">
+          <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+            <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
+            <span class="text-xs font-semibold text-slate-500">
+              {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
+            </span>
+          </div>
+          <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {% for cls in group.classes %}
+              {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+            {% endfor %}
+          </div>
+        </div>
+      {% empty %}
+        <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
+          <p class="font-semibold text-slate-800">You have no assigned classes in this view.</p>
+          <p class="text-sm mt-1">Check <a href="{% url 'schedule:available_classes' %}" class="font-semibold text-slate-900 underline">Open Shifts</a> to claim available classes.</p>
+        </div>
+      {% endfor %}
+    </div>
   </div>
 </section>
 

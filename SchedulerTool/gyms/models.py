@@ -328,3 +328,44 @@ class CoachAvailability(models.Model):
 
     def __str__(self):
         return f'{self.user.username} @ {self.gym.slug} ({self.get_day_of_week_display()})'
+
+
+class CoachVacation(models.Model):
+    """Per-gym scheduled vacation / time-off date range for a coach (inclusive)."""
+
+    gym = models.ForeignKey(Gym, on_delete=models.CASCADE, related_name='coach_vacations')
+    coach = models.ForeignKey(User, on_delete=models.CASCADE, related_name='gym_vacations')
+    start_date = models.DateField(db_index=True)
+    end_date = models.DateField(db_index=True)
+    note = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['start_date', 'end_date', 'coach__first_name', 'coach__username']
+        indexes = [
+            models.Index(fields=['gym', 'start_date', 'end_date'], name='idx_vac_gym_dates'),
+            models.Index(fields=['gym', 'coach', 'start_date', 'end_date'], name='idx_vac_gym_coach_dates'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end_date__gte=models.F('start_date')),
+                name='chk_coach_vacation_date_order',
+            ),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError('End date must be on or after start date.')
+
+    def covers_date(self, target_date):
+        return self.start_date <= target_date <= self.end_date
+
+    @property
+    def day_count(self):
+        return (self.end_date - self.start_date).days + 1
+
+    def __str__(self):
+        return f'{self.coach.username} @ {self.gym.slug} ({self.start_date} to {self.end_date})'

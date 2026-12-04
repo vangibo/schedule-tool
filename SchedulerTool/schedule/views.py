@@ -8,16 +8,19 @@ from django.db.models import Max
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.services import is_user_approved
-from gyms.models import Gym, GymMembership
+from gyms.models import CoachVacation, Gym, GymMembership
 from gyms.tenancy import get_default_gym_for_user
 from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass, ScheduleAuditLog
 from .services import (
     TIME_ROWS,
     claim_position,
+    get_coach_vacation_on_date,
     get_past_weeks,
+    get_vacation_user_ids_by_date,
     reclaim_unclaimed_releases,
     release_position,
     sync_rolling_window,
@@ -148,6 +151,10 @@ def available_classes_view(request):
         dow = int(day_filter)
         open_classes = [c for c in open_classes if c.day_of_week == dow]
 
+    vac_by_date = get_vacation_user_ids_by_date(request.gym, [c.date for c in open_classes])
+    for c in open_classes:
+        c.vacation_coach_ids = vac_by_date.get(c.date, set())
+
     ctx.update(
         {
             'active_view': 'available_classes',
@@ -167,6 +174,9 @@ def full_schedule_view(request):
     status_filter = request.GET.get('status', 'all')
 
     week_classes = [c for c in ctx['all_classes'] if c.week_start == ctx['selected_week']['week_start']]
+    vac_by_date = get_vacation_user_ids_by_date(request.gym, [c.date for c in week_classes])
+    for c in week_classes:
+        c.vacation_coach_ids = vac_by_date.get(c.date, set())
 
     # Group classes into timetable rows, matching time_label first so manual Admin entries land in the right slot
     class_map = {}
@@ -387,6 +397,15 @@ def admin_assign_coach_view(request, class_id, slot_index):
             messages.error(request, err)
             return redirect(request.POST.get('next') or 'schedule:full_schedule')
 
+        vac = get_coach_vacation_on_date(request.gym, new_coach, cls.date)
+        if vac is not None:
+            coach_name = new_coach.first_name or new_coach.username.capitalize()
+            err = f'{coach_name} is on vacation ({vac.start_date:%b %d, %Y} – {vac.end_date:%b %d, %Y}) and cannot be assigned on {cls.date:%b %d, %Y}.'
+            if is_ajax:
+                return JsonResponse({'ok': False, 'error': err}, status=400)
+            messages.error(request, err)
+            return redirect(request.POST.get('next') or 'schedule:full_schedule')
+
     setattr(cls, field, new_coach)
     setattr(cls, open_field, False)
     setattr(cls, released_field, None)
@@ -442,6 +461,7 @@ def admin_bulk_assign_view(request, gym_slug=None):
                 class_ids.add(int(raw_id))
 
     classes = list(GymClass.objects.filter(gym=request.gym, pk__in=class_ids))
+    vac_by_date = get_vacation_user_ids_by_date(request.gym, [c.date for c in classes])
     updated_count = 0
     errors = []
 
@@ -454,6 +474,18 @@ def admin_bulk_assign_view(request, gym_slug=None):
 
         if c1_id and c2_id and c1_id == c2_id:
             errors.append(f'{cls}: cannot assign the same coach to both positions.')
+            continue
+
+        on_vac = vac_by_date.get(cls.date, set())
+        if c1_id and c1_id != cls.coach_1_id and c1_id in on_vac:
+            coach_obj = allowed_coaches[c1_id]
+            coach_name = coach_obj.first_name or coach_obj.username.capitalize()
+            errors.append(f'{cls}: {coach_name} is on vacation on {cls.date:%b %d, %Y} and cannot be assigned.')
+            continue
+        if c2_id and c2_id != cls.coach_2_id and c2_id in on_vac:
+            coach_obj = allowed_coaches[c2_id]
+            coach_name = coach_obj.first_name or coach_obj.username.capitalize()
+            errors.append(f'{cls}: {coach_name} is on vacation on {cls.date:%b %d, %Y} and cannot be assigned.')
             continue
 
         changed_fields = []
@@ -499,3 +531,96 @@ def api_schedule_version(request, gym_slug=None):
     reclaim_unclaimed_releases(gym=gym)
     latest = GymClass.objects.filter(gym=gym).aggregate(latest=Max('updated_at'))['latest']
     return JsonResponse({'version': latest.isoformat() if latest else '0'})
+
+
+@login_required
+@approved_required
+def time_off_view(request):
+    from datetime import date as date_cls
+    from django.db.models import Q
+
+    ctx = _build_base_context(request)
+    gym = request.gym
+    today = timezone.localdate()
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'create')
+        if action == 'delete':
+            vac_id = request.POST.get('vacation_id')
+            vac = get_object_or_404(CoachVacation, pk=vac_id, gym=gym, coach=request.user)
+            if vac.start_date < today:
+                messages.error(request, 'Past or already-started vacations cannot be deleted.')
+            else:
+                label = f'{vac.start_date:%b %d, %Y} – {vac.end_date:%b %d, %Y}'
+                vac.delete()
+                messages.success(request, f'Removed vacation dates ({label}).')
+            return redirect('schedule:time_off')
+
+        raw_start = (request.POST.get('start_date') or '').strip()
+        raw_end = (request.POST.get('end_date') or '').strip()
+        note = (request.POST.get('note') or '').strip()[:255]
+
+        try:
+            start_d = date_cls.fromisoformat(raw_start)
+            end_d = date_cls.fromisoformat(raw_end)
+        except ValueError:
+            messages.error(request, 'Please select valid start and end dates.')
+            return redirect('schedule:time_off')
+
+        if start_d < today:
+            messages.error(request, 'Vacation start date must be today or in the future.')
+            return redirect('schedule:time_off')
+        if end_d < start_d:
+            messages.error(request, 'End date must be on or after the start date.')
+            return redirect('schedule:time_off')
+
+        if action == 'edit':
+            vac_id = request.POST.get('vacation_id')
+            vac = get_object_or_404(CoachVacation, pk=vac_id, gym=gym, coach=request.user)
+            if vac.start_date < today:
+                messages.error(request, 'Past or already-started vacations cannot be edited.')
+                return redirect('schedule:time_off')
+            vac.start_date = start_d
+            vac.end_date = end_d
+            vac.note = note
+            vac.save(update_fields=['start_date', 'end_date', 'note', 'updated_at'])
+            messages.success(request, f'Updated vacation dates to {start_d:%b %d, %Y} – {end_d:%b %d, %Y}.')
+        else:
+            CoachVacation.objects.create(
+                gym=gym,
+                coach=request.user,
+                start_date=start_d,
+                end_date=end_d,
+                note=note,
+            )
+            messages.success(
+                request,
+                f'Vacation saved for {start_d:%b %d, %Y} – {end_d:%b %d, %Y}. You will be marked unavailable for classes during these dates.',
+            )
+
+        overlapping_count = GymClass.objects.filter(
+            gym=gym,
+            date__gte=start_d,
+            date__lte=end_d,
+        ).filter(Q(coach_1=request.user) | Q(coach_2=request.user)).count()
+        if overlapping_count:
+            messages.info(
+                request,
+                f'Heads up: you are currently assigned to {overlapping_count} class(es) during those dates. Please release them on My Classes.',
+            )
+        return redirect('schedule:time_off')
+
+    all_vacations = list(CoachVacation.objects.filter(gym=gym, coach=request.user))
+    upcoming_vacations = [v for v in all_vacations if v.end_date >= today]
+    past_vacations = [v for v in reversed(all_vacations) if v.end_date < today]
+
+    ctx.update(
+        {
+            'active_view': 'time_off',
+            'today': today,
+            'today_iso': today.isoformat(),
+            'upcoming_vacations': upcoming_vacations,
+            'past_vacations': past_vacations,
+        }
+    )
+    return render(request, 'schedule/time_off.html', ctx)

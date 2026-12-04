@@ -125,6 +125,12 @@
             <span>&#128339;</span>
             <span>Past Schedules</span>
           </a>
+
+          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'time_off' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
+             href="{% url 'schedule:time_off' %}">
+            <span>&#127796;</span>
+            <span>Vacation &amp; Time Off</span>
+          </a>
           {% else %}
           <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'my_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
              href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
@@ -145,6 +151,12 @@
             <span>&#128467;</span>
             <span>Full Gym Schedule</span>
           </a>
+
+          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'time_off' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
+             href="{% url 'schedule:time_off' %}">
+            <span>&#127796;</span>
+            <span>Vacation &amp; Time Off</span>
+          </a>
           {% endif %}
         </nav>
 
@@ -156,6 +168,9 @@
           </a>
           <a href="{% url 'gyms:admin_coaches' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
             Manage Coaches
+          </a>
+          <a href="{% url 'gyms:admin_availability' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
+            Coach Availability
           </a>
           <a href="{% url 'gyms:admin_dashboard' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
             Gym &amp; Class Settings
@@ -170,7 +185,7 @@
       </aside>
 
       <main class="flex-1 p-4 sm:p-6 min-w-0">
-        {% if active_view != 'past_schedules' and active_view != 'gym_admin' %}
+        {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' %}
         <!-- Rolling 4-Week Selector Bar -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-5" aria-label="Rolling 4-Week Selector">
           {% for w in weeks %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Vacation & Time Off · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-f45navy">
+        Vacation &amp; Time Off
+      </h1>
+      <p class="text-sm text-slate-600 mt-1">
+        Submit upcoming vacation dates. Submissions are automatically approved, and you will be marked unavailable for classes during those dates (inclusive).
+      </p>
+    </div>
+  </div>
+
+  <!-- Submit Vacation Form -->
+  <div class="bg-white/75 backdrop-blur-xl border border-white/80 rounded-2xl p-5 sm:p-6 shadow-md">
+    <h2 class="text-sm font-extrabold uppercase tracking-wider text-f45navy mb-4">Submit New Vacation Dates</h2>
+    <form method="post" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create" />
+
+      <div class="sm:col-span-3">
+        <label for="vac-start-date" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Start Date</label>
+        <input id="vac-start-date" name="start_date" type="date" min="{{ today_iso }}" required
+               class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-f45navy" />
+      </div>
+
+      <div class="sm:col-span-3">
+        <label for="vac-end-date" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">End Date</label>
+        <input id="vac-end-date" name="end_date" type="date" min="{{ today_iso }}" required
+               class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-f45navy" />
+      </div>
+
+      <div class="sm:col-span-4">
+        <label for="vac-note" class="block text-xs font-bold uppercase tracking-wide text-f45navy mb-1">Note (Optional)</label>
+        <input id="vac-note" name="note" type="text" maxlength="255" placeholder="e.g. Travelling, personal time off"
+               class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-f45navy" />
+      </div>
+
+      <div class="sm:col-span-2">
+        <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-f45navy hover:opacity-95 text-white text-xs font-bold uppercase tracking-wide shadow-sm transition cursor-pointer">
+          Save Dates
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Upcoming Vacations -->
+  <div class="bg-white/75 backdrop-blur-xl border border-white/80 rounded-2xl p-5 sm:p-6 shadow-md">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-f45navy">Upcoming Scheduled Time Off</h2>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-f45navy/10 text-f45navy">{{ upcoming_vacations|length }}</span>
+    </div>
+
+    {% if upcoming_vacations %}
+      <div class="space-y-3">
+        {% for vac in upcoming_vacations %}
+          <div class="rounded-xl border border-slate-200/80 bg-white/90 p-4 flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-extrabold text-f45navy">
+                    {{ vac.start_date|date:"M j, Y" }} &ndash; {{ vac.end_date|date:"M j, Y" }}
+                  </span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    Approved &middot; {{ vac.day_count }} day{{ vac.day_count|pluralize }}
+                  </span>
+                </div>
+                {% if vac.note %}
+                  <p class="text-xs text-slate-600 mt-1">{{ vac.note }}</p>
+                {% endif %}
+              </div>
+
+              {% if vac.start_date >= today %}
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button"
+                          onclick="document.getElementById('edit-vac-{{ vac.id }}').classList.toggle('hidden')"
+                          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-f45navy transition cursor-pointer">
+                    Edit
+                  </button>
+                  <form method="post" onsubmit="return confirm('Delete this vacation entry?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete" />
+                    <input type="hidden" name="vacation_id" value="{{ vac.id }}" />
+                    <button type="submit"
+                            class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-red-700 transition cursor-pointer">
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              {% endif %}
+            </div>
+
+            {% if vac.start_date >= today %}
+              <form id="edit-vac-{{ vac.id }}" method="post" class="hidden pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit" />
+                <input type="hidden" name="vacation_id" value="{{ vac.id }}" />
+                <div class="sm:col-span-3">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Start Date</label>
+                  <input name="start_date" type="date" min="{{ today_iso }}" value="{{ vac.start_date|date:'Y-m-d' }}" required
+                         class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">End Date</label>
+                  <input name="end_date" type="date" min="{{ today_iso }}" value="{{ vac.end_date|date:'Y-m-d' }}" required
+                         class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs" />
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Note</label>
+                  <input name="note" type="text" maxlength="255" value="{{ vac.note }}"
+                         class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs" />
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="submit" class="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                    Update
+                  </button>
+                </div>
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">You have no upcoming vacation dates scheduled.</p>
+    {% endif %}
+  </div>
+
+  {% if past_vacations %}
+    <div class="bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-5 shadow-sm">
+      <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Past Time Off</h2>
+      <div class="space-y-2">
+        {% for vac in past_vacations %}
+          <div class="flex items-center justify-between text-xs text-slate-600 py-1.5 border-b border-slate-100 last:border-b-0">
+            <span class="font-semibold">{{ vac.start_date|date:"M j, Y" }} &ndash; {{ vac.end_date|date:"M j, Y" }}</span>
+            <span>{{ vac.note|default:"—" }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  (function () {
+    const startInput = document.getElementById('vac-start-date');
+    const endInput = document.getElementById('vac-end-date');
+    if (startInput && endInput) {
+      startInput.addEventListener('change', function () {
+        if (startInput.value) {
+          endInput.min = startInput.value;
+          if (!endInput.value || endInput.value < startInput.value) {
+            endInput.value = startInput.value;
+          }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,4 +1,5 @@
-from datetime import datetime
+import calendar
+from datetime import date, datetime
 from functools import wraps
 
 from django.contrib import messages
@@ -7,15 +8,16 @@ from django.contrib.auth.models import User
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from platform_dashboard.services import send_invitation_email
 from schedule.models import ClassTemplate, DAY_CHOICES, GymClass, ScheduleAuditLog, TIME_TO_ROW_ORDER
-from schedule.services import get_rolling_weeks, sync_rolling_window
+from schedule.services import get_coach_vacation_on_date, get_rolling_weeks, get_vacation_user_ids_by_date, sync_rolling_window
 
 from .forms import ClassTemplateForm, GymBrandingForm, GymConfigurationForm, InviteMemberForm
-from .models import Gym, GymBranding, GymConfiguration, GymInvitation, GymMembership
+from .models import CoachVacation, Gym, GymBranding, GymConfiguration, GymInvitation, GymMembership
 from .tenancy import SESSION_ACTIVE_GYM_KEY, get_default_gym_for_user, get_gym_and_membership
 
 
@@ -236,17 +238,37 @@ def gym_admin_classes_view(request, gym_slug=None):
         c1_id = request.POST.get('coach_1') or None
         c2_id = request.POST.get('coach_2') or None
 
-        allowed_users = set(
-            User.objects.filter(
+        allowed_users = {
+            u.id: u
+            for u in User.objects.filter(
                 gym_memberships__gym=gym,
                 gym_memberships__status=GymMembership.STATUS_ACTIVE,
-            ).values_list('id', flat=True)
-        )
+            )
+        }
         c1 = int(c1_id) if c1_id and int(c1_id) in allowed_users else None
         c2 = int(c2_id) if c2_id and int(c2_id) in allowed_users else None
 
+        vac_errors = []
+        if c1 and c1 != cls.coach_1_id:
+            vac1 = get_coach_vacation_on_date(gym, allowed_users[c1], cls.date)
+            if vac1 is not None:
+                c1_name = allowed_users[c1].first_name or allowed_users[c1].username.capitalize()
+                vac_errors.append(
+                    f'{c1_name} is on vacation ({vac1.start_date:%b %d, %Y} – {vac1.end_date:%b %d, %Y}) and cannot be assigned on {cls.date:%b %d, %Y}.'
+                )
+        if c2 and c2 != cls.coach_2_id:
+            vac2 = get_coach_vacation_on_date(gym, allowed_users[c2], cls.date)
+            if vac2 is not None:
+                c2_name = allowed_users[c2].first_name or allowed_users[c2].username.capitalize()
+                vac_errors.append(
+                    f'{c2_name} is on vacation ({vac2.start_date:%b %d, %Y} – {vac2.end_date:%b %d, %Y}) and cannot be assigned on {cls.date:%b %d, %Y}.'
+                )
+
         if c1 and c2 and c1 == c2:
             messages.error(request, 'Coach 1 and Coach 2 cannot be the same coach.')
+        elif vac_errors:
+            for err in vac_errors:
+                messages.error(request, err)
         else:
             cls.coach_1_id = c1
             cls.coach_2_id = c2
@@ -274,7 +296,10 @@ def gym_admin_classes_view(request, gym_slug=None):
             messages.success(request, f'Updated coach assignments for {cls}.')
         return redirect(f'{request.path}?week={selected_week["week_key"]}')
 
-    week_classes = GymClass.objects.filter(gym=gym, week_start=selected_week['week_start']).select_related('coach_1', 'coach_2')
+    week_classes = list(GymClass.objects.filter(gym=gym, week_start=selected_week['week_start']).select_related('coach_1', 'coach_2'))
+    vac_by_date = get_vacation_user_ids_by_date(gym, [c.date for c in week_classes])
+    for c in week_classes:
+        c.vacation_coach_ids = vac_by_date.get(c.date, set())
     coaches = User.objects.filter(
         gym_memberships__gym=gym,
         gym_memberships__status=GymMembership.STATUS_ACTIVE,
@@ -323,5 +348,113 @@ def gym_admin_branding_view(request, gym_slug=None):
             'gym': gym,
             'b_form': b_form,
             'c_form': c_form,
+        },
+    )
+
+
+@login_required
+@gym_admin_required
+def gym_admin_availability_view(request, gym_slug=None):
+    gym = request.gym
+    today = timezone.localdate()
+
+    raw_month = (request.GET.get('month') or '').strip()
+    target_year, target_month = today.year, today.month
+    if raw_month and '-' in raw_month:
+        parts = raw_month.split('-', 1)
+        if parts[0].isdigit() and parts[1].isdigit():
+            y, m = int(parts[0]), int(parts[1])
+            if 1 <= m <= 12 and 2020 <= y <= 2100:
+                target_year, target_month = y, m
+
+    if target_month == 1:
+        prev_month = f'{target_year - 1}-12'
+    else:
+        prev_month = f'{target_year}-{target_month - 1:02d}'
+    if target_month == 12:
+        next_month = f'{target_year + 1}-01'
+    else:
+        next_month = f'{target_year}-{target_month + 1:02d}'
+
+    month_label = date(target_year, target_month, 1).strftime('%B %Y')
+
+    memberships = list(
+        GymMembership.objects.filter(gym=gym, status=GymMembership.STATUS_ACTIVE)
+        .select_related('user', 'user__profile')
+        .order_by('user__first_name', 'user__username')
+    )
+    membership_by_user = {m.user_id: m for m in memberships}
+
+    coach_filter = (request.GET.get('coach') or 'all').strip()
+    selected_coach_id = int(coach_filter) if coach_filter.isdigit() and int(coach_filter) in membership_by_user else None
+
+    upcoming_qs = CoachVacation.objects.filter(gym=gym, end_date__gte=today).select_related('coach')
+    if selected_coach_id:
+        upcoming_qs = upcoming_qs.filter(coach_id=selected_coach_id)
+
+    upcoming_vacations = []
+    for v in upcoming_qs:
+        m = membership_by_user.get(v.coach_id)
+        v.coach_display_name = m.display_name if m else (v.coach.first_name or v.coach.username)
+        v.coach_color = m.coach_color if m else '#063F36'
+        upcoming_vacations.append(v)
+
+    cal = calendar.Calendar(firstweekday=0)
+    month_weeks_raw = cal.monthdatescalendar(target_year, target_month)
+    grid_start = month_weeks_raw[0][0]
+    grid_end = month_weeks_raw[-1][-1]
+
+    month_vac_qs = CoachVacation.objects.filter(
+        gym=gym,
+        start_date__lte=grid_end,
+        end_date__gte=grid_start,
+    ).select_related('coach')
+    if selected_coach_id:
+        month_vac_qs = month_vac_qs.filter(coach_id=selected_coach_id)
+    month_vacs = list(month_vac_qs)
+
+    calendar_weeks = []
+    for week_dates in month_weeks_raw:
+        week_cells = []
+        for d in week_dates:
+            day_coaches = []
+            seen_ids = set()
+            for v in month_vacs:
+                if v.start_date <= d <= v.end_date and v.coach_id not in seen_ids:
+                    seen_ids.add(v.coach_id)
+                    m = membership_by_user.get(v.coach_id)
+                    day_coaches.append(
+                        {
+                            'name': m.display_name if m else (v.coach.first_name or v.coach.username),
+                            'color': m.coach_color if m else '#063F36',
+                            'note': v.note,
+                        }
+                    )
+            week_cells.append(
+                {
+                    'date': d,
+                    'in_month': d.month == target_month,
+                    'is_today': d == today,
+                    'coaches': day_coaches,
+                }
+            )
+        calendar_weeks.append(week_cells)
+
+    return render(
+        request,
+        'gyms/admin_availability.html',
+        {
+            'active_view': 'gym_admin',
+            'is_owner': True,
+            'gym': gym,
+            'today': today,
+            'month_param': f'{target_year}-{target_month:02d}',
+            'month_label': month_label,
+            'prev_month': prev_month,
+            'next_month': next_month,
+            'memberships': memberships,
+            'selected_coach_id': selected_coach_id,
+            'calendar_weeks': calendar_weeks,
+            'upcoming_vacations': upcoming_vacations,
         },
     )

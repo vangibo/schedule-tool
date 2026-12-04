@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Coach Availability · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div>
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-f45navy">
+        Coach Availability &amp; Time Off
+      </h1>
+      <p class="text-sm text-slate-600 mt-1">
+        View upcoming coach vacations across {{ gym.name }} to spot staffing gaps early.
+      </p>
+    </div>
+
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="month" value="{{ month_param }}" />
+      <label for="coach-filter" class="text-xs font-bold uppercase tracking-wide text-f45navy">Filter by Coach:</label>
+      <select id="coach-filter" name="coach" onchange="this.form.submit()"
+              class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-f45navy shadow-xs">
+        <option value="all" {% if not selected_coach_id %}selected{% endif %}>All Coaches</option>
+        {% for m in memberships %}
+          <option value="{{ m.user_id }}" {% if selected_coach_id == m.user_id %}selected{% endif %}>
+            {{ m.display_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <!-- Monthly Calendar View -->
+  <div class="bg-white/80 backdrop-blur-xl border border-white/90 rounded-2xl p-4 sm:p-6 shadow-md">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <a href="?month={{ prev_month }}&coach={% if selected_coach_id %}{{ selected_coach_id }}{% else %}all{% endif %}"
+         class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-f45navy transition">
+        &larr; Prev
+      </a>
+      <h2 class="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wide text-f45navy">
+        {{ month_label }}
+      </h2>
+      <a href="?month={{ next_month }}&coach={% if selected_coach_id %}{{ selected_coach_id }}{% else %}all{% endif %}"
+         class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-f45navy transition">
+        Next &rarr;
+      </a>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] border-collapse table-fixed">
+        <thead>
+          <tr class="bg-f45navy text-white text-[11px] font-bold uppercase tracking-wider">
+            <th class="py-2 px-2 text-left rounded-tl-xl">Mon</th>
+            <th class="py-2 px-2 text-left">Tue</th>
+            <th class="py-2 px-2 text-left">Wed</th>
+            <th class="py-2 px-2 text-left">Thu</th>
+            <th class="py-2 px-2 text-left">Fri</th>
+            <th class="py-2 px-2 text-left">Sat</th>
+            <th class="py-2 px-2 text-left rounded-tr-xl">Sun</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for week in calendar_weeks %}
+            <tr class="border-b border-slate-200/80">
+              {% for cell in week %}
+                <td class="align-top p-1.5 h-24 border-r border-slate-100 last:border-r-0 {% if not cell.in_month %}bg-slate-50/70 text-slate-400{% elif cell.is_today %}bg-amber-50/60{% else %}bg-white/90{% endif %}">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-bold {% if cell.is_today %}px-1.5 py-0.5 rounded-md bg-f45red text-white{% elif cell.in_month %}text-slate-700{% else %}text-slate-400{% endif %}">
+                      {{ cell.date.day }}
+                    </span>
+                    {% if cell.coaches %}
+                      <span class="text-[10px] font-bold text-slate-400">{{ cell.coaches|length }} off</span>
+                    {% endif %}
+                  </div>
+                  <div class="space-y-1">
+                    {% for c in cell.coaches %}
+                      <div class="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold text-slate-900 bg-slate-100 border border-slate-200 truncate"
+                           title="{{ c.name }}{% if c.note %} — {{ c.note }}{% endif %}">
+                        <span class="w-2 h-2 rounded-xs shrink-0" style="background:{{ c.color }}"></span>
+                        <span class="truncate">{{ c.name }}</span>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Consolidated Upcoming Absences Overview -->
+  <div class="bg-white/80 backdrop-blur-xl border border-white/90 rounded-2xl p-5 sm:p-6 shadow-md">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-f45navy">
+        Upcoming Coach Absences
+      </h2>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-f45navy/10 text-f45navy">
+        {{ upcoming_vacations|length }} record{{ upcoming_vacations|length|pluralize }}
+      </span>
+    </div>
+
+    {% if upcoming_vacations %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pr-4">Coach</th>
+              <th class="py-2.5 px-4">Start Date</th>
+              <th class="py-2.5 px-4">End Date</th>
+              <th class="py-2.5 px-4">Days</th>
+              <th class="py-2.5 pl-4">Note</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for vac in upcoming_vacations %}
+              <tr>
+                <td class="py-2.5 pr-4 font-bold text-slate-900">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ vac.coach_color }}"></span>
+                    {{ vac.coach_display_name }}
+                  </span>
+                </td>
+                <td class="py-2.5 px-4 text-slate-700">{{ vac.start_date|date:"M j, Y" }}</td>
+                <td class="py-2.5 px-4 text-slate-700">{{ vac.end_date|date:"M j, Y" }}</td>
+                <td class="py-2.5 px-4">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {{ vac.day_count }} day{{ vac.day_count|pluralize }}
+                  </span>
+                </td>
+                <td class="py-2.5 pl-4 text-slate-600">{{ vac.note|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">No upcoming coach vacations found{% if selected_coach_id %} for this coach{% endif %}.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

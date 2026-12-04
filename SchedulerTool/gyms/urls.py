@@ -12,5 +12,6 @@ urlpatterns = [
     path('manage/templates/', views.gym_admin_templates_view, name='admin_templates'),
     path('manage/templates/<int:template_id>/delete/', views.gym_admin_template_delete_view, name='admin_template_delete'),
     path('manage/classes/', views.gym_admin_classes_view, name='admin_classes'),
+    path('manage/availability/', views.gym_admin_availability_view, name='admin_availability'),
     path('manage/branding/', views.gym_admin_branding_view, name='admin_branding'),
 ]

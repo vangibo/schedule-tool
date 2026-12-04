@@ -118,7 +118,7 @@
                                   class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
                             <option value="" data-color="#cbd5e1">-- Open --</option>
                             {% for u in gym_coaches %}
-                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}</option>
                             {% endfor %}
                           </select>
                         {% else %}
@@ -161,7 +161,7 @@
                                   class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
                             <option value="" data-color="#cbd5e1">-- Open --</option>
                             {% for u in gym_coaches %}
-                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                              <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}</option>
                             {% endfor %}
                           </select>
                         {% else %}
@@ -224,7 +224,7 @@
                                 class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
                           <option value="" data-color="#cbd5e1">-- Open --</option>
                           {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}</option>
                           {% endfor %}
                         </select>
                       {% else %}
@@ -246,7 +246,7 @@
                                 class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
                           <option value="" data-color="#cbd5e1">-- Open --</option>
                           {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}</option>
                           {% endfor %}
                         </select>
                       {% else %}
@@ -288,7 +288,7 @@
                                 class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
                           <option value="" data-color="#cbd5e1">-- Open --</option>
                           {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}</option>
                           {% endfor %}
                         </select>
                       {% else %}
@@ -325,7 +325,7 @@
                                 class="admin-coach-select flex-1 min-w-0 bg-transparent text-xs font-bold rounded px-1 py-1 border border-slate-300/70 focus:outline-none focus:ring-1 focus:ring-f45navy cursor-pointer">
                           <option value="" data-color="#cbd5e1">-- Open --</option>
                           {% for u in gym_coaches %}
-                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                            <option value="{{ u.id }}" data-color="{{ u.gym_color }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>{{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}</option>
                           {% endfor %}
                         </select>
                       {% else %}

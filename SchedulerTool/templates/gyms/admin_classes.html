@@ -36,7 +36,9 @@
               <select name="coach_1" class="border border-slate-300 rounded-lg px-2 py-1 text-xs">
                 <option value="">-- Open --</option>
                 {% for u in coaches %}
-                  <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                  <option value="{{ u.id }}" {% if cls.coach_1_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %}disabled{% endif %}>
+                    {{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_1_id != u.id %} (On Vacation){% endif %}
+                  </option>
                 {% endfor %}
               </select>
             </td>
@@ -44,7 +46,9 @@
               <select name="coach_2" class="border border-slate-300 rounded-lg px-2 py-1 text-xs">
                 <option value="">-- Open --</option>
                 {% for u in coaches %}
-                  <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>
+                  <option value="{{ u.id }}" {% if cls.coach_2_id == u.id %}selected{% endif %} {% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %}disabled{% endif %}>
+                    {{ u.first_name|default:u.username }}{% if u.id in cls.vacation_coach_ids and cls.coach_2_id != u.id %} (On Vacation){% endif %}
+                  </option>
                 {% endfor %}
               </select>
             </td>

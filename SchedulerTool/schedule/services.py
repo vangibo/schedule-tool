@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from gyms.models import Gym, GymMembership
+from gyms.models import CoachVacation, Gym, GymMembership
 from gyms.tenancy import PILOT_GYM_SLUG
 from .models import ClassTemplate, GymClass, ScheduleAuditLog
 from .notifications import notify_coverage_event
@@ -122,11 +122,22 @@ def sync_rolling_window(gym=None):
         return weeks
 
     existing_weeks = set(GymClass.objects.filter(gym=gym).values_list('week_start', flat=True).distinct())
+    missing_dates = [
+        w['week_start'] + timedelta(days=tpl.day_of_week)
+        for w in weeks
+        if w['week_start'] not in existing_weeks
+        for tpl in templates
+    ]
+    vac_by_date = get_vacation_user_ids_by_date(gym, missing_dates)
+
     to_create = []
     for w in weeks:
         if w['week_start'] not in existing_weeks:
             for tpl in templates:
                 class_date = w['week_start'] + timedelta(days=tpl.day_of_week)
+                on_vac = vac_by_date.get(class_date, set())
+                c1 = None if (tpl.default_coach_1_id and tpl.default_coach_1_id in on_vac) else tpl.default_coach_1
+                c2 = None if (tpl.default_coach_2_id and tpl.default_coach_2_id in on_vac) else tpl.default_coach_2
                 to_create.append(
                     GymClass(
                         gym=gym,
@@ -137,8 +148,8 @@ def sync_rolling_window(gym=None):
                         time_label=tpl.time_label,
                         class_name=tpl.class_name,
                         template=tpl,
-                        coach_1=tpl.default_coach_1,
-                        coach_2=tpl.default_coach_2,
+                        coach_1=c1,
+                        coach_2=c2,
                     )
                 )
 
@@ -217,7 +228,8 @@ def reclaim_unclaimed_releases(gym=None, now=None):
             original_coach = getattr(cls, rel_field)
             if getattr(cls, coach_field) is None and original_coach is not None:
                 other_field = 'coach_2' if slot_index == 0 else 'coach_1'
-                if getattr(cls, other_field) != original_coach:
+                on_vacation = get_coach_vacation_on_date(cls.gym, original_coach, cls.date) is not None
+                if getattr(cls, other_field) != original_coach and not on_vacation:
                     setattr(cls, coach_field, original_coach)
                     setattr(cls, open_field, False)
                     updated_fields.extend([coach_field, open_field])
@@ -237,6 +249,41 @@ def reclaim_unclaimed_releases(gym=None, now=None):
             cls.save(update_fields=list(dict.fromkeys(updated_fields)))
 
     return reassigned_count
+
+
+def get_coach_vacation_on_date(gym, user, target_date):
+    """Return the CoachVacation covering `target_date` (inclusive) for `user` in `gym`, or None."""
+    if not gym or not user or not getattr(user, 'is_authenticated', False) or not target_date:
+        return None
+    return (
+        CoachVacation.objects.filter(
+            gym=gym,
+            coach=user,
+            start_date__lte=target_date,
+            end_date__gte=target_date,
+        )
+        .order_by('start_date')
+        .first()
+    )
+
+
+def get_vacation_user_ids_by_date(gym, dates):
+    """Return a dict mapping each date in `dates` to the set of coach user IDs on vacation."""
+    dates_list = sorted({d for d in dates if d is not None})
+    result = {d: set() for d in dates_list}
+    if not gym or not dates_list:
+        return result
+    min_date, max_date = dates_list[0], dates_list[-1]
+    vacations = CoachVacation.objects.filter(
+        gym=gym,
+        start_date__lte=max_date,
+        end_date__gte=min_date,
+    ).values_list('coach_id', 'start_date', 'end_date')
+    for coach_id, start_d, end_d in vacations:
+        for d in dates_list:
+            if start_d <= d <= end_d:
+                result[d].add(coach_id)
+    return result
 
 
 def is_coach_user(user, gym=None):
@@ -360,6 +407,14 @@ def claim_position(user, class_id, slot_index, gym=None):
 
     if not is_coach_user(user, gym=cls.gym):
         return False, 'Only active members of this gym can claim available classes.'
+
+    vacation = get_coach_vacation_on_date(cls.gym, user, cls.date)
+    if vacation is not None:
+        return (
+            False,
+            f'You cannot claim this shift because you have scheduled vacation from '
+            f'{vacation.start_date:%b %d, %Y} to {vacation.end_date:%b %d, %Y}.',
+        )
 
     field = 'coach_1' if slot_index == 0 else 'coach_2'
     other_field = 'coach_2' if slot_index == 0 else 'coach_1'

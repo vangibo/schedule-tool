@@ -355,3 +355,221 @@ class ScheduleWorkflowTests(TestCase):
         cls.refresh_from_db()
         self.assertEqual(cls.coach_1, vanessa)
         self.assertIsNone(cls.coach_2)
+
+
+class CoachVacationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_schedule')
+
+    def test_coach_submit_edit_delete_vacation_and_permissions(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from gyms.models import CoachVacation, GymMembership
+
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        today = timezone.localdate()
+        start_d = today + timedelta(days=5)
+        end_d = today + timedelta(days=8)
+
+        self.client.force_login(vanessa)
+        resp_get = self.client.get(reverse('schedule:time_off'))
+        self.assertEqual(resp_get.status_code, 200)
+        self.assertContains(resp_get, 'Vacation &amp; Time Off')
+
+        # Submit new vacation
+        resp_create = self.client.post(
+            reverse('schedule:time_off'),
+            {
+                'action': 'create',
+                'start_date': start_d.isoformat(),
+                'end_date': end_d.isoformat(),
+                'note': 'Family trip',
+            },
+        )
+        self.assertEqual(resp_create.status_code, 302)
+        vac = CoachVacation.objects.get(coach=vanessa)
+        self.assertEqual(vac.start_date, start_d)
+        self.assertEqual(vac.end_date, end_d)
+        self.assertEqual(vac.note, 'Family trip')
+
+        # Edit vacation
+        new_end = today + timedelta(days=10)
+        resp_edit = self.client.post(
+            reverse('schedule:time_off'),
+            {
+                'action': 'edit',
+                'vacation_id': vac.id,
+                'start_date': start_d.isoformat(),
+                'end_date': new_end.isoformat(),
+                'note': 'Extended trip',
+            },
+        )
+        self.assertEqual(resp_edit.status_code, 302)
+        vac.refresh_from_db()
+        self.assertEqual(vac.end_date, new_end)
+        self.assertEqual(vac.note, 'Extended trip')
+
+        # Another coach cannot edit or delete vanessa's vacation
+        self.client.force_login(vantest)
+        resp_other_del = self.client.post(
+            reverse('schedule:time_off'),
+            {'action': 'delete', 'vacation_id': vac.id},
+        )
+        self.assertEqual(resp_other_del.status_code, 404)
+        self.assertTrue(CoachVacation.objects.filter(pk=vac.id).exists())
+
+        # Non-admin coach cannot access owner Coach Availability dashboard
+        self.assertEqual(self.client.get(reverse('gyms:admin_availability')).status_code, 403)
+
+        # Vanessa can delete her future vacation
+        self.client.force_login(vanessa)
+        resp_del = self.client.post(
+            reverse('schedule:time_off'),
+            {'action': 'delete', 'vacation_id': vac.id},
+        )
+        self.assertEqual(resp_del.status_code, 302)
+        self.assertFalse(CoachVacation.objects.filter(pk=vac.id).exists())
+
+    def test_vacation_boundaries_and_scheduling_enforcement(self):
+        from datetime import timedelta
+        from gyms.models import CoachVacation, Gym
+        from gyms.tenancy import PILOT_GYM_SLUG
+
+        gym = Gym.objects.get(slug=PILOT_GYM_SLUG)
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+
+        # Pick 3 consecutive dates from existing classes
+        classes = list(GymClass.objects.filter(gym=gym).order_by('date', 'row_order'))
+        distinct_dates = sorted({c.date for c in classes})
+        self.assertGreaterEqual(len(distinct_dates), 5)
+
+        d_before = distinct_dates[1]
+        d_start = distinct_dates[2]
+        d_end = distinct_dates[3]
+        d_after = distinct_dates[4]
+
+        CoachVacation.objects.create(
+            gym=gym,
+            coach=vantest,
+            start_date=d_start,
+            end_date=d_end,
+            note='Holiday',
+        )
+
+        # Ensure open slots on d_before, d_start, d_end, d_after
+        c_before = GymClass.objects.filter(gym=gym, date=d_before).first()
+        c_start = GymClass.objects.filter(gym=gym, date=d_start).first()
+        c_end = GymClass.objects.filter(gym=gym, date=d_end).first()
+        c_after = GymClass.objects.filter(gym=gym, date=d_after).first()
+
+        for c in (c_before, c_start, c_end, c_after):
+            c.coach_1 = vanessa
+            c.coach_2 = None
+            c.coach_2_open_to_release = False
+            c.released_by_2 = None
+            c.save(update_fields=['coach_1', 'coach_2', 'coach_2_open_to_release', 'released_by_2'])
+
+        # 1) Claiming on start_date and end_date (inclusive) MUST fail
+        ok_start, msg_start = claim_position(vantest, c_start.id, 1)
+        self.assertFalse(ok_start)
+        self.assertIn('scheduled vacation', msg_start)
+
+        ok_end, msg_end = claim_position(vantest, c_end.id, 1)
+        self.assertFalse(ok_end)
+        self.assertIn('scheduled vacation', msg_end)
+
+        # 2) Claiming BEFORE start_date and AFTER end_date MUST succeed
+        ok_before, _ = claim_position(vantest, c_before.id, 1)
+        self.assertTrue(ok_before)
+        ok_after, _ = claim_position(vantest, c_after.id, 1)
+        self.assertTrue(ok_after)
+
+        # 3) Owner inline assignment, bulk assignment, and Assign Coaches view MUST reject vantest on d_start
+        self.client.force_login(owner)
+        inline_resp = self.client.post(
+            reverse('schedule:admin_assign_coach', args=[c_start.id, 1]),
+            {'coach_id': vantest.id},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(inline_resp.status_code, 400)
+        self.assertFalse(inline_resp.json()['ok'])
+        self.assertIn('vacation', inline_resp.json()['error'].lower())
+        c_start.refresh_from_db()
+        self.assertIsNone(c_start.coach_2)
+
+        bulk_resp = self.client.post(
+            reverse('schedule:admin_bulk_assign'),
+            {
+                f'coach_1_{c_start.id}': vanessa.id,
+                f'coach_2_{c_start.id}': vantest.id,
+            },
+        )
+        self.assertEqual(bulk_resp.status_code, 302)
+        c_start.refresh_from_db()
+        self.assertIsNone(c_start.coach_2)
+
+        classes_resp = self.client.post(
+            reverse('gyms:admin_classes'),
+            {
+                'class_id': c_start.id,
+                'coach_1': vanessa.id,
+                'coach_2': vantest.id,
+            },
+        )
+        self.assertEqual(classes_resp.status_code, 302)
+        c_start.refresh_from_db()
+        self.assertIsNone(c_start.coach_2)
+
+        # 4) Owner Coach Availability dashboard renders the vacation & filters by coach
+        avail_resp = self.client.get(
+            f"{reverse('gyms:admin_availability')}?month={d_start:%Y-%m}&coach={vantest.id}"
+        )
+        self.assertEqual(avail_resp.status_code, 200)
+        self.assertContains(avail_resp, 'Holiday')
+
+    def test_vacation_multi_gym_isolation(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from gyms.models import CoachVacation, Gym, GymMembership
+
+        gym_a = Gym.objects.create(name='Gym Alpha', slug='gym-alpha', status=Gym.STATUS_ACTIVE)
+        gym_b = Gym.objects.create(name='Gym Beta', slug='gym-beta', status=Gym.STATUS_ACTIVE)
+
+        coach = User.objects.create_user(username='multigymcoach', password='pw', first_name='Multi')
+        owner_b = User.objects.create_user(username='ownerb', password='pw', first_name='OwnerB')
+
+        GymMembership.objects.create(gym=gym_a, user=coach, role=GymMembership.ROLE_COACH, status=GymMembership.STATUS_ACTIVE)
+        GymMembership.objects.create(gym=gym_b, user=coach, role=GymMembership.ROLE_COACH, status=GymMembership.STATUS_ACTIVE)
+        GymMembership.objects.create(gym=gym_b, user=owner_b, role=GymMembership.ROLE_ADMIN, status=GymMembership.STATUS_ACTIVE)
+
+        today = timezone.localdate()
+        CoachVacation.objects.create(
+            gym=gym_a,
+            coach=coach,
+            start_date=today,
+            end_date=today + timedelta(days=2),
+            note='Gym A only trip',
+        )
+
+        # In Gym B, coach is NOT on vacation and can claim a class on today
+        cls_b = GymClass.objects.create(
+            gym=gym_b,
+            week_start=today,
+            date=today,
+            day_of_week=today.weekday(),
+            row_order=1,
+            time_label='5:30 AM',
+            coach_1=None,
+        )
+        ok_b, msg_b = claim_position(coach, cls_b.id, 0, gym=gym_b)
+        self.assertTrue(ok_b, msg_b)
+
+        # Owner of Gym B cannot see Gym A's vacation on Coach Availability
+        self.client.force_login(owner_b)
+        resp_b = self.client.get(reverse('gyms:admin_availability'))
+        self.assertEqual(resp_b.status_code, 200)
+        self.assertNotContains(resp_b, 'Gym A only trip')

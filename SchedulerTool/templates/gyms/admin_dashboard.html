@@ -10,7 +10,7 @@
   </div>
 
   <!-- Prominent Action Buttons -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
     <a href="{% url 'gyms:admin_templates' %}"
        class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-f45red hover:bg-f45red-dark text-white shadow-md transition">
       <div>
@@ -25,6 +25,15 @@
       <div>
         <div class="text-base font-extrabold tracking-wide">Branding &amp; Settings</div>
         <div class="text-xs text-white/85 mt-0.5">Customize colors, logo, tagline, and shift rules</div>
+      </div>
+      <span class="text-xl font-bold">&rarr;</span>
+    </a>
+
+    <a href="{% url 'gyms:admin_availability' %}"
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white/85 hover:bg-white border border-slate-200 text-f45navy shadow-sm transition">
+      <div>
+        <div class="text-base font-extrabold tracking-wide">Coach Availability</div>
+        <div class="text-xs text-slate-600 mt-0.5">View upcoming coach vacations &amp; monthly calendar</div>
       </div>
       <span class="text-xl font-bold">&rarr;</span>
     </a>

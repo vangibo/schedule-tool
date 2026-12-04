@@ -127,67 +127,92 @@
     {% endfor %}
   </div>
 
-  <!-- Desktop 7-Column Mon-Sun Day Card Grid (Matching Wireframe 2.1 & 7.5) -->
+  <!-- Desktop 7-Column Mon-Sun Day Card Grid (Matching Reference Design) -->
   <div class="hidden md:grid md:grid-cols-7 gap-3 items-start" id="weekly-day-grid">
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.0.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.0.header_label }}</div>
+        <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.mon_fri.0 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.1.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.1.header_label }}</div>
+        <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.mon_fri.1 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.2.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.2.header_label }}</div>
+        <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.mon_fri.2 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.3.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.3.header_label }}</div>
+        <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.mon_fri.3 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.4.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.4.header_label }}</div>
+        <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.mon_fri.4 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.5.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.5.header_label }}</div>
+        <div class="text-[11px] text-slate-400">7:30 AM &ndash; 11 AM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.saturday %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 flex flex-col gap-2.5 min-h-[340px]">
-      <div class="px-1.5 py-1 border-b border-slate-200/80 text-xs font-bold text-slate-900">{{ selected_week.days.6.header_label }}</div>
+    <div class="flex flex-col gap-2.5 min-w-0">
+      <div class="px-1 pb-1">
+        <div class="text-xs font-bold text-slate-900">{{ selected_week.days.6.header_label }}</div>
+        <div class="text-[11px] text-slate-400">7:30 AM &ndash; 11:30 AM</div>
+      </div>
       {% for row in timetable_rows %}{% for cls in row.sunday %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
     </div>
   </div>
 </section>
 
 {% if is_owner %}
-<!-- Click-to-Assign Popover (Matching Wireframe 2.2) -->
-<div id="assign-popover" class="hidden fixed z-50 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 space-y-2.5" role="dialog" aria-modal="false">
-  <div class="flex items-center justify-between gap-2">
-    <div id="assign-popover-title" class="text-xs font-bold text-slate-900 truncate">Who is coaching?</div>
-    <button type="button" id="assign-popover-close" class="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
+<!-- Click-to-Assign Flyout (Matching Reference Design) -->
+<div id="assign-popover" class="hidden fixed z-50 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden" role="dialog" aria-modal="false">
+  <div class="p-3.5 pb-2.5 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div id="assign-popover-title" class="text-xs font-bold text-slate-900 truncate">Who is coaching?</div>
+      <button type="button" id="assign-popover-close" class="text-sm font-bold text-slate-400 hover:text-slate-700 cursor-pointer leading-none">&times;</button>
+    </div>
+    <input id="assign-popover-search" type="text" placeholder="Type a name..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
   </div>
-  <input id="assign-popover-search" type="text" placeholder="Type a name..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15" />
-  <div id="assign-popover-list" class="max-h-56 overflow-y-auto space-y-1">
-    <button type="button" data-coach-id="" data-coach-name="Open" class="assign-coach-option w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-100 text-left text-xs font-semibold text-rose-700 cursor-pointer">
-      <span class="w-5 h-5 rounded-full bg-rose-100 flex items-center justify-center text-[10px] font-bold">?</span>
-      <span>Leave Open (Needs Coach)</span>
-    </button>
+  <div id="assign-popover-list" class="max-h-64 overflow-y-auto px-1.5 pb-1.5 space-y-0.5">
     {% for u in gym_coaches %}
       <button type="button"
               data-coach-id="{{ u.id }}"
               data-coach-name="{{ u.first_name|default:u.username }}"
               data-coach-color="{{ u.gym_color }}"
-              class="assign-coach-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-100 text-left text-xs font-semibold text-slate-800 cursor-pointer">
-        <span class="flex items-center gap-2 min-w-0">
-          <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:{{ u.gym_color }}">
-            {{ u.first_name|default:u.username|slice:":2"|upper }}
-          </span>
-          <span class="truncate">{{ u.first_name|default:u.username }}</span>
+              class="assign-coach-option w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-slate-100 text-left transition cursor-pointer">
+        <span class="w-8 h-8 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-xs font-bold text-slate-800 shrink-0 relative">
+          {{ u.first_name|default:u.username|slice:":2"|upper }}
+          <span class="w-2.5 h-2.5 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:{{ u.gym_color }}"></span>
         </span>
-        <span class="assign-vac-tag hidden text-[10px] font-semibold text-slate-400">On vacation</span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold text-slate-900 truncate">{{ u.first_name|default:u.username }}</span>
+          <span class="assign-status-line block text-xs text-slate-500 truncate">Free at this time</span>
+        </span>
       </button>
     {% endfor %}
+  </div>
+  <div class="border-t border-slate-200 p-2 bg-white">
+    <button type="button" data-coach-id="" data-coach-name="Open" class="assign-coach-option w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-900 cursor-pointer">
+      Offer to all coaches
+    </button>
   </div>
 </div>
 
@@ -284,28 +309,44 @@
       return await resp.json();
     }
 
+    function clearActiveCardHighlight() {
+      document.querySelectorAll('.weekly-class-card.ring-2').forEach((c) => {
+        c.classList.remove('ring-2', 'ring-slate-900');
+      });
+    }
+
     document.querySelectorAll('.assign-slot-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        clearActiveCardHighlight();
         activeTrigger = btn;
+        const card = btn.closest('.weekly-class-card');
+        if (card) card.classList.add('ring-2', 'ring-slate-900');
         const rect = btn.getBoundingClientRect();
         popTitle.textContent = 'Who is coaching ' + btn.dataset.slotLabel + '?';
         popSearch.value = '';
 
         const vacIds = (btn.dataset.vacIds || '').split(',').filter(Boolean);
+        const otherId = btn.dataset.otherId || '';
         popover.querySelectorAll('.assign-coach-option').forEach((opt) => {
           opt.classList.remove('hidden');
           const cid = opt.dataset.coachId;
           const isVac = cid && vacIds.includes(cid);
-          const vacTag = opt.querySelector('.assign-vac-tag');
-          if (vacTag) vacTag.classList.toggle('hidden', !isVac);
-          opt.disabled = !!isVac;
-          opt.classList.toggle('opacity-45', !!isVac);
-          opt.classList.toggle('cursor-not-allowed', !!isVac);
+          const isOtherSlot = cid && otherId && cid === otherId;
+          const statusEl = opt.querySelector('.assign-status-line');
+          if (statusEl) {
+            if (isVac) statusEl.textContent = 'On vacation';
+            else if (isOtherSlot) statusEl.textContent = 'Already coaching this class';
+            else statusEl.textContent = 'Free at this time';
+          }
+          const isDisabled = !!(isVac || isOtherSlot);
+          opt.disabled = isDisabled;
+          opt.classList.toggle('opacity-40', isDisabled);
+          opt.classList.toggle('cursor-not-allowed', isDisabled);
         });
 
         popover.classList.remove('hidden');
-        const top = Math.min(window.innerHeight - popover.offsetHeight - 16, rect.bottom + 6);
+        const top = Math.min(window.innerHeight - popover.offsetHeight - 16, rect.bottom + 8);
         const left = Math.min(window.innerWidth - popover.offsetWidth - 16, Math.max(16, rect.left));
         popover.style.top = top + 'px';
         popover.style.left = left + 'px';
@@ -318,18 +359,22 @@
         const q = popSearch.value.trim().toLowerCase();
         popover.querySelectorAll('.assign-coach-option').forEach((opt) => {
           const name = (opt.dataset.coachName || '').toLowerCase();
-          opt.classList.toggle('hidden', q && !name.includes(q));
+          opt.classList.toggle('hidden', q && opt.dataset.coachId && !name.includes(q));
         });
       });
     }
 
     if (popClose) {
-      popClose.addEventListener('click', () => popover.classList.add('hidden'));
+      popClose.addEventListener('click', () => {
+        popover.classList.add('hidden');
+        clearActiveCardHighlight();
+      });
     }
 
     document.addEventListener('click', (e) => {
       if (popover && !popover.classList.contains('hidden') && !popover.contains(e.target) && !e.target.closest('.assign-slot-btn')) {
         popover.classList.add('hidden');
+        clearActiveCardHighlight();
       }
     });
 

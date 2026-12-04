@@ -5,15 +5,18 @@
 {% block content %}
 <div class="space-y-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">Assign Coaches · {{ selected_week.title }}</h2>
-    <div class="flex items-center gap-2">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Assign Coaches &middot; {{ selected_week.title }}</h1>
+      <p class="text-sm text-slate-500 mt-0.5">{{ selected_week.range_label }}. Coaches on vacation for a class date are marked unavailable.</p>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
       {% for w in weeks %}
-        <a href="?week={{ w.week_key }}" class="px-3 py-1.5 rounded-full text-xs font-bold {% if w.week_key == selected_week.week_key %}bg-f45navy text-white{% else %}bg-white/80 text-f45navy border{% endif %}">{{ w.title }}</a>
+        <a href="?week={{ w.week_key }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border {% if w.week_key == selected_week.week_key %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-200 hover:bg-slate-50{% endif %}">{{ w.title }}</a>
       {% endfor %}
     </div>
   </div>
 
-  <div class="bg-white/80 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-x-auto">
     <table class="min-w-full divide-y divide-slate-200/60 text-sm">
       <thead class="bg-slate-50/70 text-left text-xs font-bold uppercase text-slate-500">
         <tr>

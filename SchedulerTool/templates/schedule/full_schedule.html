@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}{% if is_owner %}Current Schedule{% else %}Full Gym Schedule{% endif %} · O&amp;B Scheduler{% endblock %}
+{% block title %}{% if is_owner %}Weekly Schedule{% else %}Full Studio Schedule{% endif %} · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
 <section>
   <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
     <div>
-      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">
         {% if is_owner %}
-          Current Schedule
+          Weekly Schedule
         {% else %}
-          Weekly Gym Schedule
+          Full Studio Schedule
         {% endif %}
-      </h2>
-      <p class="text-sm text-slate-600 mt-0.5">
+      </h1>
+      <p class="text-sm text-slate-500 mt-0.5">
         {% if is_owner %}
-          Monitor all coach assignments and coverage gaps in real time. Select coaches below and click <strong>Save Changes</strong> when ready.
+          Click any coach dropdown to update assignments, then click <strong>Save Changes</strong>.
         {% else %}
-          Complete weekly timetable. Release your assigned classes or claim any open coaching position.
+          Everyone&apos;s classes at {{ brand.gym_name }}. Release your assigned shifts or claim any open shift.
         {% endif %}
       </p>
     </div>
@@ -24,14 +24,14 @@
     <div class="flex items-center gap-2.5 flex-wrap">
       <form method="get" class="flex items-center gap-2.5 flex-wrap">
         <input type="hidden" name="week" value="{{ selected_week_key }}" />
-        <select name="status" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter by status">
+        <select name="status" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter by status">
           <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
           {% if is_owner %}
-          <option value="needs-coverage" {% if status_filter == 'needs-coverage' %}selected{% endif %}>Needs Coverage (Yellow &amp; Red)</option>
+          <option value="needs-coverage" {% if status_filter == 'needs-coverage' %}selected{% endif %}>Needs Coverage</option>
           {% endif %}
-          <option value="green" {% if status_filter == 'green' %}selected{% endif %}>Fully Staffed (Green)</option>
-          <option value="yellow" {% if status_filter == 'yellow' %}selected{% endif %}>1 Open (Yellow)</option>
-          <option value="red" {% if status_filter == 'red' %}selected{% endif %}>2 Open (Red)</option>
+          <option value="green" {% if status_filter == 'green' %}selected{% endif %}>Covered</option>
+          <option value="yellow" {% if status_filter == 'yellow' %}selected{% endif %}>1 Open</option>
+          <option value="red" {% if status_filter == 'red' %}selected{% endif %}>2 Open</option>
         </select>
       </form>
       {% if is_owner %}
@@ -39,27 +39,52 @@
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}" />
         <button type="submit" id="btn-save-schedule"
-                class="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition whitespace-nowrap flex items-center gap-1.5">
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
           <span>&#10003;</span>
           <span id="save-btn-label">Save Changes</span>
         </button>
       </form>
       <button type="button" id="btn-export-schedule"
-              class="px-4 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-md transition whitespace-nowrap flex items-center gap-1.5">
+              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
         <span>&#128247;</span>
-        <span>Export as Image</span>
+        <span>Save Schedule as Image</span>
       </button>
       {% endif %}
     </div>
   </div>
 
-  <!-- Mobile Day-Grouped View (Clean & Readable on Phones) -->
+  <!-- Legend -->
+  <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 mb-4">
+    <span class="inline-flex items-center gap-1.5">
+      <span class="w-3 h-3 rounded border border-emerald-400 bg-emerald-50 inline-block"></span>
+      Covered
+    </span>
+    <span class="inline-flex items-center gap-1.5">
+      <span class="w-3 h-3 rounded border border-dashed border-amber-500 bg-amber-50 inline-block"></span>
+      Looking for Sub
+    </span>
+    <span class="inline-flex items-center gap-1.5">
+      <span class="w-3 h-3 rounded border border-rose-400 bg-rose-50 inline-block"></span>
+      Needs Coach
+    </span>
+  </div>
+
+  <!-- Mobile 1-Day Vertical Agenda with Date Strip -->
+  {% if mobile_days %}
+  <div class="md:hidden mb-3 flex items-center gap-1.5 overflow-x-auto pb-1" id="full-mobile-day-strip">
+    <button type="button" data-day="all" class="full-day-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer">All</button>
+    {% for group in mobile_days %}
+      <button type="button" data-day="fday-{{ forloop.counter }}" class="full-day-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">{{ group.label }}</button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <div class="md:hidden flex flex-col gap-4">
     {% for group in mobile_days %}
-      <div class="bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl shadow-md overflow-hidden">
-        <div class="bg-f45navy text-white px-4 py-2.5 flex items-center justify-between border-b-2 border-f45red">
-          <span class="font-display text-base font-extrabold uppercase tracking-wide">{{ group.label }}</span>
-          <span class="text-xs font-semibold text-white/80">
+      <div class="full-day-group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-day-id="fday-{{ forloop.counter }}">
+        <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+          <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
+          <span class="text-xs font-semibold text-slate-500">
             {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
           </span>
         </div>
@@ -70,14 +95,14 @@
         </div>
       </div>
     {% empty %}
-      <div class="bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl p-8 text-center text-slate-600 shadow-sm">
+      <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500 shadow-xs">
         No classes match your filter for this week.
       </div>
     {% endfor %}
   </div>
 
   <!-- Desktop Timetable View -->
-  <div class="hidden md:block bg-white/65 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg overflow-x-auto border-t-4 border-t-f45red">
+  <div class="hidden md:block bg-white border border-slate-200 rounded-2xl shadow-xs overflow-x-auto">
     <table class="w-full min-w-[1340px] border-collapse table-fixed">
       <thead>
         <tr>
@@ -590,38 +615,96 @@
       return canvas;
     }
 
-    exportBtn.addEventListener('click', async () => {
+    const pills = document.querySelectorAll('.full-day-pill');
+    const groups = document.querySelectorAll('.full-day-group');
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const target = pill.dataset.day;
+        pills.forEach((p) => {
+          p.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
+        });
+        pill.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer';
+        groups.forEach((g) => {
+          g.classList.toggle('hidden', target !== 'all' && g.dataset.dayId !== target);
+        });
+      });
+    });
+
+    const exportBtn = document.getElementById('btn-export-schedule');
+    const previewModal = document.getElementById('image-preview-modal');
+    const previewImg = document.getElementById('image-preview-img');
+    const previewDownload = document.getElementById('image-preview-download');
+    const previewCancel = document.getElementById('image-preview-cancel');
+    if (!exportBtn) return;
+
+    let latestBlob = null;
+    let latestFilename = '';
+
+    exportBtn.addEventListener('click', () => {
       const canvas = renderScheduleCanvas();
-      const filename = '{{ brand.gym_slug|default:"schedule"|escapejs }}-' + scheduleExportData.weekKey + '.png';
-
-      canvas.toBlob(async (blob) => {
+      latestFilename = '{{ brand.gym_slug|default:"schedule"|escapejs }}-' + scheduleExportData.weekKey + '.png';
+      canvas.toBlob((blob) => {
         if (!blob) return;
-        const file = new File([blob], filename, { type: 'image/png' });
+        latestBlob = blob;
+        if (previewModal && previewImg) {
+          previewImg.src = URL.createObjectURL(blob);
+          previewModal.classList.remove('hidden');
+        }
+      }, 'image/png');
+    });
 
+    if (previewCancel && previewModal) {
+      previewCancel.addEventListener('click', () => {
+        previewModal.classList.add('hidden');
+      });
+    }
+
+    if (previewDownload && previewModal) {
+      previewDownload.addEventListener('click', async () => {
+        if (!latestBlob) return;
+        const file = new File([latestBlob], latestFilename, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({
               files: [file],
               title: '{{ brand.app_title|escapejs }} - ' + scheduleExportData.title,
             });
+            previewModal.classList.add('hidden');
             return;
-          } catch (_) {
-            // Fall back to direct download if share sheet is dismissed
-          }
+          } catch (_) {}
         }
-
-        const url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(latestBlob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = filename;
+        a.download = latestFilename;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-      }, 'image/png');
-    });
+        previewModal.classList.add('hidden');
+      });
+    }
   })();
 </script>
+
+<!-- Save Schedule as Image Preview Modal -->
+<div id="image-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="image-preview-title">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full p-5 sm:p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 id="image-preview-title" class="font-display text-lg font-bold text-slate-900">Save Schedule as Image</h3>
+      <button type="button" id="image-preview-cancel" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Close</button>
+    </div>
+    <p class="text-xs text-slate-500">Preview of your branded weekly schedule image before downloading.</p>
+    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 max-h-[60vh] overflow-y-auto">
+      <img id="image-preview-img" alt="Schedule preview" class="w-full h-auto block" />
+    </div>
+    <div class="flex justify-end gap-2">
+      <button type="button" id="image-preview-download" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer">
+        Download Image
+      </button>
+    </div>
+  </div>
+</div>
 <!-- Unsaved Changes Modal -->
 <div id="unsaved-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="unsaved-modal-title">
   <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">

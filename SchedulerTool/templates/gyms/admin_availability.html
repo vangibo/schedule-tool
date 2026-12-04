@@ -5,19 +5,19 @@
 <div class="max-w-6xl mx-auto space-y-6">
   <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
     <div>
-      <h1 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-f45navy">
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">
         Coach Availability &amp; Time Off
       </h1>
-      <p class="text-sm text-slate-600 mt-1">
+      <p class="text-sm text-slate-500 mt-1">
         View upcoming coach vacations across {{ gym.name }} to spot staffing gaps early.
       </p>
     </div>
 
     <form method="get" class="flex flex-wrap items-center gap-2">
       <input type="hidden" name="month" value="{{ month_param }}" />
-      <label for="coach-filter" class="text-xs font-bold uppercase tracking-wide text-f45navy">Filter by Coach:</label>
+      <label for="coach-filter" class="text-xs font-semibold text-slate-700">Filter by Coach:</label>
       <select id="coach-filter" name="coach" onchange="this.form.submit()"
-              class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-f45navy shadow-xs">
+              class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-xs">
         <option value="all" {% if not selected_coach_id %}selected{% endif %}>All Coaches</option>
         {% for m in memberships %}
           <option value="{{ m.user_id }}" {% if selected_coach_id == m.user_id %}selected{% endif %}>
@@ -29,17 +29,17 @@
   </div>
 
   <!-- Monthly Calendar View -->
-  <div class="bg-white/80 backdrop-blur-xl border border-white/90 rounded-2xl p-4 sm:p-6 shadow-md">
+  <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
     <div class="flex items-center justify-between gap-3 mb-4">
       <a href="?month={{ prev_month }}&coach={% if selected_coach_id %}{{ selected_coach_id }}{% else %}all{% endif %}"
-         class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-f45navy transition">
+         class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
         &larr; Prev
       </a>
-      <h2 class="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wide text-f45navy">
+      <h2 class="font-display text-lg font-bold text-slate-900">
         {{ month_label }}
       </h2>
       <a href="?month={{ next_month }}&coach={% if selected_coach_id %}{{ selected_coach_id }}{% else %}all{% endif %}"
-         class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-f45navy transition">
+         class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
         Next &rarr;
       </a>
     </div>
@@ -47,7 +47,7 @@
     <div class="overflow-x-auto">
       <table class="w-full min-w-[640px] border-collapse table-fixed">
         <thead>
-          <tr class="bg-f45navy text-white text-[11px] font-bold uppercase tracking-wider">
+          <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
             <th class="py-2 px-2 text-left rounded-tl-xl">Mon</th>
             <th class="py-2 px-2 text-left">Tue</th>
             <th class="py-2 px-2 text-left">Wed</th>

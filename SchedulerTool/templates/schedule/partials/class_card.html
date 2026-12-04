@@ -1,4 +1,4 @@
-<div class="rounded-2xl border border-white/75 backdrop-blur-xl p-4 shadow-md flex flex-col gap-3 border-t-4 transition hover:shadow-lg {% if cls.status == 'green' %}bg-white/65 border-t-emerald-500{% elif cls.status == 'yellow' %}bg-amber-50/70 border-t-amber-500{% else %}bg-red-50/70 border-t-red-500{% endif %}">
+<div class="rounded-2xl border p-4 shadow-xs flex flex-col gap-3 transition {% if cls.status == 'green' %}bg-white border-slate-200{% elif cls.status == 'yellow' %}bg-amber-50/70 border-dashed border-amber-400{% else %}bg-rose-50/70 border-rose-300{% endif %}">
   <div class="flex items-start justify-between gap-2">
     <div>
       <div class="font-bold text-sm text-slate-900">
@@ -9,38 +9,40 @@
         {% endif %}
       </div>
       {% if cls.class_name %}
-        <span class="inline-block mt-1 bg-indigo-500/15 text-indigo-900 text-[11px] font-bold px-2 py-0.5 rounded-md border border-indigo-300/50">{{ cls.class_name }}</span>
+        <span class="inline-block mt-1 bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-slate-200">{{ cls.class_name }}</span>
       {% endif %}
     </div>
     {% if is_owner and not gym_coaches %}
-      <a href="{% url 'gyms:admin_classes' %}?week={{ cls.week_start|date:'Y-m-d' }}" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-slate-200 text-f45navy hover:bg-f45navy hover:text-white transition whitespace-nowrap">Assign Coaches</a>
+      <a href="{% url 'gyms:admin_classes' %}?week={{ cls.week_start|date:'Y-m-d' }}" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 transition whitespace-nowrap">Assign Coaches</a>
     {% endif %}
   </div>
 
   <div class="flex flex-col gap-2">
     {# Coach 1 #}
-    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border {% if not cls.coach_1 or cls.coach_1_open_to_release %}bg-amber-100/55 border-dashed border-amber-400{% elif cls.coach_1_id == request.user.id %}bg-blue-500/15 border-blue-300/80{% else %}bg-white/55 border-white/80{% endif %}">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl border {% if not cls.coach_1 %}bg-rose-50/80 border-rose-200{% elif cls.coach_1_open_to_release %}bg-amber-50 border-dashed border-amber-400{% elif cls.coach_1_id == request.user.id %}bg-slate-50 border-slate-900/20{% else %}bg-slate-50/70 border-slate-200{% endif %}">
       <div class="flex items-center gap-2 min-w-0 flex-wrap">
-        <span class="text-[11px] font-bold text-slate-500 uppercase whitespace-nowrap">Coach 1</span>
+        <span class="text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Coach 1</span>
         {% if cls.coach_1 %}
-          <span class="inline-flex items-center gap-1.5 font-bold text-sm text-slate-900">
-            <span class="w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+          <span class="inline-flex items-center gap-1.5 font-semibold text-sm text-slate-900">
+            <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}">
+              {{ cls.coach_1.first_name|default:cls.coach_1.username|slice:":2"|upper }}
+            </span>
             {{ cls.coach_1.first_name|default:cls.coach_1.username }}
           </span>
           {% if cls.coach_1_open_to_release %}
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">Open to release</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500 text-white">Looking for Sub &middot; Open to release</span>
           {% endif %}
         {% else %}
-          <span class="text-xs font-bold text-amber-800">Available for Coverage</span>
+          <span class="text-xs font-bold text-rose-700">Needs Coach</span>
         {% endif %}
       </div>
 
       {% if is_owner and gym_coaches %}
         <div class="flex items-center gap-1.5">
-          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+          <span class="coach-color-swatch w-3 h-3 rounded-full shrink-0 border border-black/10"
                 style="background:{% if cls.coach_1 %}{{ cls.coach_1.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
           <select data-field="coach_1_{{ cls.id }}" aria-label="Assign Coach 1"
-                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+                  class="admin-coach-select text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800">
             <option value="" data-color="#cbd5e1">-- Open --</option>
             {% for u in gym_coaches %}
               <option value="{{ u.id }}" data-color="{{ u.gym_color }}"
@@ -53,31 +55,45 @@
         </div>
       {% elif cls.coach_1_id == request.user.id %}
         <div class="flex items-center gap-1.5 flex-wrap">
-          <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}">
+          <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
+                {% if not cls.coach_1_open_to_release %}
+                data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                data-confirm-ok="Offer Up Shift"
+                data-confirm-cancel="Keep my class"
+                {% endif %}>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition {% if cls.coach_1_open_to_release %}bg-amber-500 text-white border-amber-600 hover:bg-amber-600{% else %}bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100{% endif %}">
-              {% if cls.coach_1_open_to_release %}Cancel Open{% else %}Open to Release{% endif %}
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer {% if cls.coach_1_open_to_release %}bg-white border-slate-300 text-slate-800 hover:bg-slate-50{% else %}bg-white border-slate-300 text-slate-800 hover:bg-slate-50{% endif %}">
+              {% if cls.coach_1_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
             </button>
           </form>
-          <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}">
+          <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}"
+                data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                data-confirm-ok="Release Shift"
+                data-confirm-cancel="Keep my class">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-f45red/10 text-f45red border border-f45red/30 hover:bg-f45red hover:text-white transition">Release Class</button>
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition cursor-pointer">Release</button>
           </form>
         </div>
       {% elif not cls.coach_1 or cls.coach_1_open_to_release %}
         {% if request.user.id in cls.vacation_coach_ids %}
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600 cursor-not-allowed" title="You are on vacation on this date">
+          <span class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-600 cursor-not-allowed" title="You are on vacation on this date">
             On Vacation
           </span>
         {% else %}
-          <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}">
+          <form method="post" action="{% url 'schedule:claim_class' cls.id 0 %}"
+                data-confirm-title="Claim {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                data-confirm-bullets="It moves to My Classes right away.|The team schedule updates live for everyone."
+                data-confirm-ok="Yes, claim it"
+                data-confirm-cancel="Cancel">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
                     {% if cls.coach_2_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
-              Claim Class
+              Claim this shift
             </button>
           </form>
         {% endif %}
@@ -85,28 +101,30 @@
     </div>
 
     {# Coach 2 #}
-    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl backdrop-blur-sm border {% if not cls.coach_2 or cls.coach_2_open_to_release %}bg-amber-100/55 border-dashed border-amber-400{% elif cls.coach_2_id == request.user.id %}bg-blue-500/15 border-blue-300/80{% else %}bg-white/55 border-white/80{% endif %}">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl border {% if not cls.coach_2 %}bg-rose-50/80 border-rose-200{% elif cls.coach_2_open_to_release %}bg-amber-50 border-dashed border-amber-400{% elif cls.coach_2_id == request.user.id %}bg-slate-50 border-slate-900/20{% else %}bg-slate-50/70 border-slate-200{% endif %}">
       <div class="flex items-center gap-2 min-w-0 flex-wrap">
-        <span class="text-[11px] font-bold text-slate-500 uppercase whitespace-nowrap">Coach 2</span>
+        <span class="text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Coach 2</span>
         {% if cls.coach_2 %}
-          <span class="inline-flex items-center gap-1.5 font-bold text-sm text-slate-900">
-            <span class="w-2.5 h-2.5 rounded-sm shrink-0 shadow-sm" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+          <span class="inline-flex items-center gap-1.5 font-semibold text-sm text-slate-900">
+            <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}">
+              {{ cls.coach_2.first_name|default:cls.coach_2.username|slice:":2"|upper }}
+            </span>
             {{ cls.coach_2.first_name|default:cls.coach_2.username }}
           </span>
           {% if cls.coach_2_open_to_release %}
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">Open to release</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500 text-white">Looking for Sub &middot; Open to release</span>
           {% endif %}
         {% else %}
-          <span class="text-xs font-bold text-amber-800">Available for Coverage</span>
+          <span class="text-xs font-bold text-rose-700">Needs Coach</span>
         {% endif %}
       </div>
 
       {% if is_owner and gym_coaches %}
         <div class="flex items-center gap-1.5">
-          <span class="coach-color-swatch w-3 h-3 rounded-sm shrink-0 shadow-sm border border-black/10"
+          <span class="coach-color-swatch w-3 h-3 rounded-full shrink-0 border border-black/10"
                 style="background:{% if cls.coach_2 %}{{ cls.coach_2.profile.color|default:'#64748b' }}{% else %}#cbd5e1{% endif %}"></span>
           <select data-field="coach_2_{{ cls.id }}" aria-label="Assign Coach 2"
-                  class="admin-coach-select text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-f45navy">
+                  class="admin-coach-select text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800">
             <option value="" data-color="#cbd5e1">-- Open --</option>
             {% for u in gym_coaches %}
               <option value="{{ u.id }}" data-color="{{ u.gym_color }}"
@@ -119,31 +137,45 @@
         </div>
       {% elif cls.coach_2_id == request.user.id %}
         <div class="flex items-center gap-1.5 flex-wrap">
-          <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}">
+          <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
+                {% if not cls.coach_2_open_to_release %}
+                data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                data-confirm-ok="Offer Up Shift"
+                data-confirm-cancel="Keep my class"
+                {% endif %}>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition {% if cls.coach_2_open_to_release %}bg-amber-500 text-white border-amber-600 hover:bg-amber-600{% else %}bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100{% endif %}">
-              {% if cls.coach_2_open_to_release %}Cancel Open{% else %}Open to Release{% endif %}
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+              {% if cls.coach_2_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
             </button>
           </form>
-          <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}">
+          <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}"
+                data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                data-confirm-ok="Release Shift"
+                data-confirm-cancel="Keep my class">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-f45red/10 text-f45red border border-f45red/30 hover:bg-f45red hover:text-white transition">Release Class</button>
+            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition cursor-pointer">Release</button>
           </form>
         </div>
       {% elif not cls.coach_2 or cls.coach_2_open_to_release %}
         {% if request.user.id in cls.vacation_coach_ids %}
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600 cursor-not-allowed" title="You are on vacation on this date">
+          <span class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-600 cursor-not-allowed" title="You are on vacation on this date">
             On Vacation
           </span>
         {% else %}
-          <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}">
+          <form method="post" action="{% url 'schedule:claim_class' cls.id 1 %}"
+                data-confirm-title="Claim {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                data-confirm-bullets="It moves to My Classes right away.|The team schedule updates live for everyone."
+                data-confirm-ok="Yes, claim it"
+                data-confirm-cancel="Cancel">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}" />
-            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/90 text-white hover:bg-emerald-600 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition"
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
                     {% if cls.coach_1_id == request.user.id %}disabled title="You are already assigned to this class"{% endif %}>
-              Claim Class
+              Claim this shift
             </button>
           </form>
         {% endif %}

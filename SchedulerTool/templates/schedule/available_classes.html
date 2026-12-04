@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Available Classes · O&amp;B Scheduler{% endblock %}
+{% block title %}Open Shifts · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
 <section>
-  <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
+  <div class="flex items-end justify-between gap-4 mb-5 flex-wrap">
     <div>
-      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">Available Classes for Coverage</h2>
-      <p class="text-sm text-slate-600 mt-0.5">
-        Open coaching positions across the rolling 4-week schedule. Claim a position to immediately populate the schedule.
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Open Shifts</h1>
+      <p class="text-sm text-slate-500 mt-0.5">
+        Classes your teammates need covered across the rolling 4-week schedule. Claim a shift to add it to My Classes.
       </p>
     </div>
 
     <form method="get" class="flex gap-2.5 flex-wrap">
       <input type="hidden" name="week" value="{{ selected_week_key }}" />
-      <select name="scope" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter by week">
+      <select name="scope" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter by week">
         <option value="all" {% if week_scope == 'all' %}selected{% endif %}>All 4 Weeks</option>
         <option value="selected" {% if week_scope == 'selected' %}selected{% endif %}>Selected Week Only</option>
       </select>
-      <select name="day" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter by day">
+      <select name="day" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter by day">
         <option value="all" {% if day_filter == 'all' %}selected{% endif %}>All Days</option>
         {% for val, label in day_choices %}
           <option value="{{ val }}" {% if day_filter == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
@@ -30,8 +30,9 @@
     {% for cls in open_classes %}
       {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=False %}
     {% empty %}
-      <div class="col-span-full bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
-        No open coaching positions match your filter. Every class is fully staffed!
+      <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
+        <p class="font-semibold text-slate-800">No open shifts match your filter.</p>
+        <p class="text-sm mt-1">Every class is currently staffed.</p>
       </div>
     {% endfor %}
   </div>

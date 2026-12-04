@@ -1,31 +1,45 @@
 {% extends "base.html" %}
-{% block title %}My Schedule · O&amp;B Scheduler{% endblock %}
+{% block title %}My Classes · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
 <section>
-  <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
+  <div class="flex items-end justify-between gap-4 mb-5 flex-wrap">
     <div>
-      <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">My Schedule</h2>
-      <p class="text-sm text-slate-600 mt-0.5">
-        Classes assigned to {{ request.user.profile.display_name|default:request.user.username }}, organized by day. Click "Release Class" if you need coverage.
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">My Classes</h1>
+      <p class="text-sm text-slate-500 mt-0.5">
+        Classes assigned to {{ current_membership.display_name|default:request.user.username }}. Offer up or release a shift if you need coverage.
       </p>
     </div>
 
     <form method="get" class="flex gap-2.5 flex-wrap">
       <input type="hidden" name="week" value="{{ selected_week_key }}" />
-      <select name="scope" class="px-3.5 py-2 bg-white/70 backdrop-blur-md border border-white/80 rounded-xl text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" onchange="this.form.submit()" aria-label="Filter My Schedule by week">
+      <select name="scope" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter My Classes by week">
         <option value="selected" {% if week_scope == 'selected' %}selected{% endif %}>Selected Week Only</option>
         <option value="all" {% if week_scope == 'all' %}selected{% endif %}>All 4 Weeks</option>
       </select>
     </form>
   </div>
 
+  {% if day_groups %}
+    <!-- Mobile 7-Day Horizontal Date Strip for 1-Day Vertical Agenda -->
+    <div class="lg:hidden mb-4 flex items-center gap-1.5 overflow-x-auto pb-1" id="mobile-day-strip" aria-label="Filter by day">
+      <button type="button" data-day="all" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer">
+        All
+      </button>
+      {% for group in day_groups %}
+        <button type="button" data-day="day-{{ forloop.counter }}" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">
+          {{ group.label }}
+        </button>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   <div class="flex flex-col gap-4">
     {% for group in day_groups %}
-      <div class="bg-white/50 backdrop-blur-xl border border-white/75 rounded-2xl shadow-md overflow-hidden">
-        <div class="bg-f45navy/5 border-b border-white/80 px-4 py-2.5 flex items-center justify-between gap-2">
-          <span class="font-display text-base font-extrabold uppercase tracking-wide text-f45navy">{{ group.label }}</span>
-          <span class="text-xs font-semibold text-slate-600">
+      <div class="day-agenda-group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-day-id="day-{{ forloop.counter }}">
+        <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+          <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
+          <span class="text-xs font-semibold text-slate-500">
             {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
           </span>
         </div>
@@ -36,10 +50,31 @@
         </div>
       </div>
     {% empty %}
-      <div class="bg-white/60 backdrop-blur-xl border border-white/75 rounded-2xl p-9 text-center text-slate-600 shadow-sm">
-        You have no assigned classes in this view. Check &ldquo;Available Classes&rdquo; to claim open slots.
+      <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
+        <p class="font-semibold text-slate-800">You have no assigned classes in this view.</p>
+        <p class="text-sm mt-1">Check <a href="{% url 'schedule:available_classes' %}" class="font-semibold text-slate-900 underline">Open Shifts</a> to claim available classes.</p>
       </div>
     {% endfor %}
   </div>
 </section>
+
+<script>
+  (function () {
+    const pills = document.querySelectorAll('.mobile-day-pill');
+    const groups = document.querySelectorAll('.day-agenda-group');
+    if (!pills.length) return;
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const target = pill.dataset.day;
+        pills.forEach((p) => {
+          p.className = 'mobile-day-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
+        });
+        pill.className = 'mobile-day-pill px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer';
+        groups.forEach((g) => {
+          g.classList.toggle('hidden', target !== 'all' && g.dataset.dayId !== target);
+        });
+      });
+    });
+  })();
+</script>
 {% endblock %}

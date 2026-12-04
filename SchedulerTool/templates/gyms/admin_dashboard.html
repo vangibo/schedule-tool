@@ -5,35 +5,35 @@
 {% block content %}
 <div class="space-y-6">
   <div>
-    <h2 class="font-display text-2xl font-extrabold uppercase tracking-wide text-f45navy">{{ gym.name }} · Gym &amp; Class Settings</h2>
-    <p class="text-xs text-slate-600">Manage weekly classes, white-label branding, scheduling rules, and team activity for your gym.</p>
+    <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ gym.name }} &middot; Studio Overview</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Manage weekly classes, white-label branding, scheduling rules, and team activity for your gym.</p>
   </div>
 
   <!-- Prominent Action Buttons -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
     <a href="{% url 'gyms:admin_templates' %}"
-       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-f45red hover:bg-f45red-dark text-white shadow-md transition">
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition">
       <div>
-        <div class="text-base font-extrabold tracking-wide">+ Add a new weekly class</div>
-        <div class="text-xs text-white/85 mt-0.5">Configure recurring weekly class times &amp; default coaches</div>
+        <div class="text-base font-bold">+ Add a new weekly class</div>
+        <div class="text-xs text-slate-300 mt-0.5">Configure recurring weekly class times &amp; default coaches</div>
       </div>
       <span class="text-xl font-bold">&rarr;</span>
     </a>
 
     <a href="{% url 'gyms:admin_branding' %}"
-       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-f45navy hover:bg-f45navy-dark text-white shadow-md transition">
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 shadow-xs transition">
       <div>
-        <div class="text-base font-extrabold tracking-wide">Branding &amp; Settings</div>
-        <div class="text-xs text-white/85 mt-0.5">Customize colors, logo, tagline, and shift rules</div>
+        <div class="text-base font-bold">Studio Settings</div>
+        <div class="text-xs text-slate-500 mt-0.5">Customize colors, logo, tagline, and shift rules</div>
       </div>
       <span class="text-xl font-bold">&rarr;</span>
     </a>
 
     <a href="{% url 'gyms:admin_availability' %}"
-       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white/85 hover:bg-white border border-slate-200 text-f45navy shadow-sm transition">
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 shadow-xs transition">
       <div>
-        <div class="text-base font-extrabold tracking-wide">Coach Availability</div>
-        <div class="text-xs text-slate-600 mt-0.5">View upcoming coach vacations &amp; monthly calendar</div>
+        <div class="text-base font-bold">Coach Availability</div>
+        <div class="text-xs text-slate-500 mt-0.5">View upcoming coach vacations &amp; monthly calendar</div>
       </div>
       <span class="text-xl font-bold">&rarr;</span>
     </a>

@@ -6,7 +6,7 @@
   <title>{% block title %}{{ brand.app_title }} · {{ brand.gym_name }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -14,7 +14,7 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Barlow Condensed', 'Inter', 'sans-serif']
+            display: ['Sora', 'Inter', 'system-ui', 'sans-serif']
           },
           colors: {
             f45navy: {
@@ -32,167 +32,180 @@
     };
   </script>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-200 via-indigo-100/70 to-rose-100/50 text-slate-900 font-sans antialiased relative overflow-x-hidden">
-  <!-- Ambient F45 Navy & Red Glassmorphism Orbs -->
-  <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10" aria-hidden="true">
-    <div class="absolute -top-28 -left-24 w-[28rem] h-[28rem] rounded-full bg-f45navy/20 blur-3xl"></div>
-    <div class="absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-f45red/15 blur-3xl"></div>
-    <div class="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-indigo-300/30 blur-3xl"></div>
-  </div>
-
+<body class="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased overflow-x-hidden">
   <div class="min-h-screen flex flex-col">
-    <!-- F45 Signature Top Accent Bar -->
-    <div class="h-1.5 w-full bg-gradient-to-r from-f45navy via-f45red to-f45navy"></div>
-
-    <header class="min-h-[60px] py-2 bg-white/75 backdrop-blur-xl border-b border-white/80 shadow-sm px-3 sm:px-5 flex items-center justify-between gap-2 sticky top-0 z-30">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+    <!-- Top Bar -->
+    <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
+      <div class="flex items-center gap-3 min-w-0">
+        {% if is_owner %}
         <button id="mobile-menu-btn" type="button"
-                class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/70 border border-slate-200 text-f45navy hover:bg-white transition shrink-0"
+                class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition shrink-0"
                 aria-label="Toggle Menu">&#9776;</button>
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        {% endif %}
+
+        <a href="{% if is_owner %}{% url 'schedule:full_schedule' %}{% else %}{% url 'schedule:my_schedule' %}{% endif %}"
+           class="flex items-center gap-2.5 min-w-0">
           {% if brand.logo_url %}
-            <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-9 w-9 rounded-lg object-cover shadow-sm border border-white shrink-0" />
+            <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-9 w-9 rounded-lg object-cover border border-slate-200 shrink-0" />
           {% else %}
-            <div class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg bg-f45navy text-white flex items-center justify-center font-display font-extrabold text-base sm:text-lg tracking-wider shadow-sm border-b-2 border-f45red shrink-0" aria-hidden="true">
+            <div class="h-9 px-2.5 rounded-lg bg-f45navy text-white flex items-center justify-center font-display font-bold text-sm tracking-tight shrink-0" aria-hidden="true">
               {{ brand.badge_text }}
             </div>
           {% endif %}
           <div class="min-w-0">
-            <span class="font-display font-extrabold text-base sm:text-xl tracking-wide uppercase leading-none block text-f45navy whitespace-nowrap truncate">
+            <span class="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 block truncate">
               {{ brand.app_title }}
             </span>
-            <span class="text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider sm:tracking-widest text-f45red block mt-0.5 whitespace-nowrap truncate">
+            <span class="text-[11px] font-medium text-slate-500 block truncate">
               {{ brand.gym_name }}
             </span>
           </div>
+        </a>
+
+        {% if user_memberships|length > 1 %}
+        <div class="hidden sm:flex items-center pl-2 border-l border-slate-200">
+          <select aria-label="Switch Location"
+                  onchange="if (this.value) window.location.href = this.value;"
+                  class="text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+            {% for m in user_memberships %}
+              <option value="{% url 'gyms:switch_gym' m.gym.slug %}" {% if m.gym.slug == brand.gym_slug %}selected{% endif %}>
+                &#128205; {{ m.gym.name }}
+              </option>
+            {% endfor %}
+          </select>
         </div>
+        {% endif %}
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        {% if user_memberships|length > 1 %}
-        <select aria-label="Switch Gym Workspace"
-                onchange="if (this.value) window.location.href = this.value;"
-                class="hidden md:block text-xs font-bold bg-white/80 border border-slate-200 rounded-full px-3 py-1.5 text-f45navy shadow-sm">
-          {% for m in user_memberships %}
-            <option value="{% url 'gyms:switch_gym' m.gym.slug %}" {% if m.gym.slug == brand.gym_slug %}selected{% endif %}>
-              {{ m.gym.name }}
-            </option>
-          {% endfor %}
-        </select>
-        {% endif %}
-        <div class="flex items-center gap-2 p-0.5 sm:py-1 sm:pl-1 sm:pr-3.5 bg-white/70 backdrop-blur-md border border-white/90 rounded-full shadow-sm">
-          <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-sm shrink-0"
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="flex items-center gap-2 py-1 pl-1 pr-2.5 bg-slate-50 border border-slate-200 rounded-full">
+          <span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0"
                 style="background: {{ current_membership.coach_color|default:brand.primary_color }}">
             {{ current_membership.initials|default:brand.badge_text }}
           </span>
           <div class="hidden sm:flex flex-col leading-tight">
-            <span class="text-xs font-bold text-slate-900">{{ current_membership.display_name|default:request.user.username }}</span>
-            <span class="text-[10px] text-f45navy font-semibold uppercase tracking-wider">
-              {% if is_owner %}Gym Admin{% else %}Coach{% endif %}
+            <span class="text-xs font-semibold text-slate-900">{{ current_membership.display_name|default:request.user.username }}</span>
+            <span class="text-[10px] text-slate-500 font-medium">
+              {% if is_owner %}Owner / Admin{% else %}Coach{% endif %}
             </span>
           </div>
         </div>
 
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
-          <button type="submit" class="px-3 sm:px-4 py-1.5 text-xs font-bold rounded-full bg-white/80 hover:bg-f45red hover:text-white border border-slate-200 text-f45navy shadow-sm whitespace-nowrap transition">
+          <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition cursor-pointer">
             Sign Out
           </button>
         </form>
       </div>
     </header>
 
+    {% if not is_owner %}
+    <!-- Coach Top Tabs (Desktop) -->
+    <div class="hidden lg:block bg-white border-b border-slate-200">
+      <nav class="max-w-7xl mx-auto px-6 flex items-center gap-6" aria-label="Coach Navigation">
+        <a href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}"
+           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'my_schedule' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+          My Classes
+          <span class="ml-1.5 text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ my_count }}</span>
+        </a>
+        <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}"
+           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'available_classes' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+          Open Shifts
+          <span class="ml-1.5 text-xs font-bold px-2 py-0.5 rounded-full {% if total_open_all_weeks > 0 %}bg-amber-100 text-amber-900{% else %}bg-slate-100 text-slate-600{% endif %}">{{ total_open_all_weeks }}</span>
+        </a>
+        <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'full_schedule' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+          Full Studio Schedule
+        </a>
+        <a href="{% url 'schedule:time_off' %}"
+           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'time_off' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+          Vacation &amp; Time Off
+        </a>
+      </nav>
+    </div>
+    {% endif %}
+
     <div class="flex flex-1">
+      {% if is_owner %}
+      <!-- Owner / Admin Left Sidebar -->
       <aside id="sidebar"
-             class="fixed lg:static top-[70px] left-0 bottom-0 z-40 w-64 bg-white/65 backdrop-blur-xl border-r border-white/80 p-3.5 flex flex-col gap-5 shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-xl lg:shadow-none">
-        <nav class="flex flex-col gap-1.5" aria-label="Main Navigation">
-          {% if is_owner %}
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'full_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}">
-            <span>&#128467;</span>
-            <span>Build Schedule</span>
-          </a>
+             class="fixed lg:static top-16 left-0 bottom-0 z-40 w-60 bg-white border-r border-slate-200 p-4 flex flex-col gap-6 shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-lg lg:shadow-none overflow-y-auto">
+        <div>
+          <div class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Daily</div>
+          <nav class="flex flex-col gap-1" aria-label="Daily Navigation">
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}">
+              <span>Weekly Schedule</span>
+            </a>
 
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'my_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
-            <span>&#128197;</span>
-            <span>My Classes</span>
-            <span class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-f45navy/10 text-f45navy{% endif %}">{{ my_count }}</span>
-          </a>
+            <a class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'my_schedule' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
+              <span>My Classes</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">{{ my_count }}</span>
+            </a>
 
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'past_schedules' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:past_schedules' %}">
-            <span>&#128339;</span>
-            <span>Past Schedules</span>
-          </a>
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_coaches' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'gyms:admin_coaches' %}">
+              <span>Coaches</span>
+            </a>
 
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'time_off' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:time_off' %}">
-            <span>&#127796;</span>
-            <span>Vacation &amp; Time Off</span>
-          </a>
-          {% else %}
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'my_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
-            <span>&#128197;</span>
-            <span>My Classes</span>
-            <span class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-f45navy/10 text-f45navy{% endif %}">{{ my_count }}</span>
-          </a>
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_availability' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'gyms:admin_availability' %}">
+              <span>Coach Availability</span>
+            </a>
 
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'available_classes' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}">
-            <span>&#128226;</span>
-            <span>Available Classes</span>
-            <span class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'available_classes' %}bg-f45red text-white{% else %}bg-amber-400/30 text-amber-900{% endif %}">{{ total_open_all_weeks }}</span>
-          </a>
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'time_off' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:time_off' %}">
+              <span>Vacation &amp; Time Off</span>
+            </a>
 
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'full_schedule' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}">
-            <span>&#128467;</span>
-            <span>Full Gym Schedule</span>
-          </a>
-
-          <a class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition {% if active_view == 'time_off' %}bg-f45navy text-white shadow-md{% else %}text-slate-800 hover:bg-white/70{% endif %}"
-             href="{% url 'schedule:time_off' %}">
-            <span>&#127796;</span>
-            <span>Vacation &amp; Time Off</span>
-          </a>
-          {% endif %}
-        </nav>
-
-        {% if is_owner %}
-        <div class="border-t border-white/80 pt-4 flex flex-col gap-2">
-          <h4 class="text-[11px] font-extrabold uppercase tracking-widest text-f45navy/70 px-1">Gym Admin</h4>
-          <a href="{% url 'gyms:admin_classes' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45navy/10 hover:bg-f45navy/20 text-f45navy border border-f45navy/20 text-xs font-bold transition">
-            Assign Coaches
-          </a>
-          <a href="{% url 'gyms:admin_coaches' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
-            Manage Coaches
-          </a>
-          <a href="{% url 'gyms:admin_availability' %}" class="w-full text-center px-3 py-2 rounded-full bg-white/75 hover:bg-white border border-white text-f45navy text-xs font-bold shadow-sm transition">
-            Coach Availability
-          </a>
-          <a href="{% url 'gyms:admin_dashboard' %}" class="w-full text-center px-3 py-2 rounded-full bg-f45red hover:bg-f45red-dark text-white text-xs font-bold shadow-sm transition">
-            Gym &amp; Class Settings
-          </a>
-          {% if is_platform_owner %}
-          <a href="{% url 'platform_dashboard:overview' %}" class="w-full text-center px-3 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-sm transition mt-1">
-            Spotter Platform
-          </a>
-          {% endif %}
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'past_schedules' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:past_schedules' %}">
+              <span>Past Weeks</span>
+            </a>
+          </nav>
         </div>
-        {% endif %}
-      </aside>
 
-      <main class="flex-1 p-4 sm:p-6 min-w-0">
+        <div class="border-t border-slate-200 pt-4">
+          <div class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Setup</div>
+          <nav class="flex flex-col gap-1" aria-label="Setup Navigation">
+            <a href="{% url 'gyms:admin_templates' %}"
+               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_templates' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+              Standard Week Setup
+            </a>
+            <a href="{% url 'gyms:admin_classes' %}"
+               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_classes' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+              Assign Coaches
+            </a>
+            <a href="{% url 'gyms:admin_branding' %}"
+               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_branding' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+              Studio Settings
+            </a>
+            <a href="{% url 'gyms:admin_dashboard' %}"
+               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_dashboard' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+              Studio Overview
+            </a>
+            {% if is_platform_owner %}
+            <a href="{% url 'platform_dashboard:overview' %}"
+               class="mt-2 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+              Spotter Platform &rarr;
+            </a>
+            {% endif %}
+          </nav>
+        </div>
+      </aside>
+      {% endif %}
+
+      <main class="flex-1 p-4 sm:p-6 min-w-0 {% if not is_owner %}pb-24 lg:pb-8 max-w-7xl mx-auto w-full{% endif %}">
         {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' %}
         <!-- Rolling 4-Week Selector Bar -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-5" aria-label="Rolling 4-Week Selector">
+        <section class="inline-flex flex-wrap items-center gap-1.5 p-1 bg-slate-200/70 rounded-xl mb-5" aria-label="Rolling 4-Week Selector">
           {% for w in weeks %}
           <a href="?week={{ w.week_key }}{% if week_scope %}&scope=selected{% endif %}"
-             class="rounded-2xl p-3 sm:p-3.5 border backdrop-blur-xl text-left flex flex-col justify-center transition {% if w.week_key == selected_week_key %}bg-f45navy/95 text-white border-f45red/70 border-b-4 shadow-lg{% else %}bg-white/65 text-slate-900 border-white/80 shadow-sm hover:bg-white/85{% endif %}">
-            <span class="text-xs font-extrabold uppercase tracking-wide block whitespace-nowrap truncate">{{ w.title }}</span>
-            <span class="text-[11px] opacity-80 block mt-0.5 whitespace-nowrap">{{ w.range_label }}</span>
+             class="px-3.5 py-2 rounded-lg text-left transition {% if w.week_key == selected_week_key %}bg-white text-slate-900 shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-white/50{% endif %}">
+            <span class="text-xs font-bold block whitespace-nowrap">{{ w.title }}</span>
+            <span class="text-[11px] text-slate-500 block whitespace-nowrap">{{ w.range_label }}</span>
           </a>
           {% endfor %}
         </section>
@@ -201,17 +214,59 @@
         {% block content %}{% endblock %}
       </main>
     </div>
+
+    {% if not is_owner %}
+    <!-- Coach Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1" aria-label="Mobile Navigation">
+      <a href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}"
+         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold {% if active_view == 'my_schedule' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+        <span class="truncate">My Classes</span>
+      </a>
+      <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}"
+         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold relative {% if active_view == 'available_classes' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+        <span class="truncate">Open Shifts</span>
+        {% if total_open_all_weeks > 0 %}
+        <span class="mt-0.5 text-[10px] font-bold px-1.5 rounded-full bg-amber-100 text-amber-900">{{ total_open_all_weeks }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold {% if active_view == 'full_schedule' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+        <span class="truncate">Schedule</span>
+      </a>
+      <a href="{% url 'schedule:time_off' %}"
+         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold {% if active_view == 'time_off' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+        <span class="truncate">Time Off</span>
+      </a>
+    </nav>
+    {% endif %}
   </div>
 
-  {% if messages %}
-  <div class="fixed bottom-5 right-5 flex flex-col gap-2 z-50 max-w-sm" aria-live="polite">
-    {% for message in messages %}
-    <div class="bg-f45navy/95 backdrop-blur-xl text-white px-4 py-3 rounded-2xl text-sm font-medium shadow-xl border border-white/20 border-l-4 {% if 'success' in message.tags %}border-l-emerald-400{% elif 'warning' in message.tags %}border-l-amber-400{% elif 'error' in message.tags %}border-l-f45red{% else %}border-l-sky-400{% endif %}">
-      {{ message }}
+  <!-- Plain-Language Confirmation Modal -->
+  <div id="spotter-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl p-6">
+      <h3 id="confirm-modal-title" class="font-display text-lg font-bold text-slate-900"></h3>
+      <ul id="confirm-modal-bullets" class="mt-3 space-y-2 text-sm text-slate-600 list-disc pl-5"></ul>
+      <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <button id="confirm-modal-cancel" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
+          Keep as is
+        </button>
+        <button id="confirm-modal-ok" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
+          Confirm
+        </button>
+      </div>
     </div>
-    {% endfor %}
   </div>
-  {% endif %}
+
+  <!-- Toast Container -->
+  <div id="spotter-toast-container" class="fixed bottom-20 lg:bottom-5 right-5 flex flex-col gap-2 z-50 max-w-sm" aria-live="polite">
+    {% if messages %}
+      {% for message in messages %}
+      <div class="bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-medium shadow-lg border-l-4 {% if 'success' in message.tags %}border-l-emerald-400{% elif 'warning' in message.tags %}border-l-amber-400{% elif 'error' in message.tags %}border-l-rose-500{% else %}border-l-sky-400{% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+  </div>
 
   <script>
     (function () {
@@ -223,6 +278,73 @@
         });
       }
 
+      // Global plain-language confirmation dialog for forms with data-confirm-title
+      const modal = document.getElementById('spotter-confirm-modal');
+      const titleEl = document.getElementById('confirm-modal-title');
+      const bulletsEl = document.getElementById('confirm-modal-bullets');
+      const cancelBtn = document.getElementById('confirm-modal-cancel');
+      const okBtn = document.getElementById('confirm-modal-ok');
+      let pendingForm = null;
+
+      if (modal && titleEl && bulletsEl && cancelBtn && okBtn) {
+        document.addEventListener('submit', function (e) {
+          const form = e.target;
+          if (!form || !form.dataset || !form.dataset.confirmTitle || form.dataset.confirmed === '1') return;
+          e.preventDefault();
+          pendingForm = form;
+          titleEl.textContent = form.dataset.confirmTitle;
+          bulletsEl.innerHTML = '';
+          const bullets = (form.dataset.confirmBullets || '').split('|').filter(Boolean);
+          bullets.forEach((b) => {
+            const li = document.createElement('li');
+            li.textContent = b;
+            bulletsEl.appendChild(li);
+          });
+          okBtn.textContent = form.dataset.confirmOk || 'Confirm';
+          cancelBtn.textContent = form.dataset.confirmCancel || 'Cancel';
+          modal.classList.remove('hidden');
+        });
+
+        cancelBtn.addEventListener('click', function () {
+          modal.classList.add('hidden');
+          pendingForm = null;
+        });
+
+        okBtn.addEventListener('click', function () {
+          if (pendingForm) {
+            pendingForm.dataset.confirmed = '1';
+            const f = pendingForm;
+            pendingForm = null;
+            modal.classList.add('hidden');
+            f.submit();
+          }
+        });
+      }
+
+      // Global toast helper
+      window.spotterToast = function (text, undoCallback) {
+        const container = document.getElementById('spotter-toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = 'bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-medium shadow-lg flex items-center justify-between gap-3';
+        const span = document.createElement('span');
+        span.textContent = text;
+        el.appendChild(span);
+        if (typeof undoCallback === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Undo';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold text-white shrink-0 cursor-pointer';
+          btn.addEventListener('click', function () {
+            undoCallback();
+            el.remove();
+          });
+          el.appendChild(btn);
+        }
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 8000);
+      };
+
       let currentVersion = "{{ db_version|default:''|escapejs }}";
       const isGymAdminView = {% if active_view == 'gym_admin' %}true{% else %}false{% endif %};
       if (currentVersion && !isGymAdminView) {
@@ -232,14 +354,14 @@
             if (window.__hasUnsavedScheduleChanges || activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
               return;
             }
-            const res = await fetch("{% url 'schedule:api_version' %}", { cache: 'no-store' });
-            if (!res.ok) return;
-            const data = await res.json();
+            const resp = await fetch("{% url 'schedule:api_version' %}", { cache: 'no-store' });
+            if (!resp.ok) return;
+            const data = await resp.json();
             if (data.version && data.version !== currentVersion) {
               window.location.reload();
             }
-          } catch (_) {}
-        }, 5000);
+          } catch (err) {}
+        }, 12000);
       }
     })();
   </script>

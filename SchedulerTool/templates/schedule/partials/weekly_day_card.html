@@ -55,7 +55,11 @@
         <span class="text-xs font-medium text-slate-800 truncate">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</span>
       {% else %}
         <span class="w-6 h-6 rounded-full border border-rose-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-rose-700 shrink-0">?</span>
-        <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="text-xs font-semibold text-rose-700 hover:underline truncate">No coach</a>
+        {% if read_only %}
+          <span class="text-xs font-semibold text-rose-700 truncate">No coach</span>
+        {% else %}
+          <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="text-xs font-semibold text-rose-700 hover:underline truncate">No coach</a>
+        {% endif %}
       {% endif %}
     </div>
     {% if cls.coach_1_open_to_release %}
@@ -101,7 +105,11 @@
         <span class="text-xs font-medium text-slate-800 truncate">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</span>
       {% else %}
         <span class="w-6 h-6 rounded-full border border-rose-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-rose-700 shrink-0">?</span>
-        <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="text-xs font-semibold text-rose-700 hover:underline truncate">No coach</a>
+        {% if read_only %}
+          <span class="text-xs font-semibold text-rose-700 truncate">No coach</span>
+        {% else %}
+          <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="text-xs font-semibold text-rose-700 hover:underline truncate">No coach</a>
+        {% endif %}
       {% endif %}
     </div>
     {% if cls.coach_2_open_to_release %}

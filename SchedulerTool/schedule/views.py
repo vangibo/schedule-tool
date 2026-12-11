@@ -79,7 +79,10 @@ def _build_base_context(request):
     is_owner = bool(membership and membership.is_gym_admin)
     total_open_all_weeks = sum(c.available_positions_count for c in upcoming_classes)
     my_count = sum(
-        1 for c in upcoming_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
+        1
+        for c in upcoming_classes
+        if c.week_start == selected_week['week_start']
+        and (c.coach_1_id == request.user.id or c.coach_2_id == request.user.id)
     )
 
     latest_update = all_classes.aggregate(latest=Max('updated_at'))['latest']
@@ -122,6 +125,7 @@ def my_schedule_view(request):
             if day_classes:
                 day_groups.append(
                     {
+                        'date': day_obj['date'],
                         'label': day_obj['full_label'],
                         'classes': day_classes,
                     }

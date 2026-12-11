@@ -32,7 +32,7 @@
           {% with found_any=False %}
           <div class="flex flex-col gap-2.5 flex-1">
             {% for group in day_groups %}
-              {% if group.date == day.date %}
+              {% if group.label == day.full_label %}
                 {% for cls in group.classes %}
                   <div class="rounded-xl border p-3 bg-white shadow-2xs flex flex-col gap-2 {% if cls.coach_1_id == request.user.id and cls.coach_1_open_to_release or cls.coach_2_id == request.user.id and cls.coach_2_open_to_release %}border-dashed border-amber-400 bg-amber-50/60{% else %}border-slate-200{% endif %}">
                     <div>

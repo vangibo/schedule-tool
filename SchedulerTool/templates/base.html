@@ -192,16 +192,7 @@
 
       <main class="flex-1 p-4 sm:p-6 min-w-0 pb-24 lg:pb-8 {% if not is_owner %}max-w-7xl mx-auto w-full{% endif %}">
         {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' and active_view != 'owner_home' %}
-        <!-- Rolling 4-Week Selector Bar -->
-        <section class="inline-flex flex-wrap items-center gap-1.5 p-1 bg-slate-200/70 rounded-xl mb-5" aria-label="Rolling 4-Week Selector">
-          {% for w in weeks %}
-          <a href="?week={{ w.week_key }}{% if week_scope %}&scope=selected{% endif %}"
-             class="px-3.5 py-2 rounded-lg text-left transition {% if w.week_key == selected_week_key %}bg-white text-slate-900 shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-white/50{% endif %}">
-            <span class="text-xs font-bold block whitespace-nowrap">{{ w.title }}</span>
-            <span class="text-[11px] text-slate-500 block whitespace-nowrap">{{ w.range_label }}</span>
-          </a>
-          {% endfor %}
-        </section>
+          {% include "schedule/partials/week_nav.html" %}
         {% endif %}
 
         {% block content %}{% endblock %}

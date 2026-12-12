@@ -6,6 +6,7 @@ app_name = 'schedule'
 urlpatterns = [
     path('', views.my_schedule_view, name='my_schedule'),
     path('home/', views.owner_home_view, name='owner_home'),
+    path('home/create-next-week/', views.create_next_week_schedule_view, name='create_next_week_schedule'),
     path('my-classes/', views.my_classes_view, name='my_classes'),
     path('available/', views.available_classes_view, name='available_classes'),
     path('schedule/', views.full_schedule_view, name='full_schedule'),

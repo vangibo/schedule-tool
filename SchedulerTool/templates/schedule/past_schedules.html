@@ -3,16 +3,7 @@
 
 {% block content %}
 <section>
-  <!-- Past 4-Week Selector Bar -->
-  <div class="inline-flex flex-wrap items-center gap-1.5 p-1 bg-slate-200/70 rounded-xl mb-5" aria-label="Past 4-Week Selector">
-    {% for w in past_weeks %}
-    <a href="?past_week={{ w.week_key }}&status={{ status_filter }}"
-       class="px-3.5 py-2 rounded-lg text-left transition {% if w.week_key == selected_past_key %}bg-white text-slate-900 shadow-xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-white/50{% endif %}">
-      <span class="text-xs font-bold block whitespace-nowrap">{{ w.title }}</span>
-      <span class="text-[11px] text-slate-500 block whitespace-nowrap">{{ w.range_label }}</span>
-    </a>
-    {% endfor %}
-  </div>
+  {% include "schedule/partials/week_nav.html" %}
 
   <div class="flex items-end justify-between gap-4 mb-4 flex-wrap">
     <div>

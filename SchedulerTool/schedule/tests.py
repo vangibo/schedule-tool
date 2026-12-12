@@ -586,7 +586,7 @@ class CoachVacationTests(TestCase):
         self.assertContains(resp_root, 'Add a Class')
         self.assertContains(resp_root, "Create Next Week&apos;s Schedule")
         self.assertContains(resp_root, 'Add a Coach')
-        self.assertContains(resp_root, 'Open All')
+        self.assertContains(resp_root, 'View entire schedule')
         self.assertContains(resp_root, 'View All')
 
         resp_home = self.client.get(reverse('schedule:owner_home'))
@@ -664,3 +664,41 @@ class SingleCoachClassTests(TestCase):
         cls.refresh_from_db()
         self.assertEqual(cls.required_coaches, 2)
         self.assertTrue(cls.needs_coach)
+
+    def test_create_next_week_schedule_from_current_and_standard(self):
+        from .services import sync_rolling_window
+
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+        weeks = sync_rolling_window()
+        current_week = weeks[0]
+        next_week = weeks[1]
+
+        # Modify a class in current week so we can verify copying it
+        cur_cls = GymClass.objects.filter(week_start=current_week['week_start']).order_by('date', 'row_order').first()
+        cur_cls.coach_1 = vanessa
+        cur_cls.coach_2 = owner
+        cur_cls.save()
+
+        self.client.force_login(owner)
+        resp_copy = self.client.post(
+            reverse('schedule:create_next_week_schedule'),
+            {'source': 'current'},
+        )
+        self.assertEqual(resp_copy.status_code, 302)
+        copied = GymClass.objects.filter(
+            week_start=next_week['week_start'],
+            day_of_week=cur_cls.day_of_week,
+            time_label=cur_cls.time_label,
+        ).first()
+        self.assertIsNotNone(copied)
+        self.assertEqual(copied.coach_1, vanessa)
+        self.assertEqual(copied.coach_2, owner)
+
+        # Now rebuild from standard templates
+        resp_std = self.client.post(
+            reverse('schedule:create_next_week_schedule'),
+            {'source': 'standard'},
+        )
+        self.assertEqual(resp_std.status_code, 302)
+        self.assertTrue(GymClass.objects.filter(week_start=next_week['week_start']).exists())

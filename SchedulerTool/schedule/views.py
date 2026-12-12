@@ -1,9 +1,11 @@
+from datetime import timedelta
 from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Max
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,7 +16,7 @@ from django.views.decorators.http import require_POST
 from accounts.services import is_user_approved
 from gyms.models import CoachVacation, Gym, GymMembership
 from gyms.tenancy import get_default_gym_for_user
-from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, GymClass, ScheduleAuditLog
+from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, ClassTemplate, GymClass, ScheduleAuditLog
 from .services import (
     TIME_ROWS,
     claim_position,
@@ -61,6 +63,13 @@ def approved_required(view_func):
     return _wrapped
 
 
+def _format_week_range_with_year(week_start):
+    sunday = week_start + timedelta(days=6)
+    if week_start.month == sunday.month:
+        return f'{week_start.strftime("%b")} {week_start.day} \u2013 {sunday.day}, {sunday.year}'
+    return f'{week_start.strftime("%b")} {week_start.day} \u2013 {sunday.strftime("%b")} {sunday.day}, {sunday.year}'
+
+
 def _build_base_context(request):
     gym = request.gym
     membership = request.gym_membership
@@ -72,9 +81,21 @@ def _build_base_context(request):
     all_classes = GymClass.objects.filter(gym=gym).select_related('coach_1__profile', 'coach_2__profile')
     upcoming_classes = [c for c in all_classes if c.week_start in active_mondays]
 
-    for w in weeks:
+    for idx, w in enumerate(weeks):
         w_classes = [c for c in upcoming_classes if c.week_start == w['week_start']]
         w['open_count'] = sum(c.available_positions_count for c in w_classes)
+        if idx == 0:
+            w['short_pill_label'] = 'This week'
+        elif idx == 1:
+            w['short_pill_label'] = 'Next week'
+        else:
+            w['short_pill_label'] = f'{w["week_start"].strftime("%b")} {w["week_start"].day}'
+
+    week_keys = [w['week_key'] for w in weeks]
+    cur_idx = week_keys.index(selected_week['week_key']) if selected_week['week_key'] in week_keys else 0
+    prev_week_key = week_keys[cur_idx - 1] if cur_idx > 0 else None
+    next_week_key = week_keys[cur_idx + 1] if cur_idx < len(week_keys) - 1 else None
+    selected_week_range_with_year = _format_week_range_with_year(selected_week['week_start'])
 
     is_owner = bool(membership and membership.is_gym_admin)
     total_open_all_weeks = sum(c.available_positions_count for c in upcoming_classes)
@@ -94,6 +115,9 @@ def _build_base_context(request):
         'weeks': weeks,
         'selected_week': selected_week,
         'selected_week_key': selected_week['week_key'],
+        'selected_week_range_with_year': selected_week_range_with_year,
+        'prev_week_key': prev_week_key,
+        'next_week_key': next_week_key,
         'is_owner': is_owner,
         'total_open_all_weeks': total_open_all_weeks,
         'my_count': my_count,
@@ -234,20 +258,27 @@ def _render_owner_home(request, ctx):
     needs_coach_count = sum(1 for c in week_classes if c.needs_coach)
     looking_for_sub_count = len(week_classes) - covered_count - needs_coach_count
 
+    my_week_classes = [
+        c for c in week_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
+    ]
+    local_today = local_now.date()
     day_columns = []
     for day_obj in selected_week['days']:
         d_classes = [c for c in week_classes if c.date == day_obj['date']]
+        d_my_classes = sorted(
+            [c for c in my_week_classes if c.date == day_obj['date']],
+            key=lambda c: (c.row_order, c.time_label),
+        )
         day_columns.append(
             {
                 'day': day_obj,
                 'hours': '7:30 AM – 11 AM' if day_obj['day_of_week'] == 5 else ('7:30 AM – 11:30 AM' if day_obj['day_of_week'] == 6 else '5:30 AM – 6:30 PM'),
                 'classes': d_classes,
+                'my_classes': d_my_classes,
+                'is_today': day_obj['date'] == local_today,
             }
         )
 
-    my_week_classes = [
-        c for c in week_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
-    ]
     next_week = ctx['weeks'][1] if len(ctx['weeks']) > 1 else selected_week
 
     ctx.update(
@@ -275,6 +306,94 @@ def owner_home_view(request):
     if not ctx['is_owner']:
         return redirect('schedule:my_schedule')
     return _render_owner_home(request, ctx)
+
+
+@login_required
+@approved_required
+@require_POST
+def create_next_week_schedule_view(request):
+    """Populate next week's schedule from either current week's schedule or standard templates."""
+    membership = getattr(request, 'gym_membership', None)
+    if membership is None or not membership.is_gym_admin:
+        return HttpResponseForbidden('Gym Administrator access required.')
+
+    source = (request.POST.get('source') or 'standard').strip()
+    if source not in ('current', 'standard'):
+        source = 'standard'
+
+    weeks = sync_rolling_window(gym=request.gym)
+    current_week = weeks[0]
+    next_week = weeks[1] if len(weeks) > 1 else weeks[0]
+
+    next_dates = [d['date'] for d in next_week['days']]
+    vac_by_date = get_vacation_user_ids_by_date(request.gym, next_dates)
+
+    with transaction.atomic():
+        GymClass.objects.filter(gym=request.gym, week_start=next_week['week_start']).delete()
+        to_create = []
+
+        if source == 'current' and next_week['week_start'] != current_week['week_start']:
+            current_classes = GymClass.objects.filter(
+                gym=request.gym,
+                week_start=current_week['week_start'],
+            ).order_by('date', 'row_order', 'time_label')
+            for c in current_classes:
+                new_date = c.date + timedelta(days=7)
+                on_vac = vac_by_date.get(new_date, set())
+                c1 = None if (c.coach_1_id and c.coach_1_id in on_vac) else c.coach_1
+                c2 = None if (c.coach_2_id and c.coach_2_id in on_vac) else c.coach_2
+                to_create.append(
+                    GymClass(
+                        gym=request.gym,
+                        week_start=next_week['week_start'],
+                        date=new_date,
+                        day_of_week=c.day_of_week,
+                        row_order=c.row_order,
+                        time_label=c.time_label,
+                        class_name=c.class_name,
+                        template=c.template,
+                        coach_1=c1,
+                        coach_2=c2,
+                        required_coaches=c.required_coaches,
+                    )
+                )
+            source_label = "a copy of this week's schedule"
+        else:
+            templates = ClassTemplate.objects.filter(gym=request.gym).select_related('default_coach_1', 'default_coach_2')
+            for tpl in templates:
+                new_date = next_week['week_start'] + timedelta(days=tpl.day_of_week)
+                on_vac = vac_by_date.get(new_date, set())
+                c1 = None if (tpl.default_coach_1_id and tpl.default_coach_1_id in on_vac) else tpl.default_coach_1
+                c2 = None if (tpl.default_coach_2_id and tpl.default_coach_2_id in on_vac) else tpl.default_coach_2
+                to_create.append(
+                    GymClass(
+                        gym=request.gym,
+                        week_start=next_week['week_start'],
+                        date=new_date,
+                        day_of_week=tpl.day_of_week,
+                        row_order=tpl.row_order,
+                        time_label=tpl.time_label,
+                        class_name=tpl.class_name,
+                        template=tpl,
+                        coach_1=c1,
+                        coach_2=c2,
+                        required_coaches=tpl.required_coaches,
+                    )
+                )
+            source_label = 'the standard class schedule'
+
+        if to_create:
+            GymClass.objects.bulk_create(to_create)
+
+        ScheduleAuditLog.objects.create(
+            gym=request.gym,
+            actor=request.user,
+            action=ScheduleAuditLog.ACTION_OVERRIDE,
+            summary=f"Created next week's schedule ({next_week['range_label']}) from {source_label}",
+        )
+
+    messages.success(request, f"Next week's schedule ({next_week['range_label']}) created from {source_label}.")
+    return redirect(f"{reverse('schedule:full_schedule')}?week={next_week['week_key']}")
 
 
 @login_required
@@ -442,12 +561,20 @@ def past_schedules_view(request):
         if day_classes:
             mobile_days.append({'label': day_obj['full_label'], 'classes': day_classes})
 
+    past_week_keys = [w['week_key'] for w in past_weeks]
+    past_idx = past_week_keys.index(selected_past_week['week_key']) if selected_past_week['week_key'] in past_week_keys else 0
+    prev_past_key = past_week_keys[past_idx + 1] if past_idx + 1 < len(past_week_keys) else None
+    next_past_key = past_week_keys[past_idx - 1] if past_idx > 0 else None
+
     ctx.update(
         {
             'active_view': 'past_schedules',
             'past_weeks': past_weeks,
             'selected_week': selected_past_week,
             'selected_past_key': selected_past_week['week_key'],
+            'selected_week_range_with_year': _format_week_range_with_year(selected_past_week['week_start']),
+            'prev_past_key': prev_past_key,
+            'next_past_key': next_past_key,
             'status_filter': status_filter,
             'timetable_rows': rows,
             'mobile_days': mobile_days,

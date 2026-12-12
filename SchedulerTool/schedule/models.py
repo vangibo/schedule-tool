@@ -61,6 +61,10 @@ class ClassTemplate(models.Model):
         on_delete=models.SET_NULL,
         related_name='template_pos2_classes',
     )
+    required_coaches = models.PositiveSmallIntegerField(
+        default=2,
+        choices=[(1, '1 Coach'), (2, '2 Coaches')],
+    )
 
     class Meta:
         ordering = ['row_order', 'day_of_week']
@@ -130,6 +134,10 @@ class GymClass(models.Model):
         on_delete=models.SET_NULL,
         related_name='released_pos2_classes',
     )
+    required_coaches = models.PositiveSmallIntegerField(
+        default=2,
+        choices=[(1, '1 Coach'), (2, '2 Coaches')],
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -157,11 +165,31 @@ class GymClass(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def assigned_coaches_count(self):
+        return int(self.coach_1 is not None) + int(self.coach_2 is not None)
+
+    @property
+    def needs_coach(self):
+        return self.assigned_coaches_count < (self.required_coaches or 2)
+
+    @property
+    def is_fully_staffed(self):
+        if self.needs_coach:
+            return False
+        return not (self.coach_1_open_to_release or self.coach_2_open_to_release)
+
+    @property
     def open_positions_count(self):
-        return int(self.coach_1 is None) + int(self.coach_2 is None)
+        return max(0, (self.required_coaches or 2) - self.assigned_coaches_count)
 
     @property
     def available_positions_count(self):
+        if (self.required_coaches or 2) == 1:
+            if self.coach_1 is None and self.coach_2 is None:
+                return 1
+            return int(bool(self.coach_1 and self.coach_1_open_to_release)) + int(
+                bool(self.coach_2 and self.coach_2_open_to_release)
+            )
         slot1_avail = self.coach_1 is None or self.coach_1_open_to_release
         slot2_avail = self.coach_2 is None or self.coach_2_open_to_release
         return int(slot1_avail) + int(slot2_avail)

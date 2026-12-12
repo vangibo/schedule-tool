@@ -86,10 +86,10 @@
 
             {% for cls in col.classes %}
               <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
-                 class="block rounded-lg p-2 border transition hover:shadow-xs {% if not cls.coach_1 or not cls.coach_2 %}bg-rose-50/80 border-rose-400{% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}bg-amber-50/80 border-dashed border-amber-400{% else %}bg-white border-slate-200 hover:border-slate-300{% endif %}">
+                 class="block rounded-lg p-2 border transition hover:shadow-xs {% if cls.needs_coach %}bg-rose-50/80 border-rose-400{% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}bg-amber-50/80 border-dashed border-amber-400{% else %}bg-white border-slate-200 hover:border-slate-300{% endif %}">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-[11px] font-bold text-slate-900">{{ cls.time_label }}</span>
-                  {% if not cls.coach_1 or not cls.coach_2 %}
+                  {% if cls.needs_coach %}
                     <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">Needs Coach</span>
                   {% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}
                     <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">Sub Needed</span>

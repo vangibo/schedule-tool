@@ -175,21 +175,9 @@
         <div class="border-t border-slate-200 pt-4">
           <div class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Setup</div>
           <nav class="flex flex-col gap-1" aria-label="Setup Navigation">
-            <a href="{% url 'gyms:admin_templates' %}"
-               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_templates' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
-              Standard Week Setup
-            </a>
-            <a href="{% url 'gyms:admin_classes' %}"
-               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_classes' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
-              Assign Coaches
-            </a>
-            <a href="{% url 'gyms:admin_branding' %}"
-               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_branding' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
-              Studio Settings
-            </a>
             <a href="{% url 'gyms:admin_dashboard' %}"
-               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_dashboard' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
-              Studio Overview
+               class="px-3 py-2 rounded-lg text-sm font-semibold transition {% if request.resolver_match.url_name == 'admin_dashboard' or request.resolver_match.url_name == 'admin_templates' or request.resolver_match.url_name == 'admin_classes' or request.resolver_match.url_name == 'admin_branding' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+              Studio Setup
             </a>
             {% if is_platform_owner %}
             <a href="{% url 'platform_dashboard:overview' %}"
@@ -202,7 +190,7 @@
       </aside>
       {% endif %}
 
-      <main class="flex-1 p-4 sm:p-6 min-w-0 {% if not is_owner %}pb-24 lg:pb-8 max-w-7xl mx-auto w-full{% endif %}">
+      <main class="flex-1 p-4 sm:p-6 min-w-0 pb-24 lg:pb-8 {% if not is_owner %}max-w-7xl mx-auto w-full{% endif %}">
         {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' and active_view != 'owner_home' %}
         <!-- Rolling 4-Week Selector Bar -->
         <section class="inline-flex flex-wrap items-center gap-1.5 p-1 bg-slate-200/70 rounded-xl mb-5" aria-label="Rolling 4-Week Selector">
@@ -222,41 +210,90 @@
 
     {% if not is_owner %}
     <!-- Coach Mobile Bottom Navigation -->
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1" aria-label="Mobile Navigation">
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1" aria-label="Mobile Navigation">
       <a href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}"
-         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold {% if active_view == 'my_schedule' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'my_schedule' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'my_schedule' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
         <span class="truncate">My Classes</span>
       </a>
       <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}"
-         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold relative {% if active_view == 'available_classes' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold relative transition {% if active_view == 'available_classes' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center relative {% if active_view == 'available_classes' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          {% if total_open_all_weeks > 0 %}
+          <span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center leading-none">{{ total_open_all_weeks }}</span>
+          {% endif %}
+        </span>
         <span class="truncate">Open Shifts</span>
-        {% if total_open_all_weeks > 0 %}
-        <span class="mt-0.5 text-[10px] font-bold px-1.5 rounded-full bg-amber-100 text-amber-900">{{ total_open_all_weeks }}</span>
-        {% endif %}
       </a>
       <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
-         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold {% if active_view == 'full_schedule' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'full_schedule' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </span>
+        <span class="truncate">Studio Schedule</span>
+      </a>
+      <a href="{% url 'schedule:past_schedules' %}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'past_schedules' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'past_schedules' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        </span>
+        <span class="truncate">Past Weeks</span>
+      </a>
+    </nav>
+    {% else %}
+    <!-- Owner Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1" aria-label="Owner Mobile Navigation">
+      <a href="{% url 'schedule:owner_home' %}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'owner_home' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'owner_home' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </span>
+        <span class="truncate">Home</span>
+      </a>
+      <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'full_schedule' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
         <span class="truncate">Schedule</span>
       </a>
-      <a href="{% url 'schedule:time_off' %}"
-         class="flex flex-col items-center justify-center py-1.5 rounded-lg text-[11px] font-semibold {% if active_view == 'time_off' %}text-slate-900 bg-slate-100{% else %}text-slate-500{% endif %}">
-        <span class="truncate">Time Off</span>
+      <a href="{% url 'gyms:admin_coaches' %}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'coaches' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'coaches' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </span>
+        <span class="truncate">Coaches</span>
+      </a>
+      <a href="{% url 'gyms:admin_dashboard' %}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'gym_admin' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'gym_admin' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span class="truncate">Setup</span>
       </a>
     </nav>
     {% endif %}
   </div>
 
-  <!-- Plain-Language Confirmation Modal -->
+  <!-- Plain-Language Confirmation Modal (Bottom Sheet on Mobile) -->
   <div id="spotter-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
     <div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl p-6">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4 sm:hidden"></div>
       <h3 id="confirm-modal-title" class="font-display text-lg font-bold text-slate-900"></h3>
       <ul id="confirm-modal-bullets" class="mt-3 space-y-2 text-sm text-slate-600 list-disc pl-5"></ul>
-      <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
-        <button id="confirm-modal-cancel" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
-          Keep as is
-        </button>
-        <button id="confirm-modal-ok" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
+      <div id="confirm-modal-note-wrap" class="hidden mt-4">
+        <label for="confirm-modal-note" class="block text-xs font-medium text-slate-500 mb-1.5">Add a note for your team (optional)</label>
+        <input id="confirm-modal-note" type="text" placeholder="e.g. Family thing, sorry!" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+      </div>
+      <div class="mt-6 flex flex-col gap-2">
+        <button id="confirm-modal-ok" type="button" class="w-full px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
           Confirm
+        </button>
+        <button id="confirm-modal-cancel" type="button" class="w-full px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
+          Keep as is
         </button>
       </div>
     </div>
@@ -287,6 +324,8 @@
       const modal = document.getElementById('spotter-confirm-modal');
       const titleEl = document.getElementById('confirm-modal-title');
       const bulletsEl = document.getElementById('confirm-modal-bullets');
+      const noteWrapEl = document.getElementById('confirm-modal-note-wrap');
+      const noteInputEl = document.getElementById('confirm-modal-note');
       const cancelBtn = document.getElementById('confirm-modal-cancel');
       const okBtn = document.getElementById('confirm-modal-ok');
       let pendingForm = null;
@@ -305,6 +344,11 @@
             li.textContent = b;
             bulletsEl.appendChild(li);
           });
+          if (noteWrapEl && noteInputEl) {
+            const showNote = form.dataset.confirmNote === '1';
+            noteWrapEl.classList.toggle('hidden', !showNote);
+            noteInputEl.value = '';
+          }
           okBtn.textContent = form.dataset.confirmOk || 'Confirm';
           cancelBtn.textContent = form.dataset.confirmCancel || 'Cancel';
           modal.classList.remove('hidden');

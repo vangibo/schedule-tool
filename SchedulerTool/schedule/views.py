@@ -159,11 +159,40 @@ def _render_my_classes(request, ctx):
                     }
                 )
 
+    today_date = timezone.localdate()
+    mobile_week_days = []
+    default_mobile_day_index = 0
+    for idx, day_obj in enumerate(ctx['selected_week']['days']):
+        d_classes = [c for c in my_classes if c.date == day_obj['date']]
+        if day_obj['date'] == today_date:
+            default_mobile_day_index = idx
+        mobile_week_days.append(
+            {
+                'index': idx,
+                'date': day_obj['date'],
+                'day_letter': day_obj['date'].strftime('%a')[0],
+                'day_num': day_obj['date'].day,
+                'full_label': day_obj['full_label'],
+                'classes': d_classes,
+                'has_classes': bool(d_classes),
+                'is_today': day_obj['date'] == today_date,
+            }
+        )
+
+    week_keys = [w['week_key'] for w in ctx['weeks']]
+    cur_idx = week_keys.index(ctx['selected_week_key']) if ctx['selected_week_key'] in week_keys else 0
+    prev_week_key = week_keys[cur_idx - 1] if cur_idx > 0 else None
+    next_week_key = week_keys[cur_idx + 1] if cur_idx < len(week_keys) - 1 else None
+
     ctx.update(
         {
             'active_view': 'my_schedule',
             'week_scope': week_scope,
             'day_groups': day_groups,
+            'mobile_week_days': mobile_week_days,
+            'default_mobile_day_index': default_mobile_day_index,
+            'prev_week_key': prev_week_key,
+            'next_week_key': next_week_key,
         }
     )
     return render(request, 'schedule/my_schedule.html', ctx)
@@ -201,12 +230,8 @@ def _render_owner_home(request, ctx):
         key=lambda c: (c.date, c.row_order, c.time_label),
     )
 
-    covered_count = sum(
-        1
-        for c in week_classes
-        if c.coach_1 and c.coach_2 and not c.coach_1_open_to_release and not c.coach_2_open_to_release
-    )
-    needs_coach_count = sum(1 for c in week_classes if not c.coach_1 or not c.coach_2)
+    covered_count = sum(1 for c in week_classes if c.is_fully_staffed)
+    needs_coach_count = sum(1 for c in week_classes if c.needs_coach)
     looking_for_sub_count = len(week_classes) - covered_count - needs_coach_count
 
     day_columns = []
@@ -311,9 +336,11 @@ def full_schedule_view(request):
 
     rows = _build_weekly_timetable_rows(week_classes, status_filter=status_filter)
 
-    # Build mobile-friendly day-grouped list for the selected week
+    # Build mobile-friendly 7-day selector + agenda for the selected week
+    today_date = timezone.localdate()
     mobile_days = []
-    for day_obj in ctx['selected_week']['days']:
+    default_mobile_day_index = 0
+    for idx, day_obj in enumerate(ctx['selected_week']['days']):
         day_classes = []
         for cls in week_classes:
             if cls.day_of_week != day_obj['day_of_week']:
@@ -323,8 +350,20 @@ def full_schedule_view(request):
             if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
                 continue
             day_classes.append(cls)
-        if day_classes:
-            mobile_days.append({'label': day_obj['full_label'], 'classes': day_classes})
+        if day_obj['date'] == today_date:
+            default_mobile_day_index = idx
+        mobile_days.append(
+            {
+                'index': idx,
+                'date': day_obj['date'],
+                'day_letter': day_obj['date'].strftime('%a')[0],
+                'day_num': day_obj['date'].day,
+                'label': day_obj['full_label'],
+                'classes': day_classes,
+                'has_needs_coach': any(c.needs_coach for c in day_classes),
+                'is_today': day_obj['date'] == today_date,
+            }
+        )
 
     gym_coaches = []
     if ctx['is_owner']:
@@ -344,6 +383,7 @@ def full_schedule_view(request):
             'status_filter': status_filter,
             'timetable_rows': rows,
             'mobile_days': mobile_days,
+            'default_mobile_day_index': default_mobile_day_index,
             'gym_coaches': gym_coaches,
         }
     )
@@ -530,6 +570,57 @@ def admin_assign_coach_view(request, class_id, slot_index):
             {
                 'ok': True,
                 'message': summary,
+                'status': cls.status,
+                'version': latest.isoformat() if latest else '0',
+            }
+        )
+
+    messages.success(request, summary)
+    return redirect(request.POST.get('next') or 'schedule:full_schedule')
+
+
+@login_required
+@approved_required
+@require_POST
+def admin_toggle_required_coaches_view(request, class_id):
+    """Mark a class as requiring 1 coach (Done) or restore 2 required coaches."""
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    membership = getattr(request, 'gym_membership', None)
+    if membership is None or not membership.is_gym_admin:
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+        return HttpResponseForbidden('Gym Administrator access required.')
+
+    cls = get_object_or_404(GymClass, pk=class_id, gym=request.gym)
+    raw_req = (request.POST.get('required_coaches') or '').strip()
+    if raw_req in ('1', '2'):
+        new_req = int(raw_req)
+    else:
+        new_req = 1 if (cls.required_coaches or 2) == 2 else 2
+
+    cls.required_coaches = new_req
+    cls.save(update_fields=['required_coaches', 'updated_at'])
+
+    if new_req == 1:
+        summary = f'Marked {cls} as 1-coach class (Done)'
+    else:
+        summary = f'Restored {cls} to 2 required coaches'
+
+    ScheduleAuditLog.objects.create(
+        gym=request.gym,
+        actor=request.user,
+        action=ScheduleAuditLog.ACTION_OVERRIDE,
+        summary=summary,
+    )
+
+    if is_ajax:
+        latest = GymClass.objects.filter(gym=request.gym).aggregate(latest=Max('updated_at'))['latest']
+        return JsonResponse(
+            {
+                'ok': True,
+                'message': summary,
+                'required_coaches': cls.required_coaches,
+                'needs_coach': cls.needs_coach,
                 'status': cls.status,
                 'version': latest.isoformat() if latest else '0',
             }

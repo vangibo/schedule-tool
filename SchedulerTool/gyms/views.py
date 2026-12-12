@@ -200,6 +200,20 @@ def gym_admin_templates_view(request, gym_slug=None):
         form = ClassTemplateForm(gym=gym)
 
     templates = ClassTemplate.objects.filter(gym=gym).select_related('default_coach_1', 'default_coach_2').order_by('day_of_week', 'row_order', 'time_label')
+    templates_by_day = {dow: [] for dow, _ in DAY_CHOICES}
+    for template in templates:
+        templates_by_day.setdefault(template.day_of_week, []).append(template)
+
+    day_columns = []
+    for dow, label in DAY_CHOICES:
+        hours = '7:30 AM – 11 AM' if dow == 5 else ('7:30 AM – 11:30 AM' if dow == 6 else '5:30 AM – 6:30 PM')
+        day_columns.append({
+            'day_of_week': dow,
+            'label': label,
+            'hours': hours,
+            'templates': templates_by_day.get(dow, []),
+        })
+
     return render(
         request,
         'gyms/admin_templates.html',
@@ -209,6 +223,7 @@ def gym_admin_templates_view(request, gym_slug=None):
             'gym': gym,
             'form': form,
             'templates': templates,
+            'day_columns': day_columns,
         },
     )
 

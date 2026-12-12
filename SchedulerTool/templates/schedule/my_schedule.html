@@ -11,13 +11,18 @@
       </p>
     </div>
 
-    <form method="get" class="flex gap-2.5 flex-wrap">
-      <input type="hidden" name="week" value="{{ selected_week_key }}" />
-      <select name="scope" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter My Classes by week">
-        <option value="selected" {% if week_scope == 'selected' %}selected{% endif %}>Selected Week Only</option>
-        <option value="all" {% if week_scope == 'all' %}selected{% endif %}>All 4 Weeks</option>
-      </select>
-    </form>
+    <div class="flex items-center gap-2 flex-wrap">
+      <a href="{% url 'schedule:time_off' %}" class="lg:hidden px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs">
+        Time Off
+      </a>
+      <form method="get" class="flex gap-2.5 flex-wrap">
+        <input type="hidden" name="week" value="{{ selected_week_key }}" />
+        <select name="scope" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter My Classes by week">
+          <option value="selected" {% if week_scope == 'selected' %}selected{% endif %}>Selected Week Only</option>
+          <option value="all" {% if week_scope == 'all' %}selected{% endif %}>All 4 Weeks</option>
+        </select>
+      </form>
+    </div>
   </div>
 
   <!-- Desktop 7-Column Mon-Sun Layout (Matching Wireframe 7.1) -->
@@ -114,24 +119,151 @@
     </div>
   {% endif %}
 
-  <!-- Mobile 1-Day Vertical Agenda + Date Strip (and All-4-Weeks Desktop Fallback) -->
-  <div class="{% if week_scope == 'selected' %}lg:hidden{% endif %}">
-    {% if day_groups %}
-      <div class="lg:hidden mb-4 flex items-center gap-1.5 overflow-x-auto pb-1" id="mobile-day-strip" aria-label="Filter by day">
-        <button type="button" data-day="all" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer">
-          All
-        </button>
-        {% for group in day_groups %}
-          <button type="button" data-day="day-{{ forloop.counter }}" class="mobile-day-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">
-            {{ group.label }}
-          </button>
-        {% endfor %}
+  <!-- Mobile 7-Day Horizontal Selector + Selected Day Cards (Matching Reference Image 3) -->
+  {% if week_scope == 'selected' %}
+  <div class="lg:hidden">
+    <!-- Week Switcher Header -->
+    <div class="flex items-center justify-between gap-2 mb-3">
+      {% if prev_week_key %}
+        <a href="?week={{ prev_week_key }}&scope=selected" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold" aria-label="Previous week">&lsaquo;</a>
+      {% else %}
+        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-300 font-bold">&lsaquo;</span>
+      {% endif %}
+      <div class="text-sm font-bold text-slate-900">
+        {{ selected_week.title }} &middot; {{ selected_week.range_label }}
       </div>
-    {% endif %}
+      {% if next_week_key %}
+        <a href="?week={{ next_week_key }}&scope=selected" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold" aria-label="Next week">&rsaquo;</a>
+      {% else %}
+        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-300 font-bold">&rsaquo;</span>
+      {% endif %}
+    </div>
 
+    <!-- 7-Day Date Pill Selector -->
+    <div class="mb-4 grid grid-cols-7 gap-1" id="mobile-day-strip" role="tablist" aria-label="Select day">
+      {% for day in mobile_week_days %}
+        <button type="button"
+                role="tab"
+                data-day="mday-{{ day.index }}"
+                aria-selected="{% if day.index == default_mobile_day_index %}true{% else %}false{% endif %}"
+                class="mobile-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition cursor-pointer {% if day.index == default_mobile_day_index %}bg-slate-900 text-white shadow-xs{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+          <span class="text-[11px] font-medium {% if day.index == default_mobile_day_index %}text-slate-300{% else %}text-slate-400{% endif %}">{{ day.day_letter }}</span>
+          <span class="text-sm font-bold mt-0.5 leading-none">{{ day.day_num }}</span>
+          <span class="mobile-day-dot w-1.5 h-1.5 rounded-full mt-1.5 {% if day.index == default_mobile_day_index and day.has_classes %}bg-white{% elif day.has_classes %}bg-slate-800{% else %}bg-transparent{% endif %}"
+                data-has-classes="{% if day.has_classes %}1{% else %}0{% endif %}"></span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <!-- Selected Day Class Cards -->
+    <div class="flex flex-col gap-3">
+      {% for day in mobile_week_days %}
+        <div class="day-agenda-group {% if day.index != default_mobile_day_index %}hidden{% endif %}" data-day-id="mday-{{ day.index }}">
+          <div class="text-sm font-semibold text-slate-600 mb-2.5">
+            {{ day.full_label }} &middot; {{ day.classes|length }} {% if day.classes|length == 1 %}class{% else %}classes{% endif %}
+          </div>
+          <div class="flex flex-col gap-3">
+            {% for cls in day.classes %}
+              {% if cls.coach_1_id == request.user.id %}
+                <div class="rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 {% if cls.coach_1_open_to_release %}border-2 border-dashed border-amber-400 bg-amber-50/70{% else %}bg-white border border-slate-200{% endif %}">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-900">{{ cls.time_label }}</div>
+                    {% if cls.class_name %}
+                      <div class="text-base font-bold text-slate-900 mt-0.5">{{ cls.class_name }}</div>
+                    {% endif %}
+                  </div>
+                  {% if cls.coach_1_open_to_release %}
+                    <div class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white">
+                      Looking for Sub &ndash; Covered by you until claimed
+                    </div>
+                  {% endif %}
+                  <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
+                        {% if not cls.coach_1_open_to_release %}
+                        data-confirm-title="Offer up {{ cls.date|date:'D' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}?"
+                        data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the owner is alerted."
+                        data-confirm-note="1"
+                        data-confirm-ok="Offer Up Shift"
+                        data-confirm-cancel="Keep my class"
+                        {% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold transition cursor-pointer {% if cls.coach_1_open_to_release %}text-slate-900 hover:bg-amber-100/60{% else %}border border-slate-300 bg-white hover:bg-slate-50 text-slate-900{% endif %}">
+                      {% if cls.coach_1_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                    </button>
+                  </form>
+                  {% if not cls.coach_1_open_to_release %}
+                  <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}"
+                        data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                        data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                        data-confirm-ok="Release Shift"
+                        data-confirm-cancel="Keep my class">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                      Release Shift Immediately
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              {% elif cls.coach_2_id == request.user.id %}
+                <div class="rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 {% if cls.coach_2_open_to_release %}border-2 border-dashed border-amber-400 bg-amber-50/70{% else %}bg-white border border-slate-200{% endif %}">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-900">{{ cls.time_label }}</div>
+                    {% if cls.class_name %}
+                      <div class="text-base font-bold text-slate-900 mt-0.5">{{ cls.class_name }}</div>
+                    {% endif %}
+                  </div>
+                  {% if cls.coach_2_open_to_release %}
+                    <div class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white">
+                      Looking for Sub &ndash; Covered by you until claimed
+                    </div>
+                  {% endif %}
+                  <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
+                        {% if not cls.coach_2_open_to_release %}
+                        data-confirm-title="Offer up {{ cls.date|date:'D' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}?"
+                        data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the owner is alerted."
+                        data-confirm-note="1"
+                        data-confirm-ok="Offer Up Shift"
+                        data-confirm-cancel="Keep my class"
+                        {% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold transition cursor-pointer {% if cls.coach_2_open_to_release %}text-slate-900 hover:bg-amber-100/60{% else %}border border-slate-300 bg-white hover:bg-slate-50 text-slate-900{% endif %}">
+                      {% if cls.coach_2_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                    </button>
+                  </form>
+                  {% if not cls.coach_2_open_to_release %}
+                  <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}"
+                        data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                        data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                        data-confirm-ok="Release Shift"
+                        data-confirm-cancel="Keep my class">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                      Release Shift Immediately
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% empty %}
+              <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500 shadow-2xs">
+                No classes assigned to you on {{ day.full_label }}.
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- All-4-Weeks Desktop/Mobile Fallback -->
+  <div class="{% if week_scope == 'selected' %}hidden{% endif %}">
     <div class="flex flex-col gap-4">
       {% for group in day_groups %}
-        <div class="day-agenda-group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-day-id="day-{{ forloop.counter }}">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
           <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
             <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
             <span class="text-xs font-semibold text-slate-500">
@@ -163,11 +295,23 @@
       pill.addEventListener('click', () => {
         const target = pill.dataset.day;
         pills.forEach((p) => {
-          p.className = 'mobile-day-pill px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
+          const isSelected = p.dataset.day === target;
+          p.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          p.className = 'mobile-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition cursor-pointer ' +
+            (isSelected ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100');
+          const letter = p.querySelector('span:first-child');
+          if (letter) letter.className = 'text-[11px] font-medium ' + (isSelected ? 'text-slate-300' : 'text-slate-400');
+          const dot = p.querySelector('.mobile-day-dot');
+          if (dot) {
+            const hasClasses = dot.dataset.hasClasses === '1';
+            let dotColor = 'bg-transparent';
+            if (isSelected && hasClasses) dotColor = 'bg-white';
+            else if (hasClasses) dotColor = 'bg-slate-800';
+            dot.className = 'mobile-day-dot w-1.5 h-1.5 rounded-full mt-1.5 ' + dotColor;
+          }
         });
-        pill.className = 'mobile-day-pill px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer';
         groups.forEach((g) => {
-          g.classList.toggle('hidden', target !== 'all' && g.dataset.dayId !== target);
+          g.classList.toggle('hidden', g.dataset.dayId !== target);
         });
       });
     });

@@ -150,6 +150,7 @@ def sync_rolling_window(gym=None):
                         template=tpl,
                         coach_1=c1,
                         coach_2=c2,
+                        required_coaches=tpl.required_coaches,
                     )
                 )
 
@@ -435,6 +436,8 @@ def claim_position(user, class_id, slot_index, gym=None):
         return False, 'You are already assigned to this position.'
     if current_coach is not None and not is_open_to_release:
         return False, 'This position has already been claimed by another coach.'
+    if (cls.required_coaches or 2) == 1 and current_coach is None and getattr(cls, other_field) is not None:
+        return False, 'This class only requires 1 coach and is already covered.'
     if getattr(cls, other_field) == user:
         return False, 'You are already assigned to the other position in this class.'
 

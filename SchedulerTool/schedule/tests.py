@@ -603,3 +603,64 @@ class CoachVacationTests(TestCase):
         self.assertEqual(resp_coach.status_code, 200)
         self.assertNotContains(resp_coach, 'Quick Actions')
         self.assertRedirects(self.client.get(reverse('schedule:owner_home')), reverse('schedule:my_schedule'))
+
+
+class SingleCoachClassTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_schedule')
+
+    def test_owner_can_mark_class_one_coach_done_and_block_second_claim(self):
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+
+        cls = GymClass.objects.first()
+        cls.coach_1 = vanessa
+        cls.coach_2 = None
+        cls.coach_1_open_to_release = False
+        cls.coach_2_open_to_release = False
+        cls.required_coaches = 2
+        cls.save()
+
+        self.assertTrue(cls.needs_coach)
+        self.assertFalse(cls.is_fully_staffed)
+        self.assertEqual(cls.open_positions_count, 1)
+        self.assertEqual(cls.available_positions_count, 1)
+
+        # Owner marks the class as 1-coach (Done)
+        self.client.force_login(owner)
+        resp = self.client.post(
+            reverse('schedule:admin_toggle_required_coaches', args=[cls.id]),
+            {'required_coaches': '1'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data['ok'])
+        self.assertEqual(data['required_coaches'], 1)
+        self.assertFalse(data['needs_coach'])
+
+        cls.refresh_from_db()
+        self.assertEqual(cls.required_coaches, 1)
+        self.assertFalse(cls.needs_coach)
+        self.assertTrue(cls.is_fully_staffed)
+        self.assertEqual(cls.open_positions_count, 0)
+        self.assertEqual(cls.available_positions_count, 0)
+        self.assertEqual(cls.status, 'green')
+
+        # Another coach cannot claim the empty 2nd slot
+        ok, msg = claim_position(vantest, cls.id, 1, gym=cls.gym)
+        self.assertFalse(ok)
+        self.assertIn('only requires 1 coach', msg)
+
+        # Owner can restore 2 required coaches
+        resp_restore = self.client.post(
+            reverse('schedule:admin_toggle_required_coaches', args=[cls.id]),
+            {'required_coaches': '2'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp_restore.status_code, 200)
+        cls.refresh_from_db()
+        self.assertEqual(cls.required_coaches, 2)
+        self.assertTrue(cls.needs_coach)

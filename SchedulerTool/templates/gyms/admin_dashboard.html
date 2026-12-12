@@ -1,11 +1,13 @@
 {% extends 'base.html' %}
 
-{% block title %}Gym &amp; Class Settings · {{ brand.app_title }}{% endblock %}
+{% block title %}Studio Setup · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
+  {% include "gyms/partials/studio_setup_nav.html" %}
+
   <div>
-    <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ gym.name }} &middot; Studio Overview</h1>
+    <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ gym.name }} &middot; Studio Setup</h1>
     <p class="text-sm text-slate-500 mt-0.5">Manage weekly classes, white-label branding, scheduling rules, and team activity for your gym.</p>
   </div>
 

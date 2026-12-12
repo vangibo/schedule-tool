@@ -101,28 +101,38 @@
     </span>
   </div>
 
-  <!-- Mobile 1-Day Vertical Agenda with Date Strip -->
+  <!-- Mobile 7-Day Horizontal Date Selector + Selected Day Agenda -->
   {% if mobile_days %}
-  <div class="md:hidden mb-3 flex items-center gap-1.5 overflow-x-auto pb-1" id="full-mobile-day-strip">
-    <button type="button" data-day="all" class="full-day-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer">All</button>
+  <div class="md:hidden mb-4 grid grid-cols-7 gap-1" id="full-mobile-day-strip" role="tablist" aria-label="Select day">
     {% for group in mobile_days %}
-      <button type="button" data-day="fday-{{ forloop.counter }}" class="full-day-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer">{{ group.label }}</button>
+      <button type="button"
+              role="tab"
+              data-day="fday-{{ forloop.counter0 }}"
+              aria-selected="{% if forloop.counter0 == default_mobile_day_index %}true{% else %}false{% endif %}"
+              class="full-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition cursor-pointer {% if forloop.counter0 == default_mobile_day_index %}bg-slate-900 text-white shadow-xs{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+        <span class="text-[11px] font-medium {% if forloop.counter0 == default_mobile_day_index %}text-slate-300{% else %}text-slate-400{% endif %}">{{ group.day_letter }}</span>
+        <span class="text-sm font-bold mt-0.5 leading-none">{{ group.day_num }}</span>
+        <span class="full-day-dot w-1.5 h-1.5 rounded-full mt-1.5 {% if forloop.counter0 == default_mobile_day_index %}bg-white{% elif group.has_needs_coach %}bg-rose-500{% elif group.classes %}bg-slate-800{% else %}bg-transparent{% endif %}"
+              data-has-needs="{% if group.has_needs_coach %}1{% else %}0{% endif %}"
+              data-has-classes="{% if group.classes %}1{% else %}0{% endif %}"></span>
+      </button>
     {% endfor %}
   </div>
   {% endif %}
 
-  <div class="md:hidden flex flex-col gap-4">
+  <div class="md:hidden flex flex-col gap-3">
     {% for group in mobile_days %}
-      <div class="full-day-group bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-day-id="fday-{{ forloop.counter }}">
-        <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
-          <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
-          <span class="text-xs font-semibold text-slate-500">
-            {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
-          </span>
+      <div class="full-day-group {% if forloop.counter0 != default_mobile_day_index %}hidden{% endif %}" data-day-id="fday-{{ forloop.counter0 }}">
+        <div class="text-sm font-semibold text-slate-600 mb-2.5">
+          {{ group.label }} &middot; {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
         </div>
-        <div class="p-3 flex flex-col gap-3">
+        <div class="flex flex-col gap-2.5">
           {% for cls in group.classes %}
-            {% include "schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+            {% include "schedule/partials/weekly_day_card.html" with cls=cls %}
+          {% empty %}
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-sm text-slate-500 shadow-2xs">
+              No classes scheduled for this day.
+            </div>
           {% endfor %}
         </div>
       </div>
@@ -242,18 +252,32 @@
 
 <script>
   (function () {
-    // Mobile 1-day agenda filter
+    // Mobile 7-day selector
     const pills = document.querySelectorAll('.full-day-pill');
     const groups = document.querySelectorAll('.full-day-group');
     pills.forEach((pill) => {
       pill.addEventListener('click', () => {
         const target = pill.dataset.day;
         pills.forEach((p) => {
-          p.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shrink-0 cursor-pointer';
+          const isSelected = p.dataset.day === target;
+          p.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          p.className = 'full-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition cursor-pointer ' +
+            (isSelected ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100');
+          const letter = p.querySelector('span:first-child');
+          if (letter) letter.className = 'text-[11px] font-medium ' + (isSelected ? 'text-slate-300' : 'text-slate-400');
+          const dot = p.querySelector('.full-day-dot');
+          if (dot) {
+            const hasNeeds = dot.dataset.hasNeeds === '1';
+            const hasClasses = dot.dataset.hasClasses === '1';
+            let dotColor = 'bg-transparent';
+            if (isSelected) dotColor = 'bg-white';
+            else if (hasNeeds) dotColor = 'bg-rose-500';
+            else if (hasClasses) dotColor = 'bg-slate-800';
+            dot.className = 'full-day-dot w-1.5 h-1.5 rounded-full mt-1.5 ' + dotColor;
+          }
         });
-        pill.className = 'full-day-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 cursor-pointer';
         groups.forEach((g) => {
-          g.classList.toggle('hidden', target !== 'all' && g.dataset.dayId !== target);
+          g.classList.toggle('hidden', g.dataset.dayId !== target);
         });
       });
     });
@@ -280,8 +304,8 @@
   (function () {
     const csrfToken = document.querySelector('#bulk-assign-form input[name="csrfmiddlewaretoken"]')?.value || '';
 
-    // Attention banner count
-    const openCards = document.querySelectorAll('.weekly-class-card.border-rose-400, .weekly-class-card.border-amber-400').length;
+    // Attention banner count (scoped to desktop grid to avoid double-counting mobile cards)
+    const openCards = document.querySelectorAll('#weekly-day-grid .weekly-class-card.border-rose-400, #weekly-day-grid .weekly-class-card.border-amber-400').length;
     const banner = document.getElementById('attention-banner');
     const bannerTitle = document.getElementById('attention-banner-title');
     const dismissBtn = document.getElementById('btn-dismiss-attention');
@@ -292,6 +316,31 @@
     if (dismissBtn && banner) {
       dismissBtn.addEventListener('click', () => banner.classList.add('hidden'));
     }
+
+    // Toggle 1-coach / 2-coach class requirement ("Done" button on Needs Coach classes)
+    document.querySelectorAll('.toggle-required-coaches-btn').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const classId = btn.dataset.classId;
+        const required = btn.dataset.required || '1';
+        const resp = await fetch(`/class/${classId}/required-coaches/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: new URLSearchParams({ required_coaches: required }).toString(),
+        });
+        const data = await resp.json();
+        if (!data.ok) {
+          if (window.spotterToast) window.spotterToast(data.error || 'Could not update class.');
+          return;
+        }
+        if (window.spotterToast) window.spotterToast(data.message);
+        setTimeout(() => window.location.reload(), 600);
+      });
+    });
 
     // Click-to-Assign Popover + Auto-save + Undo Toast
     const popover = document.getElementById('assign-popover');

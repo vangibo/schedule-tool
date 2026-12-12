@@ -1,8 +1,9 @@
-<div class="weekly-class-card rounded-xl p-3 shadow-2xs transition flex flex-col gap-2 {% if not cls.coach_1 or not cls.coach_2 %}bg-rose-50/75 border border-rose-400{% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}bg-amber-50/75 border-2 border-dashed border-amber-400{% else %}bg-white border border-slate-200 hover:border-slate-300{% endif %}"
+<div class="weekly-class-card rounded-xl p-3 shadow-2xs transition flex flex-col gap-2 {% if cls.needs_coach %}bg-rose-50/75 border border-rose-400{% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}bg-amber-50/75 border-2 border-dashed border-amber-400{% else %}bg-white border border-slate-200 hover:border-slate-300{% endif %}"
      data-class-id="{{ cls.id }}"
      data-class-label="{{ cls.date|date:'D M j' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}"
      data-c1-id="{{ cls.coach_1_id|default:'' }}"
      data-c2-id="{{ cls.coach_2_id|default:'' }}"
+     data-required-coaches="{{ cls.required_coaches|default:2 }}"
      data-vac-ids="{% for vid in cls.vacation_coach_ids %}{{ vid }},{% endfor %}"
      {% if cls.coach_1_id == request.user.id or cls.coach_2_id == request.user.id %}data-my-class="1"{% endif %}>
 
@@ -70,7 +71,19 @@
   {% endif %}
 
   <!-- Coach 2 -->
-  {% if is_owner %}
+  {% if cls.required_coaches == 1 and not cls.coach_2 %}
+    <div class="flex items-center justify-between gap-2 py-0.5">
+      <span class="text-[11px] font-medium text-slate-400">1 coach only</span>
+      {% if is_owner and not read_only %}
+        <button type="button"
+                class="toggle-required-coaches-btn text-[11px] font-semibold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                data-class-id="{{ cls.id }}"
+                data-required="2">
+          + 2nd coach
+        </button>
+      {% endif %}
+    </div>
+  {% elif is_owner %}
     <button type="button"
             class="assign-slot-btn group w-full flex items-center gap-2 text-left rounded-lg py-0.5 -mx-1 px-1 hover:bg-slate-100/80 transition cursor-pointer"
             data-class-id="{{ cls.id }}"
@@ -117,6 +130,15 @@
         Looking for Sub &ndash; Covered by {{ cls.coach_2.first_name|default:cls.coach_2.username }}
       </a>
     {% endif %}
+  {% endif %}
+
+  {% if is_owner and not read_only and cls.needs_coach and cls.assigned_coaches_count >= 1 %}
+    <button type="button"
+            class="toggle-required-coaches-btn w-full py-1 px-2 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-700 text-[11px] font-semibold transition cursor-pointer"
+            data-class-id="{{ cls.id }}"
+            data-required="1">
+      &#10003; Done (1 coach only)
+    </button>
   {% endif %}
 
   {% if not cls.coach_1 and not cls.coach_2 %}

@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Home · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- SECTION 1: Welcome + Quick Actions -->
+  <section class="space-y-4">
+    <div>
+      <p class="text-xs font-semibold text-slate-500">{{ today_display }}</p>
+      <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-0.5">
+        {{ greeting_prefix }}, {{ greeting_name }}
+      </h1>
+      <p class="text-sm text-slate-500 mt-1">
+        {{ total_week_classes }} class{{ total_week_classes|pluralize:"es" }} this week &middot;
+        {{ covered_count }} covered
+        {% if needs_coach_count or looking_for_sub_count %}
+          &middot;
+          <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}&status=needs-coverage"
+             class="font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-800">
+            {{ needs_coach_count|add:looking_for_sub_count }} need attention
+          </a>
+        {% endif %}
+      </p>
+    </div>
+
+    <!-- Quick Actions Block -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+      <div class="flex items-center justify-between gap-3 mb-3.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Quick Actions</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <a href="{% url 'gyms:admin_templates' %}"
+           class="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs p-3.5 transition">
+          <span class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center text-base font-bold shrink-0 group-hover:scale-[1.03] transition-transform">+</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">Add a Class</div>
+            <div class="text-xs text-slate-500 truncate">Add to your Standard Week setup</div>
+          </div>
+        </a>
+
+        <a href="{% url 'schedule:full_schedule' %}?week={{ next_week.week_key }}"
+           class="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs p-3.5 transition">
+          <span class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-800 flex items-center justify-center text-sm font-bold shrink-0 group-hover:border-slate-400 transition">&#128197;</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">Create Next Week&apos;s Schedule</div>
+            <div class="text-xs text-slate-500 truncate">{{ next_week.title }} ({{ next_week.range_label }})</div>
+          </div>
+        </a>
+
+        <a href="{% url 'gyms:admin_coaches' %}"
+           class="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs p-3.5 transition">
+          <span class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-800 flex items-center justify-center text-sm font-bold shrink-0 group-hover:border-slate-400 transition">@</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">Add a Coach</div>
+            <div class="text-xs text-slate-500 truncate">Manage roster &amp; pending approvals</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: Weekly Schedule (Largest & Most Prominent Section) -->
+  <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+      <div>
+        <h2 class="font-display text-lg font-bold text-slate-900">Weekly Schedule</h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          {{ selected_week.title }} ({{ selected_week.range_label }}) &middot; Condensed overview of staffing &amp; coverage
+        </p>
+      </div>
+      <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+         class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">
+        Open All &rarr;
+      </a>
+    </div>
+
+    <div class="overflow-x-auto">
+      <div class="grid grid-cols-1 md:grid-cols-7 gap-2.5 md:min-w-[820px]">
+        {% for col in day_columns %}
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-2.5 flex flex-col gap-2">
+            <div class="pb-1.5 border-b border-slate-200/80">
+              <div class="text-xs font-bold text-slate-900">{{ col.day.header_label }}</div>
+              <div class="text-[10px] text-slate-400">{{ col.hours }}</div>
+            </div>
+
+            {% for cls in col.classes %}
+              <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+                 class="block rounded-lg p-2 border transition hover:shadow-xs {% if not cls.coach_1 or not cls.coach_2 %}bg-rose-50/80 border-rose-400{% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}bg-amber-50/80 border-dashed border-amber-400{% else %}bg-white border-slate-200 hover:border-slate-300{% endif %}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold text-slate-900">{{ cls.time_label }}</span>
+                  {% if not cls.coach_1 or not cls.coach_2 %}
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">Needs Coach</span>
+                  {% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">Sub Needed</span>
+                  {% endif %}
+                </div>
+                {% if cls.class_name %}
+                  <div class="text-[10px] font-medium text-slate-500 truncate mt-0.5">{{ cls.class_name }}</div>
+                {% endif %}
+                <div class="mt-1.5 space-y-1">
+                  <div class="flex items-center gap-1.5 text-[11px]">
+                    {% if cls.coach_1 %}
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                      <span class="font-medium text-slate-700 truncate">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</span>
+                    {% else %}
+                      <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                      <span class="font-semibold text-rose-700 truncate">Unassigned</span>
+                    {% endif %}
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[11px]">
+                    {% if cls.coach_2 %}
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                      <span class="font-medium text-slate-700 truncate">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</span>
+                    {% else %}
+                      <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                      <span class="font-semibold text-rose-700 truncate">Unassigned</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </a>
+            {% empty %}
+              <div class="text-[11px] text-slate-400 py-3 text-center">No classes</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded border border-emerald-400 bg-emerald-50 inline-block"></span>
+          Covered
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded border border-dashed border-amber-500 bg-amber-50 inline-block"></span>
+          Looking for Sub
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded border border-rose-400 bg-rose-50 inline-block"></span>
+          Needs Coach
+        </span>
+      </div>
+      <div>
+        {{ total_week_classes }} classes &middot; {{ covered_count }} covered &middot; {{ looking_for_sub_count }} looking for sub &middot; {{ needs_coach_count }} need a coach
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: My Classes (Directly Below Weekly Schedule) -->
+  <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+      <div>
+        <h2 class="font-display text-lg font-bold text-slate-900">My Classes</h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Your assigned classes for {{ selected_week.title }} ({{ selected_week.range_label }})
+        </p>
+      </div>
+      <a href="{% url 'schedule:my_classes' %}?week={{ selected_week_key }}"
+         class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition shrink-0">
+        View All &rarr;
+      </a>
+    </div>
+
+    {% if my_week_classes %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {% for cls in my_week_classes %}
+          <div class="rounded-xl border p-3.5 flex flex-col justify-between gap-3 {% if cls.coach_1_id == request.user.id and cls.coach_1_open_to_release or cls.coach_2_id == request.user.id and cls.coach_2_open_to_release %}bg-amber-50/70 border-dashed border-amber-400{% else %}bg-slate-50/60 border-slate-200{% endif %}">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900">{{ cls.date|date:"D, M j" }} &middot; {{ cls.time_label }}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                  {% if cls.coach_1_id == request.user.id %}Coach 1{% else %}Coach 2{% endif %}
+                </span>
+              </div>
+              {% if cls.class_name %}
+                <div class="text-xs font-medium text-slate-600 mt-1">{{ cls.class_name }}</div>
+              {% endif %}
+            </div>
+
+            {% if cls.coach_1_id == request.user.id %}
+              <div class="flex items-center gap-2 flex-wrap">
+                <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
+                      {% if not cls.coach_1_open_to_release %}
+                      data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                      data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                      data-confirm-ok="Offer Up Shift"
+                      data-confirm-cancel="Keep my class"
+                      {% endif %}>
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer">
+                    {% if cls.coach_1_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                  </button>
+                </form>
+                <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}"
+                      data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                      data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                      data-confirm-ok="Release Shift"
+                      data-confirm-cancel="Keep my class">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+                    Release
+                  </button>
+                </form>
+              </div>
+            {% elif cls.coach_2_id == request.user.id %}
+              <div class="flex items-center gap-2 flex-wrap">
+                <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
+                      {% if not cls.coach_2_open_to_release %}
+                      data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                      data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                      data-confirm-ok="Offer Up Shift"
+                      data-confirm-cancel="Keep my class"
+                      {% endif %}>
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer">
+                    {% if cls.coach_2_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                  </button>
+                </form>
+                <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}"
+                      data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                      data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                      data-confirm-ok="Release Shift"
+                      data-confirm-cancel="Keep my class">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+                    Release
+                  </button>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
+        <p class="text-sm font-semibold text-slate-700">You have no classes assigned for {{ selected_week.title }}.</p>
+        <p class="text-xs text-slate-500 mt-1">
+          Visit <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}" class="font-semibold text-slate-900 underline">Weekly Schedule</a> to assign yourself or your team.
+        </p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

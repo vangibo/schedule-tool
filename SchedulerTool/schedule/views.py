@@ -103,10 +103,38 @@ def _build_base_context(request):
     }
 
 
-@login_required
-@approved_required
-def my_schedule_view(request):
-    ctx = _build_base_context(request)
+def _build_weekly_timetable_rows(week_classes, status_filter='all'):
+    class_map = {}
+    for cls in week_classes:
+        if status_filter == 'needs-coverage' and cls.status == 'green':
+            continue
+        if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
+            continue
+        norm_time = ' '.join((cls.time_label or '').strip().lower().split())
+        if norm_time == '7:30 am' and cls.day_of_week >= 5:
+            ro = 1
+        else:
+            ro = TIME_TO_ROW_ORDER.get(norm_time, cls.row_order)
+        class_map.setdefault((ro, cls.day_of_week), []).append(cls)
+
+    rows = []
+    for row_def in TIME_ROWS:
+        ro = row_def['row_order']
+        rows.append(
+            {
+                'weekday_time': row_def['weekday_time'] or '—',
+                'sat_time': row_def['sat_time'] or '—',
+                'sun_time': row_def['sun_time'] or '—',
+                'mon_fri': [class_map.get((ro, dow), []) for dow in range(5)],
+                'saturday': class_map.get((ro, 5), []),
+                'weekdays': [class_map.get((ro, dow), []) for dow in range(6)],
+                'sunday': class_map.get((ro, 6), []),
+            }
+        )
+    return rows
+
+
+def _render_my_classes(request, ctx):
     week_scope = request.GET.get('scope', 'selected')
     all_classes = ctx['all_classes']
 
@@ -139,6 +167,105 @@ def my_schedule_view(request):
         }
     )
     return render(request, 'schedule/my_schedule.html', ctx)
+
+
+def _render_owner_home(request, ctx):
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    gym = request.gym
+    config = getattr(gym, 'configuration', None)
+    tz_name = config.timezone if config and config.timezone else 'America/Los_Angeles'
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = timezone.get_current_timezone()
+
+    local_now = timezone.now().astimezone(tz)
+    if local_now.hour < 12:
+        greeting_prefix = 'Good morning'
+    elif local_now.hour < 17:
+        greeting_prefix = 'Good afternoon'
+    else:
+        greeting_prefix = 'Good evening'
+
+    first_name = (
+        request.user.first_name
+        or (ctx['current_membership'].display_name if ctx['current_membership'] else '')
+        or request.user.username
+    )
+    today_display = local_now.strftime('%A, %B ') + str(local_now.day)
+
+    selected_week = ctx['selected_week']
+    week_classes = sorted(
+        [c for c in ctx['all_classes'] if c.week_start == selected_week['week_start']],
+        key=lambda c: (c.date, c.row_order, c.time_label),
+    )
+
+    covered_count = sum(
+        1
+        for c in week_classes
+        if c.coach_1 and c.coach_2 and not c.coach_1_open_to_release and not c.coach_2_open_to_release
+    )
+    needs_coach_count = sum(1 for c in week_classes if not c.coach_1 or not c.coach_2)
+    looking_for_sub_count = len(week_classes) - covered_count - needs_coach_count
+
+    day_columns = []
+    for day_obj in selected_week['days']:
+        d_classes = [c for c in week_classes if c.date == day_obj['date']]
+        day_columns.append(
+            {
+                'day': day_obj,
+                'hours': '7:30 AM – 11 AM' if day_obj['day_of_week'] == 5 else ('7:30 AM – 11:30 AM' if day_obj['day_of_week'] == 6 else '5:30 AM – 6:30 PM'),
+                'classes': d_classes,
+            }
+        )
+
+    my_week_classes = [
+        c for c in week_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
+    ]
+    next_week = ctx['weeks'][1] if len(ctx['weeks']) > 1 else selected_week
+
+    ctx.update(
+        {
+            'active_view': 'owner_home',
+            'greeting_prefix': greeting_prefix,
+            'greeting_name': first_name,
+            'today_display': today_display,
+            'total_week_classes': len(week_classes),
+            'covered_count': covered_count,
+            'needs_coach_count': needs_coach_count,
+            'looking_for_sub_count': looking_for_sub_count,
+            'day_columns': day_columns,
+            'my_week_classes': my_week_classes,
+            'next_week': next_week,
+        }
+    )
+    return render(request, 'schedule/owner_home.html', ctx)
+
+
+@login_required
+@approved_required
+def owner_home_view(request):
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return redirect('schedule:my_schedule')
+    return _render_owner_home(request, ctx)
+
+
+@login_required
+@approved_required
+def my_classes_view(request):
+    ctx = _build_base_context(request)
+    return _render_my_classes(request, ctx)
+
+
+@login_required
+@approved_required
+def my_schedule_view(request):
+    ctx = _build_base_context(request)
+    if ctx['is_owner']:
+        return _render_owner_home(request, ctx)
+    return _render_my_classes(request, ctx)
 
 
 @login_required
@@ -182,34 +309,7 @@ def full_schedule_view(request):
     for c in week_classes:
         c.vacation_coach_ids = vac_by_date.get(c.date, set())
 
-    # Group classes into timetable rows, matching time_label first so manual Admin entries land in the right slot
-    class_map = {}
-    for cls in week_classes:
-        if status_filter == 'needs-coverage' and cls.status == 'green':
-            continue
-        if status_filter in ('green', 'yellow', 'red') and cls.status != status_filter:
-            continue
-        norm_time = ' '.join((cls.time_label or '').strip().lower().split())
-        if norm_time == '7:30 am' and cls.day_of_week >= 5:
-            ro = 1
-        else:
-            ro = TIME_TO_ROW_ORDER.get(norm_time, cls.row_order)
-        class_map.setdefault((ro, cls.day_of_week), []).append(cls)
-
-    rows = []
-    for row_def in TIME_ROWS:
-        ro = row_def['row_order']
-        rows.append(
-            {
-                'weekday_time': row_def['weekday_time'] or '—',
-                'sat_time': row_def['sat_time'] or '—',
-                'sun_time': row_def['sun_time'] or '—',
-                'mon_fri': [class_map.get((ro, dow), []) for dow in range(5)],
-                'saturday': class_map.get((ro, 5), []),
-                'weekdays': [class_map.get((ro, dow), []) for dow in range(6)],
-                'sunday': class_map.get((ro, 6), []),
-            }
-        )
+    rows = _build_weekly_timetable_rows(week_classes, status_filter=status_filter)
 
     # Build mobile-friendly day-grouped list for the selected week
     mobile_days = []

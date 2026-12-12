@@ -7,6 +7,8 @@ app_name = 'gym_workspace'
 
 urlpatterns = [
     path('', schedule_views.my_schedule_view, name='my_schedule'),
+    path('home/', schedule_views.owner_home_view, name='owner_home'),
+    path('my-classes/', schedule_views.my_classes_view, name='my_classes'),
     path('available/', schedule_views.available_classes_view, name='available_classes'),
     path('schedule/', schedule_views.full_schedule_view, name='full_schedule'),
     path('schedule/bulk-assign/', schedule_views.admin_bulk_assign_view, name='admin_bulk_assign'),

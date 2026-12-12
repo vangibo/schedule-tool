@@ -573,3 +573,33 @@ class CoachVacationTests(TestCase):
         resp_b = self.client.get(reverse('gyms:admin_availability'))
         self.assertEqual(resp_b.status_code, 200)
         self.assertNotContains(resp_b, 'Gym A only trip')
+
+    def test_owner_home_landing_and_coach_isolation(self):
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+
+        # Owner lands on Home by default at '/' and '/home/'
+        self.client.force_login(owner)
+        resp_root = self.client.get(reverse('schedule:my_schedule'))
+        self.assertEqual(resp_root.status_code, 200)
+        self.assertContains(resp_root, 'Quick Actions')
+        self.assertContains(resp_root, 'Add a Class')
+        self.assertContains(resp_root, "Create Next Week&apos;s Schedule")
+        self.assertContains(resp_root, 'Add a Coach')
+        self.assertContains(resp_root, 'Open All')
+        self.assertContains(resp_root, 'View All')
+
+        resp_home = self.client.get(reverse('schedule:owner_home'))
+        self.assertEqual(resp_home.status_code, 200)
+
+        # Owner can still view full My Classes at /my-classes/
+        resp_my = self.client.get(reverse('schedule:my_classes'))
+        self.assertEqual(resp_my.status_code, 200)
+        self.assertContains(resp_my, 'My Classes')
+
+        # Coach visiting '/' still sees My Classes (not Owner Home) and /home/ redirects
+        self.client.force_login(vanessa)
+        resp_coach = self.client.get(reverse('schedule:my_schedule'))
+        self.assertEqual(resp_coach.status_code, 200)
+        self.assertNotContains(resp_coach, 'Quick Actions')
+        self.assertRedirects(self.client.get(reverse('schedule:owner_home')), reverse('schedule:my_schedule'))

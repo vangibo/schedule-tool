@@ -43,7 +43,7 @@
                 aria-label="Toggle Menu">&#9776;</button>
         {% endif %}
 
-        <a href="{% if is_owner %}{% url 'schedule:full_schedule' %}{% else %}{% url 'schedule:my_schedule' %}{% endif %}"
+        <a href="{% if is_owner %}{% url 'schedule:owner_home' %}{% else %}{% url 'schedule:my_schedule' %}{% endif %}"
            class="flex items-center gap-2.5 min-w-0">
           {% if brand.logo_url %}
             <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-9 w-9 rounded-lg object-cover border border-slate-200 shrink-0" />
@@ -134,13 +134,18 @@
         <div>
           <div class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Daily</div>
           <nav class="flex flex-col gap-1" aria-label="Daily Navigation">
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'owner_home' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:owner_home' %}">
+              <span>Home</span>
+            </a>
+
             <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
                href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}">
               <span>Weekly Schedule</span>
             </a>
 
             <a class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'my_schedule' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-               href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
+               href="{% url 'schedule:my_classes' %}?week={{ selected_week_key }}">
               <span>My Classes</span>
               <span class="text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">{{ my_count }}</span>
             </a>
@@ -198,7 +203,7 @@
       {% endif %}
 
       <main class="flex-1 p-4 sm:p-6 min-w-0 {% if not is_owner %}pb-24 lg:pb-8 max-w-7xl mx-auto w-full{% endif %}">
-        {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' %}
+        {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' and active_view != 'owner_home' %}
         <!-- Rolling 4-Week Selector Bar -->
         <section class="inline-flex flex-wrap items-center gap-1.5 p-1 bg-slate-200/70 rounded-xl mb-5" aria-label="Rolling 4-Week Selector">
           {% for w in weeks %}

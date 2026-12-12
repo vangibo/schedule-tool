@@ -5,6 +5,8 @@ app_name = 'schedule'
 
 urlpatterns = [
     path('', views.my_schedule_view, name='my_schedule'),
+    path('home/', views.owner_home_view, name='owner_home'),
+    path('my-classes/', views.my_classes_view, name='my_classes'),
     path('available/', views.available_classes_view, name='available_classes'),
     path('schedule/', views.full_schedule_view, name='full_schedule'),
     path('schedule/bulk-assign/', views.admin_bulk_assign_view, name='admin_bulk_assign'),

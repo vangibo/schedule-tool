@@ -21,6 +21,7 @@ urlpatterns = [
     # Isolated Gym Admin workspace routes
     path('manage/', gym_views.gym_admin_dashboard_view, name='admin_dashboard'),
     path('manage/coaches/', gym_views.gym_admin_coaches_view, name='admin_coaches'),
+    path('manage/coaches/invite/', gym_views.gym_admin_invite_coach_view, name='admin_invite_coach'),
     path('manage/coaches/<int:membership_id>/update/', gym_views.gym_admin_member_update_view, name='admin_member_update'),
     path('manage/templates/', gym_views.gym_admin_templates_view, name='admin_templates'),
     path('manage/templates/<int:template_id>/delete/', gym_views.gym_admin_template_delete_view, name='admin_template_delete'),

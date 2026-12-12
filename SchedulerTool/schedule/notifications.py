@@ -91,6 +91,56 @@ def _send_twilio_messages(to_phones, body):
     return sent_any
 
 
+def send_coach_invite_sms(raw_phone, owner_name, gym_name, signup_url):
+    """Send an SMS invitation to a prospective coach via Twilio."""
+    normalized = _normalize_phone_e164(raw_phone)
+    if not normalized:
+        return False, 'Please enter a valid 10-digit or E.164 phone number.'
+
+    account_sid = getattr(settings, 'TWILIO_ACCOUNT_SID', '')
+    auth_token = getattr(settings, 'TWILIO_AUTH_TOKEN', '')
+    from_number = getattr(settings, 'TWILIO_FROM_NUMBER', '')
+    if not account_sid or not auth_token or not from_number:
+        return False, 'Twilio SMS is not configured on this server.'
+
+    body = (
+        f'{owner_name} has invited you to join {gym_name} as a coach. '
+        f'Sign up here to get access to the gym schedule: {signup_url}'
+    )
+    url = f'https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json'
+    auth_bytes = f'{account_sid}:{auth_token}'.encode('utf-8')
+    auth_header = 'Basic ' + base64.b64encode(auth_bytes).decode('ascii')
+    payload = urllib.parse.urlencode(
+        {
+            'From': from_number.strip(),
+            'To': normalized,
+            'Body': body,
+        }
+    ).encode('utf-8')
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            'Authorization': auth_header,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'SpotterScheduler/1.0',
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if 200 <= resp.status < 300:
+                return True, normalized
+            return False, f'Twilio returned status {resp.status}.'
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode('utf-8', errors='replace')
+        logger.warning('Twilio coach invite failed for %s (%s): %s', normalized, exc.code, err_body)
+        return False, f'Twilio SMS failed ({exc.code}).'
+    except urllib.error.URLError as exc:
+        logger.warning('Twilio coach invite failed for %s: %s', normalized, exc)
+        return False, 'Could not reach Twilio SMS service.'
+
+
 def _send_resend_email(to_emails, subject, text_body, html_body):
     resend_key = getattr(settings, 'RESEND_API_KEY', '')
     if not settings.DEBUG and resend_key:

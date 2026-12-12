@@ -229,3 +229,32 @@ class MultiTenantIsolationTests(TestCase):
         )
         self.assertEqual(del_resp.status_code, 404)
         self.assertTrue(ClassTemplate.objects.filter(pk=tpl_a.pk).exists())
+
+    def test_owner_can_invite_coach_via_sms(self):
+        from unittest.mock import patch
+
+        self.client.force_login(self.multi_user)
+        coaches_resp = self.client.get(reverse('gym_workspace:admin_coaches', args=[self.gym_b.slug]))
+        self.assertEqual(coaches_resp.status_code, 200)
+        self.assertContains(coaches_resp, 'Invite a Coach')
+        self.assertContains(coaches_resp, 'Send Invite')
+
+        with patch('schedule.notifications.send_coach_invite_sms', return_value=(True, '+16045550199')) as mock_sms:
+            post_resp = self.client.post(
+                reverse('gym_workspace:admin_invite_coach', args=[self.gym_b.slug]),
+                {'coach_name': 'Jordan K.', 'coach_phone': '(604) 555-0199'},
+            )
+        self.assertEqual(post_resp.status_code, 302)
+        mock_sms.assert_called_once()
+        args = mock_sms.call_args[0]
+        self.assertEqual(args[0], '(604) 555-0199')
+        self.assertEqual(args[2], self.gym_b.name)
+        self.assertIn('/accounts/login/', args[3])
+
+        # Non-admin coach cannot invite coaches
+        self.client.force_login(self.coach_b)
+        forb_resp = self.client.post(
+            reverse('gym_workspace:admin_invite_coach', args=[self.gym_b.slug]),
+            {'coach_name': 'Jordan K.', 'coach_phone': '6045550199'},
+        )
+        self.assertEqual(forb_resp.status_code, 403)

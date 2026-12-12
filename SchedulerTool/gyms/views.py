@@ -108,6 +108,44 @@ def gym_admin_coaches_view(request, gym_slug=None):
 @login_required
 @gym_admin_required
 @require_POST
+def gym_admin_invite_coach_view(request, gym_slug=None):
+    from schedule.notifications import send_coach_invite_sms
+
+    gym = request.gym
+    coach_name = (request.POST.get('coach_name') or '').strip()
+    coach_phone = (request.POST.get('coach_phone') or '').strip()
+
+    if not coach_name or not coach_phone:
+        messages.error(request, 'Please enter both the coach name and phone number.')
+        return redirect(reverse('gyms:admin_coaches'))
+
+    owner_membership = getattr(request, 'gym_membership', None)
+    owner_name = (
+        (owner_membership.display_name if owner_membership else '')
+        or request.user.get_full_name()
+        or request.user.first_name
+        or request.user.username
+    )
+    signup_url = request.build_absolute_uri(reverse('accounts:login'))
+
+    ok, result = send_coach_invite_sms(coach_phone, owner_name, gym.name, signup_url)
+    if ok:
+        ScheduleAuditLog.objects.create(
+            gym=gym,
+            actor=request.user,
+            action=ScheduleAuditLog.ACTION_OVERRIDE,
+            summary=f'Sent SMS coach invite to {coach_name} ({result})',
+        )
+        messages.success(request, f'Invite text message sent to {coach_name} ({result}).')
+    else:
+        messages.error(request, f'Could not send invite text to {coach_name}: {result}')
+
+    return redirect(reverse('gyms:admin_coaches'))
+
+
+@login_required
+@gym_admin_required
+@require_POST
 def gym_admin_member_update_view(request, membership_id, gym_slug=None):
     gym = request.gym
     member = get_object_or_404(GymMembership, pk=membership_id, gym=gym)

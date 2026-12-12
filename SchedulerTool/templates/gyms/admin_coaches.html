@@ -9,6 +9,40 @@
       <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Coaches</h1>
       <p class="text-sm text-slate-500 mt-0.5">Everyone who can coach at {{ brand.gym_name }}. New coaches appear here for approval after signing up.</p>
     </div>
+    <button type="button" id="btn-toggle-invite-coach"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer shrink-0">
+      + Invite a Coach
+    </button>
+  </div>
+
+  <!-- Invite a Coach Card -->
+  <div id="invite-coach-card" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Invite a Coach</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Send a text message with a direct sign-up link for {{ brand.gym_name }}.</p>
+      </div>
+      <button type="button" id="btn-close-invite-coach" class="text-lg font-bold text-slate-400 hover:text-slate-700 leading-none cursor-pointer">&times;</button>
+    </div>
+
+    <form method="post" action="{% url 'gyms:admin_invite_coach' %}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+      {% csrf_token %}
+      <div>
+        <label for="invite-coach-name" class="block text-xs font-semibold text-slate-600 mb-1">Coach Name</label>
+        <input id="invite-coach-name" name="coach_name" type="text" required placeholder="e.g. Jordan K."
+               class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+      </div>
+      <div>
+        <label for="invite-coach-phone" class="block text-xs font-semibold text-slate-600 mb-1">Coach Phone Number</label>
+        <input id="invite-coach-phone" name="coach_phone" type="tel" required placeholder="e.g. (604) 555-0199"
+               class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">
+          Send Invite
+        </button>
+      </div>
+    </form>
   </div>
 
   <!-- Pending Approvals Section (if any) -->
@@ -125,4 +159,24 @@
     </div>
   </div>
 </div>
+
+<script>
+  (function () {
+    const toggleBtn = document.getElementById('btn-toggle-invite-coach');
+    const closeBtn = document.getElementById('btn-close-invite-coach');
+    const card = document.getElementById('invite-coach-card');
+    const nameInput = document.getElementById('invite-coach-name');
+    if (toggleBtn && card) {
+      toggleBtn.addEventListener('click', function () {
+        const isHidden = card.classList.toggle('hidden');
+        if (!isHidden && nameInput) nameInput.focus();
+      });
+    }
+    if (closeBtn && card) {
+      closeBtn.addEventListener('click', function () {
+        card.classList.add('hidden');
+      });
+    }
+  })();
+</script>
 {% endblock %}

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In · Spotter · {{ brand.gym_name }}</title>
+  <title>Sign In · {{ brand.app_title|default:"Spotter" }}{% if brand.gym_name %} · {{ brand.gym_name }}{% endif %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -14,62 +14,55 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Sora', 'Inter', 'sans-serif']
+            display: ['Sora', 'Inter', 'system-ui', 'sans-serif']
           },
           colors: {
-            spotterForest: { DEFAULT: '#063F36', deep: '#003B32' },
-            spotterMint: { DEFAULT: '#25D98B', soft: '#D7F8E5' },
-            spotterSnow: '#FAFBF9',
-            spotterInk: { DEFAULT: '#102F2B', muted: '#64736F' },
-            spotterBorder: '#E4EBE7'
+            f45navy: {
+              DEFAULT: '{{ brand.primary_color|default:"#0f172a"|escapejs }}',
+              dark: '{{ brand.secondary_color|default:"#1e293b"|escapejs }}'
+            }
           }
         }
       }
     };
   </script>
 </head>
-<body class="font-sans antialiased text-spotterInk bg-spotterForest-deep">
-  <div class="min-h-screen flex items-center justify-center p-6 bg-spotterForest relative overflow-hidden">
-    <!-- Subtle Mint Accent Glow -->
-    <div class="pointer-events-none absolute -top-28 -right-28 w-96 h-96 rounded-full bg-spotterMint/15 blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-28 -left-28 w-96 h-96 rounded-full bg-spotterMint/10 blur-3xl"></div>
+<body class="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased">
+  <div class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
 
-    <div class="w-full max-w-md bg-spotterSnow border border-spotterBorder rounded-2xl p-8 shadow-2xl relative z-10 overflow-hidden">
-      <div class="absolute top-0 left-0 right-0 h-1.5 bg-spotterMint"></div>
-
-      <!-- Spotter Brand Lockup -->
-      <div class="flex items-center justify-between gap-3 mb-6 mt-1">
-        <div class="flex items-center gap-3">
-          <svg viewBox="0 0 64 64" fill="none" class="h-10 w-10 shrink-0" aria-hidden="true">
-            <path
-              d="M14 29.5C14 21.5 20.2 15.5 28.8 14.2L47.5 11.4C50.4 11 52.6 13.7 51.6 16.4C49.7 21.6 45.2 25.4 39.4 26.5L21.5 29.9C17.4 30.7 14 29.5 14 29.5Z"
-              fill="#25D98B"
-            />
-            <path
-              d="M50 34.5C50 42.5 43.8 48.5 35.2 49.8L16.5 52.6C13.6 53 11.4 50.3 12.4 47.6C14.3 42.4 18.8 38.6 24.6 37.5L42.5 34.1C46.6 33.3 50 34.5 50 34.5Z"
-              fill="#063F36"
-            />
-          </svg>
-          <div>
-            <h1 class="font-display text-2xl font-extrabold tracking-tight text-spotterForest leading-none">Spotter</h1>
-            <p class="text-xs font-medium text-spotterInk-muted mt-1">Find. Claim. Coach.</p>
+      <!-- App Brand Lockup (Matching base.html) -->
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex items-center gap-3 min-w-0">
+          {% if brand.logo_url %}
+            <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-10 w-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+          {% else %}
+            <div class="h-10 px-3 rounded-xl bg-slate-900 text-white flex items-center justify-center font-display font-bold text-sm tracking-tight shrink-0">
+              {{ brand.badge_text|default:"SP" }}
+            </div>
+          {% endif %}
+          <div class="min-w-0">
+            <h1 class="font-display text-xl font-bold tracking-tight text-slate-900 leading-tight truncate">
+              {{ brand.app_title|default:"Spotter" }}
+            </h1>
+            <p class="text-xs font-medium text-slate-500 mt-0.5 truncate">Find. Claim. Coach.</p>
           </div>
         </div>
         {% if brand.gym_name %}
-          <span class="rounded-full bg-spotterMint-soft px-3 py-1 text-[11px] font-semibold text-spotterForest truncate max-w-[150px]" title="{{ brand.gym_name }}">
+          <span class="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] font-semibold text-slate-700 truncate max-w-[150px]" title="{{ brand.gym_name }}">
             {{ brand.gym_name }}
           </span>
         {% endif %}
       </div>
 
       <!-- Mode Switcher: Sign In vs Create Account -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 bg-spotterMint-soft/70 border border-spotterBorder rounded-xl mb-5">
+      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 border border-slate-200/80 rounded-xl mb-5">
         <button type="button" id="tab-signin"
-                class="py-2 rounded-lg text-xs font-semibold transition {% if active_tab != 'register' %}bg-spotterForest text-white shadow-xs{% else %}text-spotterForest hover:bg-white/70{% endif %}">
+                class="py-2 rounded-lg text-xs font-semibold transition cursor-pointer {% if active_tab != 'register' %}bg-slate-900 text-white shadow-2xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
           Sign In
         </button>
         <button type="button" id="tab-register"
-                class="py-2 rounded-lg text-xs font-semibold transition {% if active_tab == 'register' %}bg-spotterForest text-white shadow-xs{% else %}text-spotterForest hover:bg-white/70{% endif %}">
+                class="py-2 rounded-lg text-xs font-semibold transition cursor-pointer {% if active_tab == 'register' %}bg-slate-900 text-white shadow-2xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
           Create Account
         </button>
       </div>
@@ -77,7 +70,7 @@
       {% if messages %}
         <div class="space-y-2 mb-4">
           {% for message in messages %}
-          <div class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border {% if 'error' in message.tags %}bg-red-50 text-red-900 border-red-200{% else %}bg-spotterMint-soft text-spotterForest border-spotterMint/50{% endif %}">
+          <div class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border {% if 'error' in message.tags %}bg-rose-50 text-rose-900 border-rose-200{% else %}bg-emerald-50 text-emerald-900 border-emerald-200{% endif %}">
             {{ message }}
           </div>
           {% endfor %}
@@ -85,32 +78,32 @@
       {% endif %}
 
       {% if error %}
-      <div class="bg-red-50 text-red-900 border border-red-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-3.5" role="alert">{{ error }}</div>
+      <div class="bg-rose-50 text-rose-900 border border-rose-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-4" role="alert">{{ error }}</div>
       {% endif %}
       {% if info %}
-      <div class="bg-spotterMint-soft text-spotterForest border border-spotterMint/50 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-3.5" role="status">{{ info }}</div>
+      <div class="bg-emerald-50 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-4" role="status">{{ info }}</div>
       {% endif %}
 
       <!-- Sign In Form -->
       <form id="form-signin" method="post" class="space-y-4 {% if active_tab == 'register' %}hidden{% endif %}" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="login-username" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest mb-1.5">Username or Email</label>
+          <label for="login-username" class="block text-xs font-semibold text-slate-600 mb-1.5">Username or Email</label>
           <input id="login-username" name="username" type="text" value="{{ email_value|default:'' }}"
                  placeholder="e.g. eric or coach@example.com" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk placeholder:text-spotterInk-muted/70 focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition" />
+                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
         </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label for="login-password" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest">Password</label>
-            <a href="{% url 'accounts:password_reset' %}" class="text-xs font-semibold text-spotterForest hover:underline">Forgot password?</a>
+            <label for="login-password" class="block text-xs font-semibold text-slate-600">Password</label>
+            <a href="{% url 'accounts:password_reset' %}" class="text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline">Forgot password?</a>
           </div>
           <input id="login-password" name="password" type="password" placeholder="Enter password" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk placeholder:text-spotterInk-muted/70 focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition" />
+                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
         </div>
 
         <button type="submit" name="action" value="signin"
-                class="w-full py-2.5 px-4 rounded-xl bg-spotterForest hover:bg-spotterForest-deep text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-xs transition cursor-pointer">
           Sign In
         </button>
       </form>
@@ -119,22 +112,22 @@
       <form id="form-register" method="post" class="space-y-3.5 {% if active_tab != 'register' %}hidden{% endif %}" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="reg-username" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest mb-1">Choose Username</label>
+          <label for="reg-username" class="block text-xs font-semibold text-slate-600 mb-1">Choose Username</label>
           <input id="reg-username" name="reg_username" type="text" value="{{ reg_username|default:'' }}"
                  placeholder="e.g. alex" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk placeholder:text-spotterInk-muted/70 focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition" />
+                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
         </div>
         <div>
-          <label for="reg-email" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest mb-1">Email Address</label>
+          <label for="reg-email" class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
           <input id="reg-email" name="reg_email" type="email" value="{{ reg_email|default:'' }}"
                  placeholder="coach@example.com" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk placeholder:text-spotterInk-muted/70 focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition" />
+                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
         </div>
         {% if active_gyms|length > 1 %}
         <div>
-          <label for="reg-gym" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest mb-1">Gym</label>
+          <label for="reg-gym" class="block text-xs font-semibold text-slate-600 mb-1">Gym</label>
           <select id="reg-gym" name="reg_gym"
-                  class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition">
+                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition">
             {% for g in active_gyms %}
               <option value="{{ g.slug }}" {% if selected_gym_slug == g.slug %}selected{% endif %}>{{ g.name }}</option>
             {% endfor %}
@@ -144,43 +137,43 @@
           <input type="hidden" name="reg_gym" value="{{ active_gyms.0.slug }}" />
         {% endif %}
         <div>
-          <label for="reg-phone" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest mb-1">Mobile Number (for SMS alerts)</label>
+          <label for="reg-phone" class="block text-xs font-semibold text-slate-600 mb-1">Mobile Number (for SMS alerts)</label>
           <input id="reg-phone" name="reg_phone" type="tel"
                  placeholder="+16045551234"
-                 class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk placeholder:text-spotterInk-muted/70 focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition" />
+                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
         </div>
         <div>
-          <label for="reg-password" class="block text-xs font-semibold uppercase tracking-wide text-spotterForest mb-1">Password</label>
+          <label for="reg-password" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
           <input id="reg-password" name="reg_password" type="password" placeholder="Create a password" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-spotterBorder rounded-xl text-sm text-spotterInk placeholder:text-spotterInk-muted/70 focus:outline-none focus:ring-2 focus:ring-spotterMint focus:border-spotterForest transition" />
+                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
         </div>
 
         <button type="submit" name="action" value="register"
-                class="w-full py-2.5 px-4 rounded-xl bg-spotterForest hover:bg-spotterForest-deep text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-xs transition cursor-pointer">
           Create Coach Account
         </button>
-        <p class="text-[11px] text-spotterInk-muted text-center">
+        <p class="text-[11px] text-slate-500 text-center">
           New accounts require approval from the studio owner/admin before signing in.
         </p>
       </form>
 
       {% if show_quick_login %}
       <div class="mt-6">
-        <div class="flex items-center text-spotterInk-muted text-xs font-semibold uppercase tracking-wider mb-2.5">
-          <div class="flex-1 border-b border-spotterBorder"></div>
+        <div class="flex items-center text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2.5">
+          <div class="flex-1 border-b border-slate-200"></div>
           <span class="px-2.5">Quick Demo Sign-In</span>
-          <div class="flex-1 border-b border-spotterBorder"></div>
+          <div class="flex-1 border-b border-slate-200"></div>
         </div>
-        <p class="text-xs text-spotterInk-muted text-center mb-3 leading-relaxed">
+        <p class="text-xs text-slate-500 text-center mb-3 leading-relaxed">
           Default passwords:
-          <code class="bg-white border border-spotterBorder px-1.5 py-0.5 rounded text-[11px] text-spotterInk">owner123</code> (Owner) &middot;
-          <code class="bg-white border border-spotterBorder px-1.5 py-0.5 rounded text-[11px] text-spotterInk">coach123</code> (Coaches)
+          <code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[11px] text-slate-800">owner123</code> (Owner) &middot;
+          <code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[11px] text-slate-800">coach123</code> (Coaches)
         </p>
 
         <form method="post" action="{% url 'accounts:quick_login' 'owner' %}" class="mb-2.5">
           {% csrf_token %}
-          <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white hover:bg-spotterMint-soft/50 text-spotterForest border border-spotterBorder text-sm font-semibold shadow-xs transition cursor-pointer">
-            <span class="w-2.5 h-2.5 rounded-full bg-spotterMint inline-block"></span> Studio Owner / Admin
+          <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 border border-slate-200 text-sm font-semibold transition cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"></span> Studio Owner / Admin
           </button>
         </form>
 
@@ -188,9 +181,9 @@
           {% for coach in coaches %}
           <form method="post" action="{% url 'accounts:quick_login' coach.user.username %}">
             {% csrf_token %}
-            <button type="submit" class="w-full flex items-center gap-2 py-1.5 px-2.5 rounded-xl bg-white hover:bg-spotterMint-soft/40 border border-spotterBorder text-xs font-semibold text-spotterInk shadow-xs transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:{{ coach.color }}"></span>
-              <span>{{ coach.display_name }}</span>
+            <button type="submit" class="w-full flex items-center gap-2 py-1.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 transition cursor-pointer">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{{ coach.color }}"></span>
+              <span class="truncate">{{ coach.display_name }}</span>
             </button>
           </form>
           {% endfor %}
@@ -211,8 +204,8 @@
         const isReg = mode === 'register';
         formSignin.classList.toggle('hidden', isReg);
         formRegister.classList.toggle('hidden', !isReg);
-        tabSignin.className = 'py-2 rounded-lg text-xs font-semibold transition ' + (!isReg ? 'bg-spotterForest text-white shadow-xs' : 'text-spotterForest hover:bg-white/70');
-        tabRegister.className = 'py-2 rounded-lg text-xs font-semibold transition ' + (isReg ? 'bg-spotterForest text-white shadow-xs' : 'text-spotterForest hover:bg-white/70');
+        tabSignin.className = 'py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (!isReg ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900');
+        tabRegister.className = 'py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (isReg ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900');
       }
 
       tabSignin.addEventListener('click', () => setTab('signin'));

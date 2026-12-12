@@ -126,7 +126,7 @@ def gym_admin_invite_coach_view(request, gym_slug=None):
         or request.user.first_name
         or request.user.username
     )
-    signup_url = request.build_absolute_uri(reverse('accounts:login'))
+    signup_url = request.build_absolute_uri(reverse('accounts:login')) + f'?tab=register&gym={gym.slug}'
 
     ok, result = send_coach_invite_sms(coach_phone, owner_name, gym.name, signup_url)
     if ok:

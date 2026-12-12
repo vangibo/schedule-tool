@@ -41,14 +41,18 @@ PENDING_APPROVAL_MSG = (
 
 
 def login_view(request):
+    requested_tab = request.GET.get('tab', '').strip()
     if request.user.is_authenticated:
-        if is_user_approved(request.user):
+        if requested_tab == 'register' or request.POST.get('action') == 'register':
+            logout(request)
+        elif is_user_approved(request.user):
             return _post_login_redirect(request, request.user)
-        logout(request)
+        else:
+            logout(request)
 
     error = ''
     info = ''
-    active_tab = 'signin'
+    active_tab = 'register' if requested_tab == 'register' else 'signin'
     email_value = ''
     reg_username = ''
     reg_email = ''

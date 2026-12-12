@@ -249,7 +249,12 @@ class MultiTenantIsolationTests(TestCase):
         args = mock_sms.call_args[0]
         self.assertEqual(args[0], '(604) 555-0199')
         self.assertEqual(args[2], self.gym_b.name)
-        self.assertIn('/accounts/login/', args[3])
+        self.assertIn(f'/accounts/login/?tab=register&gym={self.gym_b.slug}', args[3])
+
+        # Even when already logged in as another user, ?tab=register opens the Create Account page
+        reg_resp = self.client.get(reverse('accounts:login') + f'?tab=register&gym={self.gym_b.slug}')
+        self.assertEqual(reg_resp.status_code, 200)
+        self.assertContains(reg_resp, 'Create Coach Account')
 
         # Non-admin coach cannot invite coaches
         self.client.force_login(self.coach_b)

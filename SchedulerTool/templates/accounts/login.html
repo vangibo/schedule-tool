@@ -3,131 +3,357 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In · {{ brand.app_title|default:"Spotter" }}{% if brand.gym_name %} · {{ brand.gym_name }}{% endif %}</title>
+  <title>Sign In · Spotter{% if brand.gym_name %} · {{ brand.gym_name }}{% endif %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Sora', 'Inter', 'system-ui', 'sans-serif']
-          },
-          colors: {
-            f45navy: {
-              DEFAULT: '{{ brand.primary_color|default:"#0f172a"|escapejs }}',
-              dark: '{{ brand.secondary_color|default:"#1e293b"|escapejs }}'
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+    .page-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    @media (min-width: 640px) {
+      .card { padding: 32px; }
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-family: 'Sora', 'Inter', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+    }
+    .gym-pill {
+      border-radius: 9999px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+      max-width: 155px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+      background: transparent;
+      color: #475569;
+    }
+    .tab-btn:hover { color: #0f172a; }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      border: 1px solid;
+      line-height: 1.4;
+    }
+    .alert-error { background: #fff1f2; color: #881337; border-color: #fecdd3; }
+    .alert-info { background: #ecfdf5; color: #064e3b; border-color: #a7f3d0; }
+    .form-stack { display: flex; flex-direction: column; gap: 14px; }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .field-label-row .field-label { margin-bottom: 0; }
+    .forgot-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      text-decoration: none;
+    }
+    .forgot-link:hover { color: #0f172a; text-decoration: underline; }
+    .input {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input::placeholder { color: #94a3b8; }
+    .input:focus {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.12);
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s;
+      margin-top: 2px;
+    }
+    .btn-primary:hover { background: #1e293b; }
+    .helper-note {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .demo-section { margin-top: 24px; }
+    .demo-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .demo-divider::before, .demo-divider::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .demo-passwords {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      margin: 0 0 12px;
+    }
+    .demo-passwords code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #1e293b;
+    }
+    .btn-demo-owner {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-demo-owner:hover { background: #f1f5f9; }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .demo-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .btn-demo-coach {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .btn-demo-coach:hover { background: #f8fafc; }
+    .dot { width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
 </head>
-<body class="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased">
-  <div class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+<body>
+  <div class="page-wrap">
+    <div class="card">
 
-      <!-- App Brand Lockup (Matching base.html) -->
-      <div class="flex items-center justify-between gap-3 mb-6">
-        <div class="flex items-center gap-3 min-w-0">
-          {% if brand.logo_url %}
-            <img src="{{ brand.logo_url }}" alt="{{ brand.gym_name }}" class="h-10 w-10 rounded-xl object-cover border border-slate-200 shrink-0" />
-          {% else %}
-            <div class="h-10 px-3 rounded-xl bg-slate-900 text-white flex items-center justify-center font-display font-bold text-sm tracking-tight shrink-0">
-              {{ brand.badge_text|default:"SP" }}
-            </div>
-          {% endif %}
-          <div class="min-w-0">
-            <h1 class="font-display text-xl font-bold tracking-tight text-slate-900 leading-tight truncate">
-              {{ brand.app_title|default:"Spotter" }}
-            </h1>
-            <p class="text-xs font-medium text-slate-500 mt-0.5 truncate">Find. Claim. Coach.</p>
+      <!-- Spotter Brand Lockup -->
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+              <path d="M14 29.5C14 21.5 20.2 15.5 28.8 14.2L47.5 11.4C50.4 11 52.6 13.7 51.6 16.4C49.7 21.6 45.2 25.4 39.4 26.5L21.5 29.9C17.4 30.7 14 29.5 14 29.5Z" fill="#ffffff"/>
+              <path d="M50 34.5C50 42.5 43.8 48.5 35.2 49.8L16.5 52.6C13.6 53 11.4 50.3 12.4 47.6C14.3 42.4 18.8 38.6 24.6 37.5L42.5 34.1C46.6 33.3 50 34.5 50 34.5Z" fill="#94a3b8"/>
+            </svg>
+          </div>
+          <div style="min-width: 0;">
+            <h1 class="brand-title">Spotter</h1>
+            <p class="brand-sub">Find. Claim. Coach.</p>
           </div>
         </div>
         {% if brand.gym_name %}
-          <span class="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] font-semibold text-slate-700 truncate max-w-[150px]" title="{{ brand.gym_name }}">
-            {{ brand.gym_name }}
-          </span>
+          <span class="gym-pill" title="{{ brand.gym_name }}">{{ brand.gym_name }}</span>
         {% endif %}
       </div>
 
       <!-- Mode Switcher: Sign In vs Create Account -->
-      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 border border-slate-200/80 rounded-xl mb-5">
-        <button type="button" id="tab-signin"
-                class="py-2 rounded-lg text-xs font-semibold transition cursor-pointer {% if active_tab != 'register' %}bg-slate-900 text-white shadow-2xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+      <div class="tab-bar">
+        <button type="button" id="tab-signin" class="tab-btn {% if active_tab != 'register' %}active{% endif %}">
           Sign In
         </button>
-        <button type="button" id="tab-register"
-                class="py-2 rounded-lg text-xs font-semibold transition cursor-pointer {% if active_tab == 'register' %}bg-slate-900 text-white shadow-2xs{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+        <button type="button" id="tab-register" class="tab-btn {% if active_tab == 'register' %}active{% endif %}">
           Create Account
         </button>
       </div>
 
       {% if messages %}
-        <div class="space-y-2 mb-4">
-          {% for message in messages %}
-          <div class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border {% if 'error' in message.tags %}bg-rose-50 text-rose-900 border-rose-200{% else %}bg-emerald-50 text-emerald-900 border-emerald-200{% endif %}">
+        {% for message in messages %}
+          <div class="alert {% if 'error' in message.tags %}alert-error{% else %}alert-info{% endif %}">
             {{ message }}
           </div>
-          {% endfor %}
-        </div>
+        {% endfor %}
       {% endif %}
 
       {% if error %}
-      <div class="bg-rose-50 text-rose-900 border border-rose-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-4" role="alert">{{ error }}</div>
+        <div class="alert alert-error" role="alert">{{ error }}</div>
       {% endif %}
       {% if info %}
-      <div class="bg-emerald-50 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl text-xs font-semibold mb-4" role="status">{{ info }}</div>
+        <div class="alert alert-info" role="status">{{ info }}</div>
       {% endif %}
 
       <!-- Sign In Form -->
-      <form id="form-signin" method="post" class="space-y-4 {% if active_tab == 'register' %}hidden{% endif %}" autocomplete="off">
+      <form id="form-signin" method="post" class="form-stack {% if active_tab == 'register' %}hidden{% endif %}" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="login-username" class="block text-xs font-semibold text-slate-600 mb-1.5">Username or Email</label>
+          <label for="login-username" class="field-label">Username or Email</label>
           <input id="login-username" name="username" type="text" value="{{ email_value|default:'' }}"
-                 placeholder="e.g. eric or coach@example.com" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
+                 placeholder="e.g. eric or coach@example.com" required class="input" />
         </div>
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="login-password" class="block text-xs font-semibold text-slate-600">Password</label>
-            <a href="{% url 'accounts:password_reset' %}" class="text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline">Forgot password?</a>
+          <div class="field-label-row">
+            <label for="login-password" class="field-label">Password</label>
+            <a href="{% url 'accounts:password_reset' %}" class="forgot-link">Forgot password?</a>
           </div>
-          <input id="login-password" name="password" type="password" placeholder="Enter password" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
+          <input id="login-password" name="password" type="password" placeholder="Enter password" required class="input" />
         </div>
 
-        <button type="submit" name="action" value="signin"
-                class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-xs transition cursor-pointer">
+        <button type="submit" name="action" value="signin" class="btn-primary">
           Sign In
         </button>
       </form>
 
       <!-- Create Account Form -->
-      <form id="form-register" method="post" class="space-y-3.5 {% if active_tab != 'register' %}hidden{% endif %}" autocomplete="off">
+      <form id="form-register" method="post" class="form-stack {% if active_tab != 'register' %}hidden{% endif %}" autocomplete="off">
         {% csrf_token %}
         <div>
-          <label for="reg-username" class="block text-xs font-semibold text-slate-600 mb-1">Choose Username</label>
+          <label for="reg-username" class="field-label">Choose Username</label>
           <input id="reg-username" name="reg_username" type="text" value="{{ reg_username|default:'' }}"
-                 placeholder="e.g. alex" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
+                 placeholder="e.g. alex" required class="input" />
         </div>
         <div>
-          <label for="reg-email" class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+          <label for="reg-email" class="field-label">Email Address</label>
           <input id="reg-email" name="reg_email" type="email" value="{{ reg_email|default:'' }}"
-                 placeholder="coach@example.com" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
+                 placeholder="coach@example.com" required class="input" />
         </div>
         {% if active_gyms|length > 1 %}
         <div>
-          <label for="reg-gym" class="block text-xs font-semibold text-slate-600 mb-1">Gym</label>
-          <select id="reg-gym" name="reg_gym"
-                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition">
+          <label for="reg-gym" class="field-label">Gym</label>
+          <select id="reg-gym" name="reg_gym" class="input">
             {% for g in active_gyms %}
               <option value="{{ g.slug }}" {% if selected_gym_slug == g.slug %}selected{% endif %}>{{ g.name }}</option>
             {% endfor %}
@@ -137,52 +363,42 @@
           <input type="hidden" name="reg_gym" value="{{ active_gyms.0.slug }}" />
         {% endif %}
         <div>
-          <label for="reg-phone" class="block text-xs font-semibold text-slate-600 mb-1">Mobile Number (for SMS alerts)</label>
-          <input id="reg-phone" name="reg_phone" type="tel"
-                 placeholder="+16045551234"
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
+          <label for="reg-phone" class="field-label">Mobile Number (for SMS alerts)</label>
+          <input id="reg-phone" name="reg_phone" type="tel" placeholder="+16045551234" class="input" />
         </div>
         <div>
-          <label for="reg-password" class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-          <input id="reg-password" name="reg_password" type="password" placeholder="Create a password" required
-                 class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition" />
+          <label for="reg-password" class="field-label">Password</label>
+          <input id="reg-password" name="reg_password" type="password" placeholder="Create a password" required class="input" />
         </div>
 
-        <button type="submit" name="action" value="register"
-                class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-xs transition cursor-pointer">
+        <button type="submit" name="action" value="register" class="btn-primary">
           Create Coach Account
         </button>
-        <p class="text-[11px] text-slate-500 text-center">
+        <p class="helper-note">
           New accounts require approval from the studio owner/admin before signing in.
         </p>
       </form>
 
       {% if show_quick_login %}
-      <div class="mt-6">
-        <div class="flex items-center text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2.5">
-          <div class="flex-1 border-b border-slate-200"></div>
-          <span class="px-2.5">Quick Demo Sign-In</span>
-          <div class="flex-1 border-b border-slate-200"></div>
-        </div>
-        <p class="text-xs text-slate-500 text-center mb-3 leading-relaxed">
-          Default passwords:
-          <code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[11px] text-slate-800">owner123</code> (Owner) &middot;
-          <code class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[11px] text-slate-800">coach123</code> (Coaches)
+      <div class="demo-section">
+        <div class="demo-divider"><span>Quick Demo Sign-In</span></div>
+        <p class="demo-passwords">
+          Default passwords: <code>owner123</code> (Owner) &middot; <code>coach123</code> (Coaches)
         </p>
 
-        <form method="post" action="{% url 'accounts:quick_login' 'owner' %}" class="mb-2.5">
+        <form method="post" action="{% url 'accounts:quick_login' 'owner' %}">
           {% csrf_token %}
-          <button type="submit" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 border border-slate-200 text-sm font-semibold transition cursor-pointer">
-            <span class="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"></span> Studio Owner / Admin
+          <button type="submit" class="btn-demo-owner">
+            <span class="dot" style="background:#0f172a;"></span> Studio Owner / Admin
           </button>
         </form>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div class="demo-grid">
           {% for coach in coaches %}
           <form method="post" action="{% url 'accounts:quick_login' coach.user.username %}">
             {% csrf_token %}
-            <button type="submit" class="w-full flex items-center gap-2 py-1.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 transition cursor-pointer">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{{ coach.color }}"></span>
+            <button type="submit" class="btn-demo-coach">
+              <span class="dot" style="background:{{ coach.color }}; border-radius:4px;"></span>
               <span class="truncate">{{ coach.display_name }}</span>
             </button>
           </form>
@@ -204,8 +420,8 @@
         const isReg = mode === 'register';
         formSignin.classList.toggle('hidden', isReg);
         formRegister.classList.toggle('hidden', !isReg);
-        tabSignin.className = 'py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (!isReg ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900');
-        tabRegister.className = 'py-2 rounded-lg text-xs font-semibold transition cursor-pointer ' + (isReg ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900');
+        tabSignin.classList.toggle('active', !isReg);
+        tabRegister.classList.toggle('active', isReg);
       }
 
       tabSignin.addEventListener('click', () => setTab('signin'));

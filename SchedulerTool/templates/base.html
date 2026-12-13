@@ -37,9 +37,11 @@
     <!-- Top Bar -->
     <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
       <div class="flex items-center gap-3 min-w-0">
+        {% if is_owner %}
         <button id="mobile-menu-btn" type="button"
                 class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition shrink-0"
                 aria-label="Toggle Menu">&#9776;</button>
+        {% endif %}
 
         <a href="{% if is_owner %}{% url 'schedule:owner_home' %}{% else %}{% url 'schedule:my_schedule' %}{% endif %}"
            class="flex items-center gap-2.5 min-w-0">

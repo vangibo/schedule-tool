@@ -21,20 +21,18 @@
       </p>
     </div>
 
+    {% if is_owner %}
     <div class="flex items-center gap-2.5 flex-wrap">
       <form method="get" class="flex items-center gap-2.5 flex-wrap">
         <input type="hidden" name="week" value="{{ selected_week_key }}" />
         <select name="status" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10" onchange="this.form.submit()" aria-label="Filter by status">
           <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
-          {% if is_owner %}
           <option value="needs-coverage" {% if status_filter == 'needs-coverage' %}selected{% endif %}>Needs Coverage</option>
-          {% endif %}
           <option value="green" {% if status_filter == 'green' %}selected{% endif %}>Covered</option>
           <option value="yellow" {% if status_filter == 'yellow' %}selected{% endif %}>1 Open</option>
           <option value="red" {% if status_filter == 'red' %}selected{% endif %}>2 Open</option>
         </select>
       </form>
-      {% if is_owner %}
       <button type="button" id="btn-select-several"
               class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
         Select several
@@ -52,13 +50,8 @@
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}" />
       </form>
-      {% else %}
-      <button type="button" id="btn-highlight-mine"
-              class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold shadow-xs transition whitespace-nowrap cursor-pointer">
-        Highlight my classes
-      </button>
-      {% endif %}
     </div>
+    {% endif %}
   </div>
 
   {% if is_owner %}

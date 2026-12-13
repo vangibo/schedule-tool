@@ -188,6 +188,17 @@
                   </div>
 
                   {% if cls.coach_1_id == request.user.id %}
+                    <div class="flex items-center gap-1.5 text-[10px] text-slate-600">
+                      {% if cls.coach_2 %}
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                        <span class="truncate">With <strong class="font-semibold text-slate-800">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</strong></span>
+                      {% elif cls.required_coaches == 1 %}
+                        <span class="text-slate-400">1 coach only</span>
+                      {% else %}
+                        <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+                        <span class="text-rose-700 font-medium truncate">With Open</span>
+                      {% endif %}
+                    </div>
                     <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
                           {% if not cls.coach_1_open_to_release %}
                           data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
@@ -202,6 +213,17 @@
                       </button>
                     </form>
                   {% elif cls.coach_2_id == request.user.id %}
+                    <div class="flex items-center gap-1.5 text-[10px] text-slate-600">
+                      {% if cls.coach_1 %}
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                        <span class="truncate">With <strong class="font-semibold text-slate-800">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</strong></span>
+                      {% elif cls.required_coaches == 1 %}
+                        <span class="text-slate-400">1 coach only</span>
+                      {% else %}
+                        <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+                        <span class="text-rose-700 font-medium truncate">With Open</span>
+                      {% endif %}
+                    </div>
                     <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
                           {% if not cls.coach_2_open_to_release %}
                           data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"

@@ -312,32 +312,35 @@ def owner_home_view(request):
 @approved_required
 @require_POST
 def create_next_week_schedule_view(request):
-    """Populate next week's schedule from either current week's schedule or standard templates."""
+    """Populate a future week's schedule from either the previous week's schedule or standard templates."""
     membership = getattr(request, 'gym_membership', None)
     if membership is None or not membership.is_gym_admin:
         return HttpResponseForbidden('Gym Administrator access required.')
 
     source = (request.POST.get('source') or 'standard').strip()
-    if source not in ('current', 'standard'):
+    if source not in ('current', 'previous', 'standard'):
         source = 'standard'
 
     weeks = sync_rolling_window(gym=request.gym)
-    current_week = weeks[0]
-    next_week = weeks[1] if len(weeks) > 1 else weeks[0]
+    target_key = (request.POST.get('target_week') or '').strip()
+    target_week = next((w for w in weeks if w['week_key'] == target_key), None)
+    if target_week is None:
+        target_week = weeks[1] if len(weeks) > 1 else weeks[0]
 
-    next_dates = [d['date'] for d in next_week['days']]
+    next_dates = [d['date'] for d in target_week['days']]
     vac_by_date = get_vacation_user_ids_by_date(request.gym, next_dates)
+    prev_week_start = target_week['week_start'] - timedelta(days=7)
 
     with transaction.atomic():
-        GymClass.objects.filter(gym=request.gym, week_start=next_week['week_start']).delete()
+        GymClass.objects.filter(gym=request.gym, week_start=target_week['week_start']).delete()
         to_create = []
 
-        if source == 'current' and next_week['week_start'] != current_week['week_start']:
-            current_classes = GymClass.objects.filter(
+        if source in ('current', 'previous'):
+            prev_classes = GymClass.objects.filter(
                 gym=request.gym,
-                week_start=current_week['week_start'],
+                week_start=prev_week_start,
             ).order_by('date', 'row_order', 'time_label')
-            for c in current_classes:
+            for c in prev_classes:
                 new_date = c.date + timedelta(days=7)
                 on_vac = vac_by_date.get(new_date, set())
                 c1 = None if (c.coach_1_id and c.coach_1_id in on_vac) else c.coach_1
@@ -345,7 +348,7 @@ def create_next_week_schedule_view(request):
                 to_create.append(
                     GymClass(
                         gym=request.gym,
-                        week_start=next_week['week_start'],
+                        week_start=target_week['week_start'],
                         date=new_date,
                         day_of_week=c.day_of_week,
                         row_order=c.row_order,
@@ -357,18 +360,18 @@ def create_next_week_schedule_view(request):
                         required_coaches=c.required_coaches,
                     )
                 )
-            source_label = "a copy of this week's schedule"
+            source_label = "a copy of the previous week's schedule"
         else:
             templates = ClassTemplate.objects.filter(gym=request.gym).select_related('default_coach_1', 'default_coach_2')
             for tpl in templates:
-                new_date = next_week['week_start'] + timedelta(days=tpl.day_of_week)
+                new_date = target_week['week_start'] + timedelta(days=tpl.day_of_week)
                 on_vac = vac_by_date.get(new_date, set())
                 c1 = None if (tpl.default_coach_1_id and tpl.default_coach_1_id in on_vac) else tpl.default_coach_1
                 c2 = None if (tpl.default_coach_2_id and tpl.default_coach_2_id in on_vac) else tpl.default_coach_2
                 to_create.append(
                     GymClass(
                         gym=request.gym,
-                        week_start=next_week['week_start'],
+                        week_start=target_week['week_start'],
                         date=new_date,
                         day_of_week=tpl.day_of_week,
                         row_order=tpl.row_order,
@@ -389,11 +392,11 @@ def create_next_week_schedule_view(request):
             gym=request.gym,
             actor=request.user,
             action=ScheduleAuditLog.ACTION_OVERRIDE,
-            summary=f"Created next week's schedule ({next_week['range_label']}) from {source_label}",
+            summary=f"Reset schedule ({target_week['range_label']}) to {source_label}",
         )
 
-    messages.success(request, f"Next week's schedule ({next_week['range_label']}) created from {source_label}.")
-    return redirect(f"{reverse('schedule:full_schedule')}?week={next_week['week_key']}")
+    messages.success(request, f"Schedule ({target_week['range_label']}) updated from {source_label}.")
+    return redirect(request.POST.get('next') or f"{reverse('schedule:full_schedule')}?week={target_week['week_key']}")
 
 
 @login_required
@@ -500,6 +503,7 @@ def full_schedule_view(request):
         {
             'active_view': 'full_schedule',
             'status_filter': status_filter,
+            'is_future_week': ctx['selected_week']['week_start'] > ctx['weeks'][0]['week_start'],
             'timetable_rows': rows,
             'mobile_days': mobile_days,
             'default_mobile_day_index': default_mobile_day_index,

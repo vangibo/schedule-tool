@@ -702,3 +702,14 @@ class SingleCoachClassTests(TestCase):
         )
         self.assertEqual(resp_std.status_code, 302)
         self.assertTrue(GymClass.objects.filter(week_start=next_week['week_start']).exists())
+
+        # Future week on Weekly Schedule shows design guide banner instead of attention banner
+        this_week_resp = self.client.get(reverse('schedule:full_schedule') + f"?week={current_week['week_key']}")
+        self.assertContains(this_week_resp, 'id="attention-banner"')
+        self.assertNotContains(this_week_resp, 'Reset to standard schedule')
+
+        future_week = weeks[2]
+        future_resp = self.client.get(reverse('schedule:full_schedule') + f"?week={future_week['week_key']}")
+        self.assertContains(future_resp, 'Design your schedule')
+        self.assertContains(future_resp, 'Reset to standard schedule')
+        self.assertNotContains(future_resp, 'id="attention-banner"')

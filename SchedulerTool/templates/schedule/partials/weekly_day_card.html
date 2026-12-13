@@ -43,7 +43,7 @@
     </button>
     {% if cls.coach_1_open_to_release %}
       <div class="text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight">
-        Looking for Sub &ndash; Covered by {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+        {{ cls.coach_1.first_name|default:cls.coach_1.username }} looking for sub
       </div>
     {% endif %}
   {% else %}
@@ -65,7 +65,7 @@
     </div>
     {% if cls.coach_1_open_to_release %}
       <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="block text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight hover:bg-amber-600">
-        Looking for Sub &ndash; Covered by {{ cls.coach_1.first_name|default:cls.coach_1.username }}
+        {{ cls.coach_1.first_name|default:cls.coach_1.username }} looking for sub
       </a>
     {% endif %}
   {% endif %}
@@ -105,7 +105,7 @@
     </button>
     {% if cls.coach_2_open_to_release %}
       <div class="text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight">
-        Looking for Sub &ndash; Covered by {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+        {{ cls.coach_2.first_name|default:cls.coach_2.username }} looking for sub
       </div>
     {% endif %}
   {% else %}
@@ -127,7 +127,7 @@
     </div>
     {% if cls.coach_2_open_to_release %}
       <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="block text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight hover:bg-amber-600">
-        Looking for Sub &ndash; Covered by {{ cls.coach_2.first_name|default:cls.coach_2.username }}
+        {{ cls.coach_2.first_name|default:cls.coach_2.username }} looking for sub
       </a>
     {% endif %}
   {% endif %}
@@ -137,7 +137,7 @@
             class="toggle-required-coaches-btn w-full py-1 px-2 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-700 text-[11px] font-semibold transition cursor-pointer"
             data-class-id="{{ cls.id }}"
             data-required="1">
-      &#10003; Done (1 coach only)
+      One coach only
     </button>
   {% endif %}
 

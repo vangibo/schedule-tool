@@ -37,11 +37,9 @@
     <!-- Top Bar -->
     <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
       <div class="flex items-center gap-3 min-w-0">
-        {% if is_owner %}
         <button id="mobile-menu-btn" type="button"
                 class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition shrink-0"
                 aria-label="Toggle Menu">&#9776;</button>
-        {% endif %}
 
         <a href="{% if is_owner %}{% url 'schedule:owner_home' %}{% else %}{% url 'schedule:my_schedule' %}{% endif %}"
            class="flex items-center gap-2.5 min-w-0">
@@ -100,37 +98,11 @@
       </div>
     </header>
 
-    {% if not is_owner %}
-    <!-- Coach Top Tabs (Desktop) -->
-    <div class="hidden lg:block bg-white border-b border-slate-200">
-      <nav class="max-w-7xl mx-auto px-6 flex items-center gap-6" aria-label="Coach Navigation">
-        <a href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}"
-           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'my_schedule' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
-          My Classes
-          <span class="ml-1.5 text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ my_count }}</span>
-        </a>
-        <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}"
-           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'available_classes' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
-          Open Shifts
-          <span class="ml-1.5 text-xs font-bold px-2 py-0.5 rounded-full {% if total_open_all_weeks > 0 %}bg-amber-100 text-amber-900{% else %}bg-slate-100 text-slate-600{% endif %}">{{ total_open_all_weeks }}</span>
-        </a>
-        <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
-           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'full_schedule' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
-          Full Studio Schedule
-        </a>
-        <a href="{% url 'schedule:time_off' %}"
-           class="py-3.5 text-sm font-semibold border-b-2 transition {% if active_view == 'time_off' %}border-slate-900 text-slate-900{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
-          Vacation &amp; Time Off
-        </a>
-      </nav>
-    </div>
-    {% endif %}
-
     <div class="flex flex-1">
-      {% if is_owner %}
-      <!-- Owner / Admin Left Sidebar -->
+      <!-- Left Sidebar (Owner & Coach) -->
       <aside id="sidebar"
              class="fixed lg:static top-16 left-0 bottom-0 z-40 w-60 bg-white border-r border-slate-200 p-4 flex flex-col gap-6 shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-lg lg:shadow-none overflow-y-auto">
+        {% if is_owner %}
         <div>
           <div class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Daily</div>
           <nav class="flex flex-col gap-1" aria-label="Daily Navigation">
@@ -187,10 +159,37 @@
             {% endif %}
           </nav>
         </div>
-      </aside>
-      {% endif %}
+        {% else %}
+        <div>
+          <div class="px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Schedule</div>
+          <nav class="flex flex-col gap-1" aria-label="Coach Navigation">
+            <a class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'my_schedule' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:my_schedule' %}?week={{ selected_week_key }}">
+              <span>My Classes</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'my_schedule' %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">{{ my_count }}</span>
+            </a>
 
-      <main class="flex-1 p-4 sm:p-6 min-w-0 pb-24 lg:pb-8 {% if not is_owner %}max-w-7xl mx-auto w-full{% endif %}">
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}">
+              <span>Weekly Schedule</span>
+            </a>
+
+            <a class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'available_classes' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}">
+              <span>Open Shifts</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full {% if active_view == 'available_classes' %}bg-white/20 text-white{% elif total_open_all_weeks > 0 %}bg-amber-100 text-amber-900{% else %}bg-slate-100 text-slate-600{% endif %}">{{ total_open_all_weeks }}</span>
+            </a>
+
+            <a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition {% if active_view == 'time_off' %}bg-slate-900 text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+               href="{% url 'schedule:time_off' %}">
+              <span>Vacation &amp; Time Off</span>
+            </a>
+          </nav>
+        </div>
+        {% endif %}
+      </aside>
+
+      <main class="flex-1 p-4 sm:p-6 min-w-0 pb-24 lg:pb-8">
         {% if active_view != 'past_schedules' and active_view != 'gym_admin' and active_view != 'time_off' and active_view != 'owner_home' %}
           {% include "schedule/partials/week_nav.html" %}
         {% endif %}
@@ -209,6 +208,13 @@
         </span>
         <span class="truncate">My Classes</span>
       </a>
+      <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'full_schedule' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </span>
+        <span class="truncate">Weekly</span>
+      </a>
       <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}"
          class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold relative transition {% if active_view == 'available_classes' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
         <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center relative {% if active_view == 'available_classes' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
@@ -219,19 +225,12 @@
         </span>
         <span class="truncate">Open Shifts</span>
       </a>
-      <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
-         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'full_schedule' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
-        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'full_schedule' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        </span>
-        <span class="truncate">Studio Schedule</span>
-      </a>
-      <a href="{% url 'schedule:past_schedules' %}"
-         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'past_schedules' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
-        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'past_schedules' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
+      <a href="{% url 'schedule:time_off' %}"
+         class="flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-semibold transition {% if active_view == 'time_off' %}text-slate-900 font-bold{% else %}text-slate-500{% endif %}">
+        <span class="w-6 h-6 rounded-lg mb-0.5 flex items-center justify-center {% if active_view == 'time_off' %}bg-slate-900 text-white{% else %}bg-slate-200/80 text-slate-600{% endif %}">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
         </span>
-        <span class="truncate">Past Weeks</span>
+        <span class="truncate">Time Off</span>
       </a>
     </nav>
     {% else %}

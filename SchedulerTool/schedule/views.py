@@ -950,3 +950,111 @@ def time_off_view(request):
         }
     )
     return render(request, 'schedule/time_off.html', ctx)
+
+
+@login_required
+@approved_required
+def ai_assistant_view(request, gym_slug=None):
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return HttpResponseForbidden('Spotter AI Assistant is only available to gym owners/admins.')
+
+    ctx.update(
+        {
+            'active_view': 'ai_assistant',
+        }
+    )
+    return render(request, 'schedule/ai_assistant.html', ctx)
+
+
+@login_required
+@approved_required
+def ai_analyze_view(request, gym_slug=None):
+    from .ai_assistant import analyze_week_schedule, enrich_with_llm
+
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+
+    try:
+        analysis = analyze_week_schedule(request.gym, ctx['selected_week'])
+        analysis = enrich_with_llm(analysis, request.gym.name)
+    except Exception:
+        return JsonResponse(
+            {'ok': False, 'error': 'Could not retrieve or analyze schedule data. Please try again.'},
+            status=500,
+        )
+
+    return JsonResponse({'ok': True, 'analysis': analysis})
+
+
+@login_required
+@approved_required
+@require_POST
+def ai_dismiss_recommendation_view(request, gym_slug=None):
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+
+    analysis_id = (request.POST.get('analysis_id') or '').strip()
+    issue_id = (request.POST.get('issue_id') or '').strip()
+    if not analysis_id or not issue_id:
+        return JsonResponse({'ok': False, 'error': 'Missing analysis or issue identifier.'}, status=400)
+
+    dismissed = request.session.get('ai_dismissed', {})
+    bucket_key = f'{request.gym.id}:{analysis_id}'
+    bucket = set(dismissed.get(bucket_key, []))
+    bucket.add(issue_id)
+    dismissed[bucket_key] = list(bucket)
+    request.session['ai_dismissed'] = dismissed
+    request.session.modified = True
+    return JsonResponse({'ok': True, 'issue_id': issue_id})
+
+
+@login_required
+@approved_required
+@require_POST
+def ai_apply_recommendation_view(request, gym_slug=None):
+    from .ai_assistant import revalidate_and_assign_coach
+
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+
+    raw_class_id = (request.POST.get('class_id') or '').strip()
+    raw_slot = (request.POST.get('slot_index') or '').strip()
+    raw_coach_id = (request.POST.get('coach_id') or '').strip()
+    if not (raw_class_id.isdigit() and raw_slot.isdigit() and raw_coach_id.isdigit()):
+        return JsonResponse({'ok': False, 'error': 'Invalid assignment parameters.'}, status=400)
+
+    ok, msg = revalidate_and_assign_coach(
+        request.gym,
+        request.user,
+        int(raw_class_id),
+        int(raw_slot),
+        int(raw_coach_id),
+    )
+    if not ok:
+        return JsonResponse({'ok': False, 'error': msg}, status=400)
+    return JsonResponse({'ok': True, 'message': msg})
+
+
+@login_required
+@approved_required
+@require_POST
+def ai_ask_view(request, gym_slug=None):
+    from .ai_assistant import analyze_week_schedule, ask_ai_about_schedule
+
+    ctx = _build_base_context(request)
+    if not ctx['is_owner']:
+        return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+
+    question = (request.POST.get('question') or '').strip()
+    if not question:
+        return JsonResponse({'ok': False, 'error': 'Please enter a question.'}, status=400)
+
+    analysis = analyze_week_schedule(request.gym, ctx['selected_week'])
+    ok, answer_or_err = ask_ai_about_schedule(analysis, question, request.gym.name)
+    if not ok:
+        return JsonResponse({'ok': False, 'error': answer_or_err}, status=503)
+    return JsonResponse({'ok': True, 'answer': answer_or_err})

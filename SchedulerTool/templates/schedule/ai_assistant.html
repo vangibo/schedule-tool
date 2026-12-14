@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}Spotter AI Assistant · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Spotter AI Assistant</h1>
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">MVP</span>
+      </div>
+      <p class="text-sm text-slate-500 mt-0.5">
+        Proactive schedule analysis &amp; staffing recommendations for <strong>{{ selected_week.range_label }}</strong>. No changes are saved without your approval.
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'schedule:full_schedule' %}?week={{ selected_week_key }}"
+         class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">
+        &larr; Weekly Schedule
+      </a>
+      <button type="button" id="btn-reanalyze"
+              class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+        Re-analyze Schedule
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div id="ai-loading" class="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-xs">
+    <div class="inline-block w-7 h-7 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin mb-3"></div>
+    <div class="text-sm font-bold text-slate-900">Analyzing {{ selected_week.range_label }} schedule&hellip;</div>
+    <p class="text-xs text-slate-500 mt-1">Checking staffing requirements, overlapping coach assignments, registered vacations, and open releases.</p>
+  </div>
+
+  <!-- Error State -->
+  <div id="ai-error" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-sm font-bold text-rose-900">Unable to complete schedule analysis</div>
+        <p id="ai-error-msg" class="text-xs text-rose-800 mt-0.5"></p>
+      </div>
+      <button type="button" id="btn-retry-analyze" class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer">
+        Try Again
+      </button>
+    </div>
+  </div>
+
+  <!-- Results Container -->
+  <div id="ai-results" class="hidden space-y-5">
+    <!-- Overall Health Summary Card -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="ai-health-badge" class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full"></span>
+            <span class="text-xs font-semibold text-slate-500">Confirmed Spotter Rule Check</span>
+          </div>
+          <p id="ai-deterministic-summary" class="text-sm font-semibold text-slate-900"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Total: <strong id="stat-total">0</strong></span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold">Covered: <strong id="stat-covered">0</strong></span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold">Attention: <strong id="stat-yellow">0</strong></span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-semibold">Conflicts/Critical: <strong id="stat-red">0</strong></span>
+        </div>
+      </div>
+
+      <!-- AI Layer Summary Box -->
+      <div id="ai-llm-box" class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">AI Interpretation</span>
+          <span id="ai-llm-status" class="text-[11px] font-semibold text-slate-500"></span>
+        </div>
+        <p id="ai-llm-summary" class="text-sm text-slate-700 leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- Completed Actions (Approved by Owner) -->
+    <section id="ai-completed-section" class="hidden bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 shadow-xs">
+      <div class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">Completed Actions (Saved to Schedule)</div>
+      <ul id="ai-completed-list" class="space-y-1.5 text-xs text-emerald-900"></ul>
+    </section>
+
+    <!-- Empty State -->
+    <div id="ai-empty" class="hidden bg-white border border-emerald-200 rounded-2xl p-8 text-center shadow-xs">
+      <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold text-lg mb-2">&#10003;</div>
+      <h2 class="font-display text-lg font-bold text-slate-900">No scheduling issues detected</h2>
+      <p class="text-sm text-slate-500 mt-1">All classes for {{ selected_week.range_label }} meet staffing rules with no conflicts or vacation overlaps.</p>
+    </div>
+
+    <!-- Prioritized Issues & Recommendations -->
+    <div id="ai-issues-list" class="space-y-3.5"></div>
+
+    <!-- Ask Spotter AI -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+      <h2 class="text-sm font-bold text-slate-900">Ask Spotter AI about this week</h2>
+      <p class="text-xs text-slate-500 mt-0.5 mb-3">Ask a question about staffing gaps, coach workloads, or conflicts for {{ selected_week.range_label }}.</p>
+      <form id="ai-ask-form" class="flex flex-col sm:flex-row gap-2">
+        <input id="ai-ask-input" type="text" placeholder="e.g. Which coach has the lightest schedule this week?"
+               class="flex-1 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+        <button type="submit" id="ai-ask-btn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+          Ask AI
+        </button>
+      </form>
+      <div id="ai-ask-answer" class="hidden mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-sm text-slate-800"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Approval Confirmation Modal -->
+<div id="ai-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ai-confirm-title">
+  <div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl p-6">
+    <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+    <h3 id="ai-confirm-title" class="font-display text-lg font-bold text-slate-900">Confirm Coach Assignment</h3>
+    <p id="ai-confirm-desc" class="text-sm text-slate-600 mt-2"></p>
+    <div id="ai-confirm-error" class="hidden mt-3 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-800"></div>
+    <div class="mt-5 flex flex-col gap-2">
+      <button type="button" id="ai-confirm-ok" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+        Confirm &amp; Assign Coach
+      </button>
+      <button type="button" id="ai-confirm-cancel" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const csrfToken = "{{ csrf_token }}";
+    const analyzeUrl = "{% url 'schedule:ai_analyze' %}?week={{ selected_week_key|escapejs }}";
+    const applyUrl = "{% url 'schedule:ai_apply' %}";
+    const dismissUrl = "{% url 'schedule:ai_dismiss' %}";
+    const askUrl = "{% url 'schedule:ai_ask' %}?week={{ selected_week_key|escapejs }}";
+
+    const loadingEl = document.getElementById('ai-loading');
+    const errorEl = document.getElementById('ai-error');
+    const errorMsgEl = document.getElementById('ai-error-msg');
+    const resultsEl = document.getElementById('ai-results');
+    const issuesListEl = document.getElementById('ai-issues-list');
+    const emptyEl = document.getElementById('ai-empty');
+    const completedSectionEl = document.getElementById('ai-completed-section');
+    const completedListEl = document.getElementById('ai-completed-list');
+
+    const modalEl = document.getElementById('ai-confirm-modal');
+    const modalDescEl = document.getElementById('ai-confirm-desc');
+    const modalErrEl = document.getElementById('ai-confirm-error');
+    const modalOkBtn = document.getElementById('ai-confirm-ok');
+    const modalCancelBtn = document.getElementById('ai-confirm-cancel');
+
+    let currentAnalysis = null;
+    let pendingAction = null;
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    function renderAnalysis(analysis) {
+      currentAnalysis = analysis;
+      const stats = analysis.stats || {};
+      document.getElementById('stat-total').textContent = stats.total_classes || 0;
+      document.getElementById('stat-covered').textContent = stats.covered_classes || 0;
+      document.getElementById('stat-yellow').textContent = stats.yellow_count || 0;
+      document.getElementById('stat-red').textContent = stats.red_count || 0;
+      document.getElementById('ai-deterministic-summary').textContent = analysis.deterministic_summary || '';
+
+      const badge = document.getElementById('ai-health-badge');
+      if (analysis.overall_status === 'green') {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = 'Green · No Issues';
+      } else if (analysis.overall_status === 'yellow') {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900';
+        badge.textContent = 'Yellow · Needs Attention';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+        badge.textContent = 'Red · Action Required';
+      }
+
+      document.getElementById('ai-llm-status').textContent = analysis.ai_status_note || '';
+      document.getElementById('ai-llm-summary').textContent =
+        analysis.ai_summary || analysis.deterministic_summary || '';
+
+      const issues = analysis.issues || [];
+      issuesListEl.innerHTML = '';
+      if (!issues.length) {
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        issues.forEach((issue) => {
+          const isRed = issue.severity === 'red';
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border bg-white p-4 sm:p-5 shadow-xs space-y-3 ' +
+            (isRed ? 'border-rose-300' : 'border-amber-300');
+          card.dataset.issueId = issue.issue_id;
+
+          const recs = issue.recommendations || [];
+          let recHtml = '';
+          if (recs.length) {
+            recHtml = '<div class="space-y-2">' + recs.map((r) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-[11px] font-bold text-slate-800 shrink-0 relative">
+                    ${escapeHtml(r.initials)}
+                    <span class="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:${escapeHtml(r.color)}"></span>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900">${escapeHtml(r.name)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(r.reason)}</div>
+                  </div>
+                </div>
+                <button type="button"
+                        class="ai-assign-btn px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+                        data-class-id="${issue.class_id}"
+                        data-slot="${issue.slot_index}"
+                        data-coach-id="${r.coach_id}"
+                        data-coach-name="${escapeHtml(r.name)}"
+                        data-class-label="${escapeHtml(issue.class_label)}">
+                  Assign Coach
+                </button>
+              </div>
+            `).join('') + '</div>';
+          } else {
+            recHtml = '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">No eligible replacement coaches are available for this time slot.</div>';
+          }
+
+          const aiNoteHtml = issue.ai_explanation
+            ? `<div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700"><strong class="text-slate-900">AI Guidance:</strong> ${escapeHtml(issue.ai_explanation)} ${issue.ai_next_action ? '· ' + escapeHtml(issue.ai_next_action) : ''}</div>`
+            : '';
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isRed ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">
+                    ${escapeHtml(issue.issue_type_label)}
+                  </span>
+                  <span class="text-xs font-bold text-slate-900">${escapeHtml(issue.class_label)}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1.5"><strong class="text-slate-800">Confirmed Rule Finding:</strong> ${escapeHtml(issue.explanation)}</p>
+                <p class="text-xs text-slate-500 mt-0.5">Recommended next action: ${escapeHtml(issue.recommended_action)}</p>
+              </div>
+              <button type="button"
+                      class="ai-dismiss-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer shrink-0"
+                      data-issue-id="${escapeHtml(issue.issue_id)}">
+                Dismiss
+              </button>
+            </div>
+            ${aiNoteHtml}
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Recommended Replacement Coaches</div>
+              ${recHtml}
+            </div>
+          `;
+          issuesListEl.appendChild(card);
+        });
+
+        issuesListEl.querySelectorAll('.ai-assign-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pendingAction = {
+              classId: btn.dataset.classId,
+              slotIndex: btn.dataset.slot,
+              coachId: btn.dataset.coachId,
+              coachName: btn.dataset.coachName,
+              classLabel: btn.dataset.classLabel,
+            };
+            modalErrEl.classList.add('hidden');
+            modalDescEl.textContent = `Assign ${pendingAction.coachName} to Coach ${Number(pendingAction.slotIndex) + 1} for ${pendingAction.classLabel}? Spotter will revalidate availability, vacation dates, and conflicts before saving.`;
+            modalEl.classList.remove('hidden');
+          });
+        });
+
+        issuesListEl.querySelectorAll('.ai-dismiss-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const issueId = btn.dataset.issueId;
+            await fetch(dismissUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfToken },
+              body: new URLSearchParams({ analysis_id: currentAnalysis.analysis_id, issue_id: issueId }).toString(),
+            });
+            const card = btn.closest('[data-issue-id]');
+            if (card) card.remove();
+            if (!issuesListEl.children.length) emptyEl.classList.remove('hidden');
+          });
+        });
+      }
+    }
+
+    async function runAnalysis() {
+      loadingEl.classList.remove('hidden');
+      errorEl.classList.add('hidden');
+      resultsEl.classList.add('hidden');
+      try {
+        const resp = await fetch(analyzeUrl, { cache: 'no-store' });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || 'Analysis failed.');
+        }
+        loadingEl.classList.add('hidden');
+        resultsEl.classList.remove('hidden');
+        renderAnalysis(data.analysis);
+      } catch (err) {
+        loadingEl.classList.add('hidden');
+        errorMsgEl.textContent = err.message || 'Unable to reach server.';
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    modalCancelBtn.addEventListener('click', () => {
+      modalEl.classList.add('hidden');
+      pendingAction = null;
+    });
+
+    modalOkBtn.addEventListener('click', async () => {
+      if (!pendingAction) return;
+      modalOkBtn.disabled = true;
+      modalErrEl.classList.add('hidden');
+      try {
+        const resp = await fetch(applyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfToken },
+          body: new URLSearchParams({
+            class_id: pendingAction.classId,
+            slot_index: pendingAction.slotIndex,
+            coach_id: pendingAction.coachId,
+          }).toString(),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          modalErrEl.textContent = data.error || 'Validation failed. Assignment was not saved.';
+          modalErrEl.classList.remove('hidden');
+          modalOkBtn.disabled = false;
+          return;
+        }
+        modalEl.classList.add('hidden');
+        modalOkBtn.disabled = false;
+        completedSectionEl.classList.remove('hidden');
+        const li = document.createElement('li');
+        li.textContent = '✓ ' + (data.message || 'Assignment saved.');
+        completedListEl.appendChild(li);
+        if (window.spotterToast) window.spotterToast(data.message || 'Coach assigned.');
+        pendingAction = null;
+        runAnalysis();
+      } catch (err) {
+        modalErrEl.textContent = 'Network error while validating assignment.';
+        modalErrEl.classList.remove('hidden');
+        modalOkBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-reanalyze').addEventListener('click', runAnalysis);
+    document.getElementById('btn-retry-analyze').addEventListener('click', runAnalysis);
+
+    document.getElementById('ai-ask-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('ai-ask-input');
+      const answerEl = document.getElementById('ai-ask-answer');
+      const q = input.value.trim();
+      if (!q) return;
+      answerEl.classList.remove('hidden');
+      answerEl.textContent = 'Thinking...';
+      try {
+        const resp = await fetch(askUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrfToken },
+          body: new URLSearchParams({ question: q }).toString(),
+        });
+        const data = await resp.json();
+        answerEl.textContent = data.ok ? data.answer : (data.error || 'AI service unavailable.');
+      } catch (err) {
+        answerEl.textContent = 'Could not reach AI service.';
+      }
+    });
+
+    runAnalysis();
+  })();
+</script>
+{% endblock %}

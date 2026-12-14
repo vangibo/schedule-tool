@@ -713,3 +713,159 @@ class SingleCoachClassTests(TestCase):
         self.assertContains(future_resp, 'Design your schedule')
         self.assertContains(future_resp, 'Reset to standard schedule')
         self.assertNotContains(future_resp, 'id="attention-banner"')
+
+
+class SpotterAIAssistantTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_schedule')
+
+    def test_ai_assistant_permissions_detection_recommendations_and_approval(self):
+        from datetime import timedelta
+        from django.test import override_settings
+        from gyms.models import CoachVacation, Gym, GymMembership
+        from .ai_assistant import analyze_week_schedule, enrich_with_llm
+        from .services import sync_rolling_window
+
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+        vantest = User.objects.get(username='vantest')
+        gym = Gym.objects.first()
+        weeks = sync_rolling_window(gym=gym)
+        week = weeks[0]
+
+        # Regular coach cannot access AI Assistant
+        self.client.force_login(vanessa)
+        self.assertEqual(self.client.get(reverse('schedule:ai_assistant')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('schedule:ai_analyze')).status_code, 403)
+
+        # Prepare clean baseline with 4 non-overlapping classes (one per day Mon-Thu)
+        all_week_classes = list(GymClass.objects.filter(gym=gym, week_start=week['week_start']).order_by('date', 'row_order'))
+        seen_days = set()
+        week_classes = []
+        for c in all_week_classes:
+            if c.day_of_week not in seen_days and len(week_classes) < 4:
+                seen_days.add(c.day_of_week)
+                c.coach_1 = vanessa
+                c.coach_2 = vantest
+                c.coach_1_open_to_release = False
+                c.coach_2_open_to_release = False
+                c.released_by_1 = None
+                c.released_by_2 = None
+                c.required_coaches = 2
+                c.save()
+                week_classes.append(c)
+            else:
+                c.delete()
+
+        # 1. Class with 2 coaches and no conflicts -> 0 issues for that class
+        clean_analysis = analyze_week_schedule(gym, week)
+        self.assertEqual(clean_analysis['overall_status'], 'green')
+        self.assertEqual(clean_analysis['stats']['issues_count'], 0)
+
+        # 2. Class with only 1 assigned coach (missing Coach 2)
+        c_missing = week_classes[0]
+        c_missing.coach_2 = None
+        c_missing.save()
+
+        # 3. Coach scheduled during registered vacation
+        c_vac = week_classes[1]
+        CoachVacation.objects.create(
+            gym=gym,
+            coach=vanessa,
+            start_date=c_vac.date,
+            end_date=c_vac.date,
+            note='Vacation test',
+        )
+
+        # 4. Overlapping classes for vantest on another day
+        c_overlap_a = week_classes[2]
+        c_overlap_b = GymClass.objects.create(
+            gym=gym,
+            week_start=week['week_start'],
+            date=c_overlap_a.date,
+            day_of_week=c_overlap_a.day_of_week,
+            row_order=c_overlap_a.row_order,
+            time_label=c_overlap_a.time_label,
+            class_name='Extra Session',
+            coach_1=vantest,
+            coach_2=owner,
+        )
+
+        # 5. Class with released assignment (open_to_release)
+        c_rel = week_classes[3]
+        c_rel.coach_1_open_to_release = True
+        c_rel.save()
+
+        analysis = analyze_week_schedule(gym, week)
+        issue_types = {i['issue_type'] for i in analysis['issues']}
+        self.assertIn('incomplete_staffing', issue_types)
+        self.assertIn('vacation_conflict', issue_types)
+        self.assertIn('overlapping_assignment', issue_types)
+        self.assertIn('unclaimed_release', issue_types)
+
+        # 10. AI service unavailable fallback still preserves deterministic analysis
+        with override_settings(OPENAI_API_KEY=''):
+            enriched = enrich_with_llm(analysis, gym.name)
+        self.assertEqual(enriched['ai_status'], 'unavailable')
+        self.assertGreater(len(enriched['issues']), 0)
+
+        # 7. Owner approves a recommended coach for c_missing
+        missing_issue = next(i for i in enriched['issues'] if i['class_id'] == c_missing.id and i['issue_type'] == 'incomplete_staffing')
+        self.assertGreater(len(missing_issue['recommendations']), 0)
+        rec_coach_id = missing_issue['recommendations'][0]['coach_id']
+
+        self.client.force_login(owner)
+        apply_resp = self.client.post(
+            reverse('schedule:ai_apply'),
+            {'class_id': c_missing.id, 'slot_index': 1, 'coach_id': rec_coach_id},
+        )
+        self.assertEqual(apply_resp.status_code, 200)
+        self.assertTrue(apply_resp.json()['ok'])
+        c_missing.refresh_from_db()
+        self.assertEqual(c_missing.coach_2_id, rec_coach_id)
+
+        # 8. Coach becomes unavailable between recommendation and approval -> revalidation blocks save
+        c_missing.coach_2 = None
+        c_missing.save()
+        rec_user = User.objects.get(pk=rec_coach_id)
+        CoachVacation.objects.create(
+            gym=gym,
+            coach=rec_user,
+            start_date=c_missing.date,
+            end_date=c_missing.date,
+        )
+        blocked_resp = self.client.post(
+            reverse('schedule:ai_apply'),
+            {'class_id': c_missing.id, 'slot_index': 1, 'coach_id': rec_coach_id},
+        )
+        self.assertEqual(blocked_resp.status_code, 400)
+        self.assertFalse(blocked_resp.json()['ok'])
+        c_missing.refresh_from_db()
+        self.assertIsNone(c_missing.coach_2_id)
+
+        # 6. No eligible replacement coaches when all active coaches are on vacation on that date
+        for m in GymMembership.objects.filter(gym=gym, status=GymMembership.STATUS_ACTIVE):
+            CoachVacation.objects.get_or_create(
+                gym=gym,
+                coach=m.user,
+                start_date=c_missing.date,
+                end_date=c_missing.date,
+            )
+        no_coach_analysis = analyze_week_schedule(gym, week)
+        no_coach_issue = next(i for i in no_coach_analysis['issues'] if i['class_id'] == c_missing.id and i['issue_type'] == 'incomplete_staffing')
+        self.assertEqual(no_coach_issue['recommendations'], [])
+        self.assertIn('No eligible coaches', no_coach_issue['recommended_action'])
+
+        # 9. Cross-tenant isolation: another gym's owner cannot apply changes to this gym's class
+        other_gym = Gym.objects.create(name='Other Gym', slug='other-gym', status=Gym.STATUS_ACTIVE)
+        other_owner = User.objects.create_user(username='other_owner', password='pw')
+        GymMembership.objects.create(gym=other_gym, user=other_owner, role=GymMembership.ROLE_ADMIN, status=GymMembership.STATUS_ACTIVE)
+        self.client.force_login(other_owner)
+        cross_resp = self.client.post(
+            reverse('gym_workspace:ai_apply', args=[other_gym.slug]),
+            {'class_id': c_missing.id, 'slot_index': 1, 'coach_id': owner.id},
+        )
+        self.assertEqual(cross_resp.status_code, 400)
+        self.assertFalse(cross_resp.json()['ok'])
+        c_overlap_b.delete()

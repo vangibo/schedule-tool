@@ -42,6 +42,11 @@
         <span>&#128247;</span>
         <span>Save Schedule as Image</span>
       </button>
+      <a href="{% url 'schedule:ai_assistant' %}?week={{ selected_week_key }}"
+         class="px-3.5 py-2 rounded-xl border border-slate-900 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold shadow-xs transition whitespace-nowrap inline-flex items-center gap-1.5">
+        <span>&#10024;</span>
+        <span>Spotter AI Assistant</span>
+      </a>
       <a href="{% url 'gyms:admin_templates' %}"
          class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap">
         + Add class

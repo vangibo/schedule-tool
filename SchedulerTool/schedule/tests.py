@@ -734,6 +734,15 @@ class SpotterAIAssistantTests(TestCase):
         weeks = sync_rolling_window(gym=gym)
         week = weeks[0]
 
+        # Feature flag hides AI Assistant button by default and shows it when enabled
+        self.client.force_login(owner)
+        with override_settings(ENABLE_SPOTTER_AI=False):
+            self.assertNotContains(self.client.get(reverse('schedule:owner_home')), 'Spotter AI Assistant')
+            self.assertNotContains(self.client.get(reverse('schedule:full_schedule')), 'Spotter AI Assistant')
+        with override_settings(ENABLE_SPOTTER_AI=True):
+            self.assertContains(self.client.get(reverse('schedule:owner_home')), 'Spotter AI Assistant')
+            self.assertContains(self.client.get(reverse('schedule:full_schedule')), 'Spotter AI Assistant')
+
         # Regular coach cannot access AI Assistant
         self.client.force_login(vanessa)
         self.assertEqual(self.client.get(reverse('schedule:ai_assistant')).status_code, 403)

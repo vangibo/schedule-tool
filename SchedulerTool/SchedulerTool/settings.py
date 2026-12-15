@@ -162,6 +162,7 @@ TWILIO_FROM_NUMBER = os.environ.get('TWILIO_FROM_NUMBER', '')
 TWILIO_WHATSAPP_ENABLED = os.environ.get('TWILIO_WHATSAPP_ENABLED', 'False').lower() in ('true', '1', 'yes')
 
 # Spotter AI Assistant (OpenAI)
+ENABLE_SPOTTER_AI = os.environ.get('ENABLE_SPOTTER_AI', 'False').lower() in ('true', '1', 'yes')
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
 OPENAI_MODEL = os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
 

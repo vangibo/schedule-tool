@@ -23,11 +23,13 @@
           {% endif %}
         </p>
       </div>
+      {% if enable_spotter_ai %}
       <a href="{% url 'schedule:ai_assistant' %}?week={{ selected_week_key }}"
          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition shrink-0">
         <span>&#10024;</span>
         <span>Spotter AI Assistant</span>
       </a>
+      {% endif %}
     </div>
 
     <!-- Quick Actions Block -->

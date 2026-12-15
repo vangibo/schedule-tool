@@ -1,6 +1,7 @@
 from datetime import timedelta
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -119,6 +120,7 @@ def _build_base_context(request):
         'prev_week_key': prev_week_key,
         'next_week_key': next_week_key,
         'is_owner': is_owner,
+        'enable_spotter_ai': getattr(settings, 'ENABLE_SPOTTER_AI', False),
         'total_open_all_weeks': total_open_all_weeks,
         'my_count': my_count,
         'all_classes': upcoming_classes,

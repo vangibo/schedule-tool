@@ -74,7 +74,7 @@ def backfill_pilot_gym(apps, schema_editor):
     ScheduleAuditLog.objects.filter(gym__isnull=True).update(gym=pilot_gym)
 
     profiles_by_user_id = {p.user_id: p for p in CoachProfile.objects.all()}
-    for user in User.objects.all():
+    for user in User.objects.exclude(username__in=['kevin', 'jamie', 'tony']):
         profile = profiles_by_user_id.get(user.id)
         if profile is None and not user.is_superuser:
             continue

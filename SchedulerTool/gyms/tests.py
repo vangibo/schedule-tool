@@ -277,6 +277,18 @@ class MultiTenantIsolationTests(TestCase):
         tony = User.objects.get(username='tony')
 
         self.assertEqual(
+            list(GymMembership.objects.filter(user=kevin).values_list('gym__slug', flat=True)),
+            ['bay-fore'],
+        )
+        self.assertEqual(
+            list(GymMembership.objects.filter(user=jamie).values_list('gym__slug', flat=True)),
+            ['bay-fore'],
+        )
+        self.assertEqual(
+            list(GymMembership.objects.filter(user=tony).values_list('gym__slug', flat=True)),
+            ['bay-fore'],
+        )
+        self.assertEqual(
             GymMembership.objects.get(gym=bay_fore, user=kevin).role,
             GymMembership.ROLE_ADMIN,
         )

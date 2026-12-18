@@ -1,0 +1,119 @@
+{% extends 'bay_fore/base.html' %}
+
+{% block title %}Studio Settings · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-6xl">
+  {% include "bay_fore/gyms/partials/studio_setup_nav.html" %}
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Studio Settings</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Applies to {{ brand.gym_name }} only. Other locations keep their own branding and rules.</p>
+    </div>
+    <a href="{% url 'gyms:admin_dashboard' %}" class="text-xs font-semibold text-slate-600 hover:text-slate-900">&larr; Studio Overview</a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <form method="post" class="lg:col-span-7 space-y-5 text-sm">
+      {% csrf_token %}
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3">
+        <h2 class="font-bold text-slate-900">White-Label Visual Identity</h2>
+        {{ b_form.as_p }}
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3">
+        <h2 class="font-bold text-slate-900">Scheduling Rules</h2>
+        {{ c_form.as_p }}
+      </div>
+
+      <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-xs cursor-pointer">
+        Save Branding &amp; Settings
+      </button>
+    </form>
+
+    <!-- Live Preview Panel -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4 lg:sticky lg:top-24">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Live Preview</span>
+        <span class="text-[11px] text-slate-400">Updates as you type</span>
+      </div>
+
+      <!-- Mobile Coach Header Preview -->
+      <div class="border-2 border-slate-900 rounded-2xl overflow-hidden bg-[#F8FAFC] shadow-sm max-w-[280px] mx-auto">
+        <div id="preview-header" class="p-3.5 flex items-center gap-2.5 text-white transition-colors" style="background:{{ brand.primary_color }}">
+          <div id="preview-badge" class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold text-xs shrink-0">
+            {{ brand.badge_text }}
+          </div>
+          <div class="min-w-0">
+            <div id="preview-title" class="font-bold text-sm truncate">{{ brand.app_title }}</div>
+            <div id="preview-tagline" class="text-[11px] opacity-85 truncate">{{ brand.tagline }}</div>
+          </div>
+        </div>
+        <div class="p-3.5 space-y-2.5">
+          <div class="text-xs font-bold text-slate-700">My Classes</div>
+          <div class="h-9 rounded-lg bg-white border border-slate-200"></div>
+          <div class="h-9 rounded-lg bg-white border border-slate-200"></div>
+          <div id="preview-cta" class="w-full py-2 rounded-lg text-center text-xs font-bold text-white transition-colors" style="background:{{ brand.accent_color }}">
+            Claim shift
+          </div>
+        </div>
+      </div>
+
+      <div id="preview-contrast-note" class="hidden rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 text-xs text-slate-700">
+        Your main colour is bright, so we automatically switch preview text to dark to keep it readable.
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  form p label { display: block; font-weight: 600; font-size: 0.75rem; color: #334155; margin-bottom: 0.25rem; }
+  form p input[type="text"], form p input[type="url"], form p input[type="number"], form p select {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 0.75rem; padding: 0.5rem 0.75rem; background: #fff;
+  }
+</style>
+
+<script>
+  (function () {
+    const titleInput = document.querySelector('[name="brand-app_title"]');
+    const taglineInput = document.querySelector('[name="brand-tagline"]');
+    const primaryInput = document.querySelector('[name="brand-primary_color"]');
+    const accentInput = document.querySelector('[name="brand-accent_color"]');
+    const headerEl = document.getElementById('preview-header');
+    const titleEl = document.getElementById('preview-title');
+    const taglineEl = document.getElementById('preview-tagline');
+    const ctaEl = document.getElementById('preview-cta');
+    const contrastNote = document.getElementById('preview-contrast-note');
+
+    function isLightColor(hex) {
+      if (!hex || !hex.startsWith('#') || (hex.length !== 7 && hex.length !== 4)) return false;
+      const full = hex.length === 4 ? '#' + hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3] : hex;
+      const r = parseInt(full.slice(1, 3), 16);
+      const g = parseInt(full.slice(3, 5), 16);
+      const b = parseInt(full.slice(5, 7), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 165;
+    }
+
+    function syncPreview() {
+      if (titleInput && titleEl) titleEl.textContent = titleInput.value || '{{ brand.app_title|escapejs }}';
+      if (taglineInput && taglineEl) taglineEl.textContent = taglineInput.value || '{{ brand.tagline|escapejs }}';
+      if (primaryInput && headerEl && primaryInput.value) {
+        headerEl.style.background = primaryInput.value;
+        const light = isLightColor(primaryInput.value);
+        headerEl.style.color = light ? '#0F172A' : '#FFFFFF';
+        if (contrastNote) contrastNote.classList.toggle('hidden', !light);
+      }
+      if (accentInput && ctaEl && accentInput.value) {
+        ctaEl.style.background = accentInput.value;
+        ctaEl.style.color = isLightColor(accentInput.value) ? '#0F172A' : '#FFFFFF';
+      }
+    }
+
+    [titleInput, taglineInput, primaryInput, accentInput].forEach((el) => {
+      if (el) el.addEventListener('input', syncPreview);
+    });
+    syncPreview();
+  })();
+</script>
+{% endblock %}

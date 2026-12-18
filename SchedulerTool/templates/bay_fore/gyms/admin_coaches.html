@@ -1,0 +1,182 @@
+{% extends 'bay_fore/base.html' %}
+
+{% block title %}Coaches · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Coaches</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Everyone who can coach at {{ brand.gym_name }}. New coaches appear here for approval after signing up.</p>
+    </div>
+    <button type="button" id="btn-toggle-invite-coach"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer shrink-0">
+      + Invite a Coach
+    </button>
+  </div>
+
+  <!-- Invite a Coach Card -->
+  <div id="invite-coach-card" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Invite a Coach</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Send a text message with a direct sign-up link for {{ brand.gym_name }}.</p>
+      </div>
+      <button type="button" id="btn-close-invite-coach" class="text-lg font-bold text-slate-400 hover:text-slate-700 leading-none cursor-pointer">&times;</button>
+    </div>
+
+    <form method="post" action="{% url 'gyms:admin_invite_coach' %}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+      {% csrf_token %}
+      <div>
+        <label for="invite-coach-name" class="block text-xs font-semibold text-slate-600 mb-1">Coach Name</label>
+        <input id="invite-coach-name" name="coach_name" type="text" required placeholder="e.g. Jordan K."
+               class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+      </div>
+      <div>
+        <label for="invite-coach-phone" class="block text-xs font-semibold text-slate-600 mb-1">Coach Phone Number</label>
+        <input id="invite-coach-phone" name="coach_phone" type="tel" required placeholder="e.g. (604) 555-0199"
+               class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">
+          Send Invite
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Pending Approvals Section (if any) -->
+  {% for m in memberships %}
+    {% if m.status == 'invited' %}
+      {% if forloop.first %}{% endif %}
+    {% endif %}
+  {% endfor %}
+  <div class="space-y-2.5" id="pending-approvals-wrapper">
+    {% for m in memberships %}
+      {% if m.status == 'invited' %}
+        <div class="rounded-2xl border border-amber-300 bg-amber-50/70 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-full bg-white border border-amber-300 flex items-center justify-center text-xs font-bold text-slate-800 shrink-0">
+              {{ m.initials }}
+            </span>
+            <div>
+              <div class="text-sm font-bold text-slate-900">{{ m.display_name }} <span class="ml-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">Waiting for your approval</span></div>
+              <div class="text-xs text-slate-600">{{ m.user.email|default:m.user.username }}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <form method="post" action="{% url 'gyms:admin_member_update' m.id %}"
+                  data-confirm-title="Approve {{ m.display_name }}?"
+                  data-confirm-bullets="{{ m.display_name }} can see the {{ brand.gym_name }} schedule and their own classes.|{{ m.display_name }} can claim shifts that teammates offer up."
+                  data-confirm-ok="Approve {{ m.display_name }}"
+                  data-confirm-cancel="Not now">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="toggle_status">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+                Approve
+              </button>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Roster Table -->
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+      <span class="font-bold text-sm text-slate-900">Team Roster</span>
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ memberships|length }}</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Coach</th>
+            <th class="px-4 py-3">Email</th>
+            <th class="px-4 py-3">Badge Color</th>
+            <th class="px-4 py-3">Role</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for m in memberships %}
+          <tr class="hover:bg-slate-50/60">
+            <td class="px-4 py-3 font-semibold text-slate-900">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full inline-flex items-center justify-center text-[11px] font-bold text-white shrink-0" style="background:{{ m.coach_color|default:'#0891b2' }}">
+                  {{ m.initials }}
+                </span>
+                <span>{{ m.display_name }}</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-slate-600">{{ m.user.email|default:m.user.username }}</td>
+            <td class="px-4 py-3">
+              <form method="post" action="{% url 'gyms:admin_member_update' m.id %}" class="inline-flex items-center gap-1.5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_color">
+                <input type="color" name="coach_color" value="{{ m.coach_color|default:'#0891b2' }}" class="w-7 h-7 rounded-lg border border-slate-200 p-0 cursor-pointer">
+                <button type="submit" class="text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer">Save</button>
+              </form>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full {% if m.role == 'gym_admin' %}bg-slate-900 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">
+                {{ m.get_role_display }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              {% if m.status == 'invited' %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pending Approval</span>
+              {% elif m.status == 'active' %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active</span>
+              {% else %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">{{ m.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-right space-x-3 text-xs font-semibold">
+              <form method="post" action="{% url 'gyms:admin_member_update' m.id %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_role">
+                <button type="submit" class="text-slate-700 hover:text-slate-900 hover:underline cursor-pointer">Toggle Role</button>
+              </form>
+              <form method="post" action="{% url 'gyms:admin_member_update' m.id %}" class="inline"
+                    {% if m.status == 'invited' %}
+                    data-confirm-title="Approve {{ m.display_name }}?"
+                    data-confirm-bullets="{{ m.display_name }} can see the {{ brand.gym_name }} schedule and their own classes.|{{ m.display_name }} can claim shifts that teammates offer up."
+                    data-confirm-ok="Approve {{ m.display_name }}"
+                    data-confirm-cancel="Not now"
+                    {% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_status">
+                <button type="submit" class="text-rose-600 hover:underline cursor-pointer">{% if m.status == 'active' %}Suspend{% elif m.status == 'invited' %}Approve{% else %}Activate{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const toggleBtn = document.getElementById('btn-toggle-invite-coach');
+    const closeBtn = document.getElementById('btn-close-invite-coach');
+    const card = document.getElementById('invite-coach-card');
+    const nameInput = document.getElementById('invite-coach-name');
+    if (toggleBtn && card) {
+      toggleBtn.addEventListener('click', function () {
+        const isHidden = card.classList.toggle('hidden');
+        if (!isHidden && nameInput) nameInput.focus();
+      });
+    }
+    if (closeBtn && card) {
+      closeBtn.addEventListener('click', function () {
+        card.classList.add('hidden');
+      });
+    }
+  })();
+</script>
+{% endblock %}

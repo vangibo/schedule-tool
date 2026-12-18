@@ -1,0 +1,74 @@
+{% extends 'bay_fore/base.html' %}
+
+{% block title %}Studio Setup · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  {% include "bay_fore/gyms/partials/studio_setup_nav.html" %}
+
+  <div>
+    <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ gym.name }} &middot; Studio Setup</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Manage weekly classes, white-label branding, scheduling rules, and team activity for your gym.</p>
+  </div>
+
+  <!-- Prominent Action Buttons -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+    <a href="{% url 'gyms:admin_templates' %}"
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition">
+      <div>
+        <div class="text-base font-bold">+ Add a new weekly class</div>
+        <div class="text-xs text-slate-300 mt-0.5">Configure recurring weekly class times &amp; default coaches</div>
+      </div>
+      <span class="text-xl font-bold">&rarr;</span>
+    </a>
+
+    <a href="{% url 'gyms:admin_branding' %}"
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 shadow-xs transition">
+      <div>
+        <div class="text-base font-bold">Studio Settings</div>
+        <div class="text-xs text-slate-500 mt-0.5">Customize colors, logo, tagline, and shift rules</div>
+      </div>
+      <span class="text-xl font-bold">&rarr;</span>
+    </a>
+
+    <a href="{% url 'gyms:admin_availability' %}"
+       class="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 shadow-xs transition">
+      <div>
+        <div class="text-base font-bold">Coach Availability</div>
+        <div class="text-xs text-slate-500 mt-0.5">View upcoming coach vacations &amp; monthly calendar</div>
+      </div>
+      <span class="text-xl font-bold">&rarr;</span>
+    </a>
+  </div>
+
+  <!-- Key Metrics -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold uppercase text-slate-500">Active Members</div>
+      <div class="text-2xl font-extrabold text-f45navy mt-1">{{ members_count }}</div>
+    </div>
+    <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm">
+      <div class="text-xs font-bold uppercase text-slate-500">Open Positions (4w)</div>
+      <div class="text-2xl font-extrabold text-f45red mt-1">{{ open_slots }}</div>
+    </div>
+    <a href="{% url 'gyms:admin_coaches' %}" class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl p-4 shadow-sm hover:bg-white transition block">
+      <div class="text-xs font-bold uppercase text-slate-500">Pending New Coach Approvals</div>
+      <div class="text-2xl font-extrabold text-slate-800 mt-1">{{ pending_approvals }}</div>
+    </a>
+  </div>
+
+  <div class="bg-white/75 backdrop-blur-xl border border-white rounded-2xl shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200/70 font-bold text-sm text-f45navy">Recent Schedule Activity</div>
+    <ul class="divide-y divide-slate-200/60 text-sm">
+      {% for log in recent_logs %}
+      <li class="px-5 py-3 flex items-center justify-between gap-3">
+        <span>{{ log.summary }}</span>
+        <span class="text-xs text-slate-500 whitespace-nowrap">{{ log.timestamp|date:"M j, g:i A" }}</span>
+      </li>
+      {% empty %}
+      <li class="px-5 py-6 text-center text-slate-500">No recent activity logged.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

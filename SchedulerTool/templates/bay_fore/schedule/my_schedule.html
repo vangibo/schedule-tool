@@ -1,0 +1,334 @@
+{% extends "bay_fore/base.html" %}
+{% block title %}My Classes · {{ brand.app_title }}{% endblock %}
+
+{% block content %}
+<section>
+  <div class="flex items-end justify-between gap-4 mb-5 flex-wrap">
+    <div>
+      <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">My Classes</h1>
+      <p class="text-sm text-slate-500 mt-0.5">
+        Classes assigned to {{ current_membership.display_name|default:request.user.username }}. Offer up or release a shift if you need coverage.
+      </p>
+    </div>
+  </div>
+
+  <!-- Desktop 7-Column Mon-Sun Layout (Matching Wireframe 7.1) -->
+  {% if week_scope == 'selected' %}
+    <div class="hidden lg:grid lg:grid-cols-7 gap-3 items-start">
+      {% for day in selected_week.days %}
+        <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-2.5 min-h-[320px] flex flex-col gap-2.5">
+          <div class="px-1.5 py-1 border-b border-slate-200/80">
+            <div class="text-xs font-bold text-slate-900">{{ day.header_label }}</div>
+          </div>
+
+          {% with found_any=False %}
+          <div class="flex flex-col gap-2.5 flex-1">
+            {% for group in day_groups %}
+              {% if group.label == day.full_label %}
+                {% for cls in group.classes %}
+                  <div class="rounded-xl border p-3 bg-white shadow-2xs flex flex-col gap-2 {% if cls.coach_1_id == request.user.id and cls.coach_1_open_to_release or cls.coach_2_id == request.user.id and cls.coach_2_open_to_release %}border-dashed border-amber-400 bg-amber-50/60{% else %}border-slate-200{% endif %}">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900">{{ cls.time_label }}</div>
+                      {% if cls.class_name %}
+                        <div class="text-xs font-medium text-slate-600 mt-0.5">{{ cls.class_name }}</div>
+                      {% endif %}
+                    </div>
+
+                    {% if cls.coach_1_id == request.user.id %}
+                      <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                        {% if cls.coach_2 %}
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                          <span class="truncate">With <strong class="font-semibold text-slate-800">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</strong></span>
+                        {% elif cls.required_coaches == 1 %}
+                          <span class="text-slate-400">1 coach only</span>
+                        {% else %}
+                          <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+                          <span class="text-rose-700 font-medium truncate">With Open</span>
+                        {% endif %}
+                      </div>
+                      {% if cls.coach_1_open_to_release %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">Looking for Sub · Open to release</span>
+                      {% endif %}
+                      <div class="flex flex-col gap-1.5 pt-1">
+                        <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
+                              {% if not cls.coach_1_open_to_release %}
+                              data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                              data-confirm-ok="Offer Up Shift"
+                              data-confirm-cancel="Keep my class"
+                              {% endif %}>
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer">
+                            {% if cls.coach_1_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}"
+                              data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                              data-confirm-ok="Release Shift"
+                              data-confirm-cancel="Keep my class">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+                            Release
+                          </button>
+                        </form>
+                      </div>
+                    {% elif cls.coach_2_id == request.user.id %}
+                      <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                        {% if cls.coach_1 %}
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                          <span class="truncate">With <strong class="font-semibold text-slate-800">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</strong></span>
+                        {% elif cls.required_coaches == 1 %}
+                          <span class="text-slate-400">1 coach only</span>
+                        {% else %}
+                          <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+                          <span class="text-rose-700 font-medium truncate">With Open</span>
+                        {% endif %}
+                      </div>
+                      {% if cls.coach_2_open_to_release %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white">Looking for Sub · Open to release</span>
+                      {% endif %}
+                      <div class="flex flex-col gap-1.5 pt-1">
+                        <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
+                              {% if not cls.coach_2_open_to_release %}
+                              data-confirm-title="Offer up {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the shift stays yours."
+                              data-confirm-ok="Offer Up Shift"
+                              data-confirm-cancel="Keep my class"
+                              {% endif %}>
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer">
+                            {% if cls.coach_2_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                          </button>
+                        </form>
+                        <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}"
+                              data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                              data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                              data-confirm-ok="Release Shift"
+                              data-confirm-cancel="Keep my class">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer">
+                            Release
+                          </button>
+                        </form>
+                      </div>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endwith %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Mobile 7-Day Horizontal Selector + Selected Day Cards -->
+  {% if week_scope == 'selected' %}
+  <div class="lg:hidden">
+    <!-- 7-Day Date Pill Selector -->
+    <div class="mb-4 grid grid-cols-7 gap-1" id="mobile-day-strip" role="tablist" aria-label="Select day">
+      {% for day in mobile_week_days %}
+        <button type="button"
+                role="tab"
+                data-day="mday-{{ day.index }}"
+                aria-selected="{% if day.index == default_mobile_day_index %}true{% else %}false{% endif %}"
+                class="mobile-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition cursor-pointer {% if day.index == default_mobile_day_index %}bg-slate-900 text-white shadow-xs{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+          <span class="text-[11px] font-medium {% if day.index == default_mobile_day_index %}text-slate-300{% else %}text-slate-400{% endif %}">{{ day.day_letter }}</span>
+          <span class="text-sm font-bold mt-0.5 leading-none">{{ day.day_num }}</span>
+          <span class="mobile-day-dot w-1.5 h-1.5 rounded-full mt-1.5 {% if day.index == default_mobile_day_index and day.has_classes %}bg-white{% elif day.has_classes %}bg-slate-800{% else %}bg-transparent{% endif %}"
+                data-has-classes="{% if day.has_classes %}1{% else %}0{% endif %}"></span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <!-- Selected Day Class Cards -->
+    <div class="flex flex-col gap-3">
+      {% for day in mobile_week_days %}
+        <div class="day-agenda-group {% if day.index != default_mobile_day_index %}hidden{% endif %}" data-day-id="mday-{{ day.index }}">
+          <div class="text-sm font-semibold text-slate-600 mb-2.5">
+            {{ day.full_label }} &middot; {{ day.classes|length }} {% if day.classes|length == 1 %}class{% else %}classes{% endif %}
+          </div>
+          <div class="flex flex-col gap-3">
+            {% for cls in day.classes %}
+              {% if cls.coach_1_id == request.user.id %}
+                <div class="rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 {% if cls.coach_1_open_to_release %}border-2 border-dashed border-amber-400 bg-amber-50/70{% else %}bg-white border border-slate-200{% endif %}">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-900">{{ cls.time_label }}</div>
+                    {% if cls.class_name %}
+                      <div class="text-base font-bold text-slate-900 mt-0.5">{{ cls.class_name }}</div>
+                    {% endif %}
+                    <div class="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
+                      {% if cls.coach_2 %}
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+                        <span>Coaching with <strong class="font-semibold text-slate-900">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</strong></span>
+                      {% elif cls.required_coaches == 1 %}
+                        <span class="text-slate-400">1 coach only</span>
+                      {% else %}
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
+                        <span class="text-rose-700 font-medium">Co-coach slot open</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  {% if cls.coach_1_open_to_release %}
+                    <div class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white">
+                      Looking for Sub &ndash; Covered by you until claimed
+                    </div>
+                  {% endif %}
+                  <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 0 %}"
+                        {% if not cls.coach_1_open_to_release %}
+                        data-confirm-title="Offer up {{ cls.date|date:'D' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}?"
+                        data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the owner is alerted."
+                        data-confirm-note="1"
+                        data-confirm-ok="Offer Up Shift"
+                        data-confirm-cancel="Keep my class"
+                        {% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold transition cursor-pointer {% if cls.coach_1_open_to_release %}text-slate-900 hover:bg-amber-100/60{% else %}border border-slate-300 bg-white hover:bg-slate-50 text-slate-900{% endif %}">
+                      {% if cls.coach_1_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                    </button>
+                  </form>
+                  {% if not cls.coach_1_open_to_release %}
+                  <form method="post" action="{% url 'schedule:release_class' cls.id 0 %}"
+                        data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                        data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                        data-confirm-ok="Release Shift"
+                        data-confirm-cancel="Keep my class">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                      Release Shift Immediately
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              {% elif cls.coach_2_id == request.user.id %}
+                <div class="rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 {% if cls.coach_2_open_to_release %}border-2 border-dashed border-amber-400 bg-amber-50/70{% else %}bg-white border border-slate-200{% endif %}">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-900">{{ cls.time_label }}</div>
+                    {% if cls.class_name %}
+                      <div class="text-base font-bold text-slate-900 mt-0.5">{{ cls.class_name }}</div>
+                    {% endif %}
+                    <div class="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
+                      {% if cls.coach_1 %}
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+                        <span>Coaching with <strong class="font-semibold text-slate-900">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</strong></span>
+                      {% elif cls.required_coaches == 1 %}
+                        <span class="text-slate-400">1 coach only</span>
+                      {% else %}
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
+                        <span class="text-rose-700 font-medium">Co-coach slot open</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  {% if cls.coach_2_open_to_release %}
+                    <div class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white">
+                      Looking for Sub &ndash; Covered by you until claimed
+                    </div>
+                  {% endif %}
+                  <form method="post" action="{% url 'schedule:toggle_open_to_release' cls.id 1 %}"
+                        {% if not cls.coach_2_open_to_release %}
+                        data-confirm-title="Offer up {{ cls.date|date:'D' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}?"
+                        data-confirm-bullets="You stay on this class until a teammate claims it.|Coaches who are free get notified now.|If nobody claims it 6 hours before class, the owner is alerted."
+                        data-confirm-note="1"
+                        data-confirm-ok="Offer Up Shift"
+                        data-confirm-cancel="Keep my class"
+                        {% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl text-sm font-semibold transition cursor-pointer {% if cls.coach_2_open_to_release %}text-slate-900 hover:bg-amber-100/60{% else %}border border-slate-300 bg-white hover:bg-slate-50 text-slate-900{% endif %}">
+                      {% if cls.coach_2_open_to_release %}Take it back{% else %}Offer Up Shift{% endif %}
+                    </button>
+                  </form>
+                  {% if not cls.coach_2_open_to_release %}
+                  <form method="post" action="{% url 'schedule:release_class' cls.id 1 %}"
+                        data-confirm-title="Release {{ cls.date|date:'D, M j' }} {{ cls.time_label }}?"
+                        data-confirm-bullets="This removes you from the class right away.|Eligible teammates are notified to claim it.|If unclaimed 6 hours before class, it is reassigned back to you."
+                        data-confirm-ok="Release Shift"
+                        data-confirm-cancel="Keep my class">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button type="submit" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer">
+                      Release Shift Immediately
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% empty %}
+              <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500 shadow-2xs">
+                No classes assigned to you on {{ day.full_label }}.
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- All-4-Weeks Desktop/Mobile Fallback -->
+  <div class="{% if week_scope == 'selected' %}hidden{% endif %}">
+    <div class="flex flex-col gap-4">
+      {% for group in day_groups %}
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+            <span class="font-display text-sm font-bold text-slate-900">{{ group.label }}</span>
+            <span class="text-xs font-semibold text-slate-500">
+              {{ group.classes|length }} {% if group.classes|length == 1 %}class{% else %}classes{% endif %}
+            </span>
+          </div>
+          <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {% for cls in group.classes %}
+              {% include "bay_fore/schedule/partials/class_card.html" with cls=cls hide_day_header=True %}
+            {% endfor %}
+          </div>
+        </div>
+      {% empty %}
+        <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 shadow-xs">
+          <p class="font-semibold text-slate-800">You have no assigned classes in this view.</p>
+          <p class="text-sm mt-1">Check <a href="{% url 'schedule:available_classes' %}" class="font-semibold text-slate-900 underline">Open Shifts</a> to claim available classes.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const pills = document.querySelectorAll('.mobile-day-pill');
+    const groups = document.querySelectorAll('.day-agenda-group');
+    if (!pills.length) return;
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const target = pill.dataset.day;
+        pills.forEach((p) => {
+          const isSelected = p.dataset.day === target;
+          p.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          p.className = 'mobile-day-pill flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition cursor-pointer ' +
+            (isSelected ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100');
+          const letter = p.querySelector('span:first-child');
+          if (letter) letter.className = 'text-[11px] font-medium ' + (isSelected ? 'text-slate-300' : 'text-slate-400');
+          const dot = p.querySelector('.mobile-day-dot');
+          if (dot) {
+            const hasClasses = dot.dataset.hasClasses === '1';
+            let dotColor = 'bg-transparent';
+            if (isSelected && hasClasses) dotColor = 'bg-white';
+            else if (hasClasses) dotColor = 'bg-slate-800';
+            dot.className = 'mobile-day-dot w-1.5 h-1.5 rounded-full mt-1.5 ' + dotColor;
+          }
+        });
+        groups.forEach((g) => {
+          g.classList.toggle('hidden', g.dataset.dayId !== target);
+        });
+      });
+    });
+  })();
+</script>
+{% endblock %}

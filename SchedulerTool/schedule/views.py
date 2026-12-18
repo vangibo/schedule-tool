@@ -9,14 +9,14 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Max
 from django.http import HttpResponseForbidden, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.services import is_user_approved
 from gyms.models import CoachVacation, Gym, GymMembership
-from gyms.tenancy import get_default_gym_for_user
+from gyms.tenancy import get_default_gym_for_user, render_for_gym as render
 from .models import DAY_CHOICES, TIME_TO_ROW_ORDER, ClassTemplate, GymClass, ScheduleAuditLog
 from .services import (
     TIME_ROWS,

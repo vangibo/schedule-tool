@@ -141,3 +141,17 @@ class TenantContextMiddleware:
             return self.get_response(request)
         finally:
             clear_rls_context()
+
+
+def render_for_gym(request, template_name, context=None, status=None):
+    """Render a gym-specific template override (templates/<gym_slug_underscored>/<template_name>) if present."""
+    from django.http import HttpResponse
+    from django.template import loader
+
+    gym = getattr(request, 'gym', None)
+    candidates = [template_name]
+    if gym is not None and getattr(gym, 'slug', ''):
+        ns = gym.slug.replace('-', '_')
+        candidates = [f'{ns}/{template_name}', template_name]
+    tmpl = loader.select_template(candidates)
+    return HttpResponse(tmpl.render(context or {}, request), status=status)

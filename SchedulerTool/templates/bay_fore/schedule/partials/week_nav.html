@@ -1,0 +1,62 @@
+<!-- Compact Weekly Navigation Bar -->
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5" aria-label="Weekly Navigation">
+  <!-- Left: Prev / Date Range / Next -->
+  <div class="flex items-center gap-2.5">
+    {% if active_view == 'past_schedules' %}
+      {% if prev_past_key %}
+        <a href="?past_week={{ prev_past_key }}&status={{ status_filter }}"
+           class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center text-sm font-bold shadow-2xs transition"
+           aria-label="Previous week">&lsaquo;</a>
+      {% else %}
+        <span class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center text-sm font-bold cursor-not-allowed">&lsaquo;</span>
+      {% endif %}
+
+      <span class="text-sm font-bold text-slate-900 px-1 whitespace-nowrap">{{ selected_week_range_with_year }}</span>
+
+      {% if next_past_key %}
+        <a href="?past_week={{ next_past_key }}&status={{ status_filter }}"
+           class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center text-sm font-bold shadow-2xs transition"
+           aria-label="Next week">&rsaquo;</a>
+      {% else %}
+        <span class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center text-sm font-bold cursor-not-allowed">&rsaquo;</span>
+      {% endif %}
+    {% else %}
+      {% if prev_week_key %}
+        <a href="?week={{ prev_week_key }}{% if week_scope %}&scope=selected{% endif %}"
+           class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center text-sm font-bold shadow-2xs transition"
+           aria-label="Previous week">&lsaquo;</a>
+      {% else %}
+        <span class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center text-sm font-bold cursor-not-allowed">&lsaquo;</span>
+      {% endif %}
+
+      <span class="text-sm font-bold text-slate-900 px-1 whitespace-nowrap">{{ selected_week_range_with_year }}</span>
+
+      {% if next_week_key %}
+        <a href="?week={{ next_week_key }}{% if week_scope %}&scope=selected{% endif %}"
+           class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center text-sm font-bold shadow-2xs transition"
+           aria-label="Next week">&rsaquo;</a>
+      {% else %}
+        <span class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center text-sm font-bold cursor-not-allowed">&rsaquo;</span>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <!-- Right: Quick-Access Segmented Pills (Past Weeks kept separate) -->
+  <div class="inline-flex flex-wrap items-center bg-white border border-slate-200 rounded-xl p-0.5 shadow-2xs">
+    {% if active_view == 'past_schedules' %}
+      {% for w in past_weeks %}
+        <a href="?past_week={{ w.week_key }}&status={{ status_filter }}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap {% if w.week_key == selected_past_key %}bg-slate-900 text-white shadow-2xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50{% endif %}">
+          {{ w.title }}
+        </a>
+      {% endfor %}
+    {% else %}
+      {% for w in weeks %}
+        <a href="?week={{ w.week_key }}{% if week_scope %}&scope=selected{% endif %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap {% if w.week_key == selected_week_key %}bg-slate-900 text-white shadow-2xs{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50{% endif %}">
+          {{ w.short_pill_label }}
+        </a>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>

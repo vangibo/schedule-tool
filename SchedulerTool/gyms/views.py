@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import HttpResponseForbidden
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -18,7 +18,7 @@ from schedule.services import get_coach_vacation_on_date, get_rolling_weeks, get
 
 from .forms import ClassTemplateForm, GymBrandingForm, GymConfigurationForm, InviteMemberForm
 from .models import CoachVacation, Gym, GymBranding, GymConfiguration, GymInvitation, GymMembership
-from .tenancy import SESSION_ACTIVE_GYM_KEY, get_default_gym_for_user, get_gym_and_membership
+from .tenancy import SESSION_ACTIVE_GYM_KEY, get_default_gym_for_user, get_gym_and_membership, render_for_gym as render
 
 
 def gym_admin_required(view_func):

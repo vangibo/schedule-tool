@@ -289,12 +289,23 @@ class MultiTenantIsolationTests(TestCase):
             GymMembership.ROLE_COACH,
         )
 
-        # Kevin can access Bay Fore admin dashboard, but gets 404 for Gym A
+        # Kevin can access Bay Fore admin dashboard, using dedicated bay_fore templates
         self.client.force_login(kevin)
-        self.assertEqual(
-            self.client.get(reverse('gym_workspace:admin_dashboard', args=[bay_fore.slug])).status_code,
-            200,
-        )
+        bf_dash = self.client.get(reverse('gym_workspace:admin_dashboard', args=[bay_fore.slug]))
+        self.assertEqual(bf_dash.status_code, 200)
+        self.assertIn('bay_fore/gyms/admin_dashboard.html', [t.name for t in bf_dash.templates])
+
+        bf_home = self.client.get(reverse('gym_workspace:my_schedule', args=[bay_fore.slug]))
+        self.assertEqual(bf_home.status_code, 200)
+        self.assertIn('bay_fore/schedule/owner_home.html', [t.name for t in bf_home.templates])
+
+        # Other gyms (e.g., Gym B / F45) still use the shared root templates
+        self.client.force_login(self.multi_user)
+        b_dash = self.client.get(reverse('gym_workspace:admin_dashboard', args=[self.gym_b.slug]))
+        self.assertEqual(b_dash.status_code, 200)
+        self.assertIn('gyms/admin_dashboard.html', [t.name for t in b_dash.templates])
+
+        self.client.force_login(kevin)
         self.assertIn(
             self.client.get(reverse('gym_workspace:admin_dashboard', args=[self.gym_a.slug])).status_code,
             (403, 404),

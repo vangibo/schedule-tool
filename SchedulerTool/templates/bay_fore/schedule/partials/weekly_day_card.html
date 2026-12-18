@@ -1,0 +1,149 @@
+<div class="weekly-class-card rounded-xl p-3 shadow-2xs transition flex flex-col gap-2 {% if cls.needs_coach %}bg-rose-50/75 border border-rose-400{% elif cls.coach_1_open_to_release or cls.coach_2_open_to_release %}bg-amber-50/75 border-2 border-dashed border-amber-400{% else %}bg-white border border-slate-200 hover:border-slate-300{% endif %}"
+     data-class-id="{{ cls.id }}"
+     data-class-label="{{ cls.date|date:'D M j' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}"
+     data-c1-id="{{ cls.coach_1_id|default:'' }}"
+     data-c2-id="{{ cls.coach_2_id|default:'' }}"
+     data-required-coaches="{{ cls.required_coaches|default:2 }}"
+     data-vac-ids="{% for vid in cls.vacation_coach_ids %}{{ vid }},{% endfor %}"
+     {% if cls.coach_1_id == request.user.id or cls.coach_2_id == request.user.id %}data-my-class="1"{% endif %}>
+
+  <!-- Line 1: Time + Multi-select checkbox -->
+  <div class="flex items-start justify-between gap-1.5">
+    <div>
+      <div class="text-xs font-extrabold text-slate-900 leading-snug">{{ cls.time_label }}</div>
+      {% if cls.class_name %}
+        <div class="text-xs font-medium text-slate-700 leading-snug mt-0.5">{{ cls.class_name }}</div>
+      {% endif %}
+    </div>
+    {% if is_owner %}
+      <input type="checkbox" class="multi-select-checkbox hidden w-4 h-4 rounded border-slate-300 text-slate-900 cursor-pointer shrink-0 mt-0.5" value="{{ cls.id }}" aria-label="Select {{ cls }}" />
+    {% endif %}
+  </div>
+
+  <!-- Coach 1 -->
+  {% if is_owner %}
+    <button type="button"
+            class="assign-slot-btn group w-full flex items-center gap-2 text-left rounded-lg py-0.5 -mx-1 px-1 hover:bg-slate-100/80 transition cursor-pointer"
+            data-class-id="{{ cls.id }}"
+            data-slot="0"
+            data-slot-label="{{ cls.date|date:'D' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}"
+            data-current-id="{{ cls.coach_1_id|default:'' }}"
+            data-other-id="{{ cls.coach_2_id|default:'' }}"
+            data-vac-ids="{% for vid in cls.vacation_coach_ids %}{{ vid }},{% endfor %}">
+      {% if cls.coach_1 %}
+        <span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-slate-800 shrink-0 relative">
+          {{ cls.coach_1.first_name|default:cls.coach_1.username|slice:":2"|upper }}
+          <span class="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+        </span>
+        <span class="text-xs font-medium text-slate-800 truncate">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</span>
+      {% else %}
+        <span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-xs font-semibold text-slate-500 shrink-0 group-hover:border-slate-900 group-hover:text-slate-900">+</span>
+        <span class="text-xs font-medium text-slate-600 group-hover:text-slate-900 truncate">Assign coach</span>
+      {% endif %}
+    </button>
+    {% if cls.coach_1_open_to_release %}
+      <div class="text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight">
+        {{ cls.coach_1.first_name|default:cls.coach_1.username }} looking for sub
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="flex items-center gap-2 py-0.5">
+      {% if cls.coach_1 %}
+        <span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-slate-800 shrink-0 relative">
+          {{ cls.coach_1.first_name|default:cls.coach_1.username|slice:":2"|upper }}
+          <span class="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:{{ cls.coach_1.profile.color|default:'#64748b' }}"></span>
+        </span>
+        <span class="text-xs font-medium text-slate-800 truncate">{{ cls.coach_1.first_name|default:cls.coach_1.username }}</span>
+      {% else %}
+        <span class="w-6 h-6 rounded-full border border-rose-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-rose-700 shrink-0">?</span>
+        {% if read_only %}
+          <span class="text-xs font-semibold text-rose-700 truncate">No coach</span>
+        {% else %}
+          <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="text-xs font-semibold text-rose-700 hover:underline truncate">No coach</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% if cls.coach_1_open_to_release %}
+      <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="block text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight hover:bg-amber-600">
+        {{ cls.coach_1.first_name|default:cls.coach_1.username }} looking for sub
+      </a>
+    {% endif %}
+  {% endif %}
+
+  <!-- Coach 2 -->
+  {% if cls.required_coaches == 1 and not cls.coach_2 %}
+    <div class="flex items-center justify-between gap-2 py-0.5">
+      <span class="text-[11px] font-medium text-slate-400">1 coach only</span>
+      {% if is_owner and not read_only %}
+        <button type="button"
+                class="toggle-required-coaches-btn text-[11px] font-semibold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                data-class-id="{{ cls.id }}"
+                data-required="2">
+          + 2nd coach
+        </button>
+      {% endif %}
+    </div>
+  {% elif is_owner %}
+    <button type="button"
+            class="assign-slot-btn group w-full flex items-center gap-2 text-left rounded-lg py-0.5 -mx-1 px-1 hover:bg-slate-100/80 transition cursor-pointer"
+            data-class-id="{{ cls.id }}"
+            data-slot="1"
+            data-slot-label="{{ cls.date|date:'D' }} {{ cls.time_label }}{% if cls.class_name %} {{ cls.class_name }}{% endif %}"
+            data-current-id="{{ cls.coach_2_id|default:'' }}"
+            data-other-id="{{ cls.coach_1_id|default:'' }}"
+            data-vac-ids="{% for vid in cls.vacation_coach_ids %}{{ vid }},{% endfor %}">
+      {% if cls.coach_2 %}
+        <span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-slate-800 shrink-0 relative">
+          {{ cls.coach_2.first_name|default:cls.coach_2.username|slice:":2"|upper }}
+          <span class="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+        </span>
+        <span class="text-xs font-medium text-slate-800 truncate">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</span>
+      {% else %}
+        <span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-xs font-semibold text-slate-500 shrink-0 group-hover:border-slate-900 group-hover:text-slate-900">+</span>
+        <span class="text-xs font-medium text-slate-600 group-hover:text-slate-900 truncate">Assign coach</span>
+      {% endif %}
+    </button>
+    {% if cls.coach_2_open_to_release %}
+      <div class="text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight">
+        {{ cls.coach_2.first_name|default:cls.coach_2.username }} looking for sub
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="flex items-center gap-2 py-0.5">
+      {% if cls.coach_2 %}
+        <span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-slate-800 shrink-0 relative">
+          {{ cls.coach_2.first_name|default:cls.coach_2.username|slice:":2"|upper }}
+          <span class="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:{{ cls.coach_2.profile.color|default:'#64748b' }}"></span>
+        </span>
+        <span class="text-xs font-medium text-slate-800 truncate">{{ cls.coach_2.first_name|default:cls.coach_2.username }}</span>
+      {% else %}
+        <span class="w-6 h-6 rounded-full border border-rose-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-rose-700 shrink-0">?</span>
+        {% if read_only %}
+          <span class="text-xs font-semibold text-rose-700 truncate">No coach</span>
+        {% else %}
+          <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="text-xs font-semibold text-rose-700 hover:underline truncate">No coach</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% if cls.coach_2_open_to_release %}
+      <a href="{% url 'schedule:available_classes' %}?week={{ selected_week_key }}" class="block text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-500 text-white leading-tight hover:bg-amber-600">
+        {{ cls.coach_2.first_name|default:cls.coach_2.username }} looking for sub
+      </a>
+    {% endif %}
+  {% endif %}
+
+  {% if is_owner and not read_only and cls.needs_coach and cls.assigned_coaches_count >= 1 %}
+    <button type="button"
+            class="toggle-required-coaches-btn w-full py-1 px-2 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-700 text-[11px] font-semibold transition cursor-pointer"
+            data-class-id="{{ cls.id }}"
+            data-required="1">
+      One coach only
+    </button>
+  {% endif %}
+
+  {% if not cls.coach_1 and not cls.coach_2 %}
+    <div class="text-[11px] font-semibold px-2 py-1 rounded-md bg-rose-600 text-white leading-tight">
+      ! No coach assigned
+    </div>
+  {% endif %}
+</div>

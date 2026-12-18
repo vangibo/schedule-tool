@@ -730,7 +730,7 @@ class SpotterAIAssistantTests(TestCase):
         owner = User.objects.get(username='owner')
         vanessa = User.objects.get(username='vanessa')
         vantest = User.objects.get(username='vantest')
-        gym = Gym.objects.first()
+        gym = Gym.objects.get(slug='f45-oak-and-broadway')
         weeks = sync_rolling_window(gym=gym)
         week = weeks[0]
 

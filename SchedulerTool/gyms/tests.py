@@ -263,3 +263,39 @@ class MultiTenantIsolationTests(TestCase):
             {'coach_name': 'Jordan K.', 'coach_phone': '6045550199'},
         )
         self.assertEqual(forb_resp.status_code, 403)
+
+    def test_bay_fore_gym_and_team_isolated_with_empty_schedule(self):
+        bay_fore = Gym.objects.get(slug='bay-fore')
+        self.assertEqual(bay_fore.name, 'Bay Fore')
+        self.assertEqual(bay_fore.city, 'Vancouver')
+        self.assertEqual(bay_fore.province_state, 'BC')
+        self.assertEqual(ClassTemplate.objects.filter(gym=bay_fore).count(), 0)
+        self.assertEqual(GymClass.objects.filter(gym=bay_fore).count(), 0)
+
+        kevin = User.objects.get(username='kevin')
+        jamie = User.objects.get(username='jamie')
+        tony = User.objects.get(username='tony')
+
+        self.assertEqual(
+            GymMembership.objects.get(gym=bay_fore, user=kevin).role,
+            GymMembership.ROLE_ADMIN,
+        )
+        self.assertEqual(
+            GymMembership.objects.get(gym=bay_fore, user=jamie).role,
+            GymMembership.ROLE_COACH,
+        )
+        self.assertEqual(
+            GymMembership.objects.get(gym=bay_fore, user=tony).role,
+            GymMembership.ROLE_COACH,
+        )
+
+        # Kevin can access Bay Fore admin dashboard, but gets 404 for Gym A
+        self.client.force_login(kevin)
+        self.assertEqual(
+            self.client.get(reverse('gym_workspace:admin_dashboard', args=[bay_fore.slug])).status_code,
+            200,
+        )
+        self.assertIn(
+            self.client.get(reverse('gym_workspace:admin_dashboard', args=[self.gym_a.slug])).status_code,
+            (403, 404),
+        )

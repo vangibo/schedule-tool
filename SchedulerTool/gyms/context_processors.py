@@ -66,9 +66,10 @@ def gym_branding(request):
     user = getattr(request, 'user', None)
     if user and user.is_authenticated:
         user_memberships = list(get_user_active_memberships(user))
-        allowed_email = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
+        raw = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com,murphymiu@gmail.com')
+        allowed_emails = {e.strip().lower() for e in raw.split(',') if e.strip()}
         is_platform_owner = bool(
-            user.is_active and user.is_superuser and (user.email or '').strip().lower() == allowed_email
+            user.is_active and user.is_superuser and (user.email or '').strip().lower() in allowed_emails
         )
 
     return {

@@ -177,3 +177,10 @@ class PlatformDashboardTests(TestCase):
         scan_resp = self.client.post(reverse('platform_dashboard:api_network_scan'))
         self.assertEqual(scan_resp.status_code, 200)
         self.assertIn('summary', scan_resp.json())
+
+        # Second superuser murphy_admin (murphymiu@gmail.com) can also access /platform/
+        murphy_admin = User.objects.get(username='murphy_admin')
+        self.assertTrue(murphy_admin.is_superuser)
+        self.client.force_login(murphy_admin)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:overview')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:topology')).status_code, 200)

@@ -166,5 +166,8 @@ ENABLE_SPOTTER_AI = os.environ.get('ENABLE_SPOTTER_AI', 'False').lower() in ('tr
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
 OPENAI_MODEL = os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
 
-# Spotter SaaS Platform Owner (only this user may access /platform/)
-PLATFORM_ADMIN_EMAIL = os.environ.get('PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
+# Spotter SaaS Platform Owners (comma-separated emails allowed to access /platform/)
+PLATFORM_ADMIN_EMAIL = os.environ.get(
+    'PLATFORM_ADMIN_EMAIL',
+    'vanessa.gibeault@gmail.com,murphymiu@gmail.com',
+).strip().lower()

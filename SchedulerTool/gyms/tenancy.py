@@ -116,8 +116,9 @@ class TenantContextMiddleware:
             user = getattr(request, 'user', None)
             if user and user.is_authenticated:
                 if request.path.startswith('/platform/'):
-                    allowed_email = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com').strip().lower()
-                    if user.is_superuser and (user.email or '').strip().lower() == allowed_email:
+                    raw = getattr(settings, 'PLATFORM_ADMIN_EMAIL', 'vanessa.gibeault@gmail.com,murphymiu@gmail.com')
+                    allowed_emails = {e.strip().lower() for e in raw.split(',') if e.strip()}
+                    if user.is_superuser and (user.email or '').strip().lower() in allowed_emails:
                         set_rls_context(gym_id=None, bypass=True)
                 elif request.path.startswith('/admin/'):
                     if user.is_superuser:

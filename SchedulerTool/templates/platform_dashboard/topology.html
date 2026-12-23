@@ -1,0 +1,944 @@
+{% extends "platform_dashboard/base_platform.html" %}
+{% block title %}Cloud &amp; Fleet Topology · Spotter Platform{% endblock %}
+{% block page_heading %}Cloud &amp; Fleet Topology{% endblock %}
+
+{% block content %}
+<div class="space-y-5" id="topology-app">
+  <!-- Header & Controls -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Cloud &amp; Fleet Topology</h2>
+      <p id="topology-summary-line" class="text-xs text-slate-500 mt-1 font-mono">
+        Loading live topology&hellip;
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <div class="inline-flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1" role="group" aria-label="View mode">
+        <button type="button" id="mode-fleet" aria-pressed="true"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition cursor-pointer">
+          Fleet Map
+        </button>
+        <button type="button" id="mode-services" aria-pressed="false"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Cloud Services
+        </button>
+      </div>
+      <button type="button" id="btn-refresh-fleet"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+        <span id="refresh-spinner" class="hidden w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+        <span>Refresh Fleet</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & Quick Filter Chips -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <input id="topology-search" type="search"
+             placeholder="Filter by project, node hostname, owner, region, IP, version, or status..."
+             class="flex-1 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+      <button type="button" id="btn-clear-filters" class="hidden px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0">
+        Clear Filters
+      </button>
+    </div>
+    <div id="filter-chips" class="flex flex-wrap items-center gap-2"></div>
+  </div>
+
+  <!-- Loading Skeleton -->
+  <div id="topology-loading" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+    <div class="h-6 w-48 bg-slate-200 rounded animate-pulse"></div>
+    <div class="h-[380px] bg-slate-100 rounded-xl animate-pulse"></div>
+  </div>
+
+  <!-- Error Alert -->
+  <div id="topology-error" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 flex items-center justify-between gap-4">
+    <div>
+      <div class="text-sm font-bold text-rose-900">Failed to load topology</div>
+      <div id="topology-error-msg" class="text-xs text-rose-700 mt-0.5"></div>
+    </div>
+    <button type="button" id="btn-retry-topology" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer">
+      Retry
+    </button>
+  </div>
+
+  <!-- Interactive Pan & Zoom SVG Topology Canvas -->
+  <div id="topology-canvas-card" class="hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden relative">
+    <div id="svg-viewport" class="w-full h-[500px] bg-slate-950 relative overflow-hidden select-none cursor-grab active:cursor-grabbing touch-none">
+      <svg id="topology-svg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+        <g id="svg-stage">
+          <g id="svg-edges"></g>
+          <g id="svg-nodes"></g>
+        </g>
+      </svg>
+
+      <!-- Floating Zoom Controls -->
+      <div class="absolute top-3 right-3 flex items-center gap-1.5 bg-slate-900/90 border border-slate-700 rounded-xl p-1 shadow-lg">
+        <button type="button" id="zoom-out" class="w-8 h-8 rounded-lg text-slate-200 hover:bg-slate-800 text-sm font-bold cursor-pointer" title="Zoom out">&minus;</button>
+        <button type="button" id="zoom-center" class="px-2.5 h-8 rounded-lg text-slate-200 hover:bg-slate-800 text-xs font-semibold cursor-pointer" title="Center diagram">Center</button>
+        <button type="button" id="zoom-in" class="w-8 h-8 rounded-lg text-slate-200 hover:bg-slate-800 text-sm font-bold cursor-pointer" title="Zoom in">+</button>
+      </div>
+
+      <!-- Floating Legend -->
+      <div id="svg-legend" class="absolute bottom-3 left-3 right-3 sm:right-auto bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-200"></div>
+    </div>
+  </div>
+
+  <!-- Node Inspector Panel -->
+  <section id="node-inspector" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600" id="inspector-kind">Node Inspector</div>
+        <h3 id="inspector-title" class="text-lg font-bold text-slate-900 mt-0.5"></h3>
+        <p id="inspector-subtitle" class="text-xs text-slate-500 font-mono mt-0.5"></p>
+      </div>
+      <button type="button" id="inspector-close" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+        Close
+      </button>
+    </div>
+    <div id="inspector-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+  </section>
+
+  <!-- Synchronized Directory Tables -->
+  <div id="topology-tables" class="hidden space-y-5">
+    <!-- Fleet Map Tables -->
+    <div id="fleet-tables" class="space-y-5">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Registered Projects</h3>
+          <span id="projects-table-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 text-left font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Project</th>
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Endpoint</th>
+                <th class="px-4 py-3">Environment</th>
+                <th class="px-4 py-3">Summary</th>
+                <th class="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="projects-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Edge Fleet</h3>
+          <span id="nodes-table-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 text-left font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Node</th>
+                <th class="px-4 py-3">Owner</th>
+                <th class="px-4 py-3">Location</th>
+                <th class="px-4 py-3">Instance</th>
+                <th class="px-4 py-3">WAN / LAN ID</th>
+                <th class="px-4 py-3">Version</th>
+                <th class="px-4 py-3">Classes / RTT</th>
+                <th class="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="nodes-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cloud Services Table -->
+    <div id="services-tables" class="hidden space-y-5">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Public Edge Routes</h3>
+          <span id="domains-table-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 text-left font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Subdomain / Route</th>
+                <th class="px-4 py-3">Role</th>
+                <th class="px-4 py-3">Record Type</th>
+                <th class="px-4 py-3">Routing</th>
+                <th class="px-4 py-3">Target</th>
+                <th class="px-4 py-3">Local Port</th>
+              </tr>
+            </thead>
+            <tbody id="domains-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="topology-toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl text-xs font-semibold shadow-lg"></div>
+</div>
+
+<script>
+  (function () {
+    const csrfToken = "{{ csrf_token }}";
+    const topologyUrl = "{% url 'platform_dashboard:api_network_topology' %}";
+    const scanUrl = "{% url 'platform_dashboard:api_network_scan' %}";
+
+    const COLORS = {
+      sky: '#38bdf8',
+      indigo: '#818cf8',
+      emerald: '#10b981',
+      amber: '#f59e0b',
+      slate: '#64748b',
+    };
+
+    const CARD_W = 216;
+    const CARD_H = 86;
+
+    let rawData = null;
+    let viewMode = 'fleet'; // 'fleet' | 'services'
+    let searchQuery = '';
+    let activeChip = ''; // e.g. 'online', 'offline', 'update', 'region:...', 'proxied', 'dns_only'
+    let selectedId = null;
+
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    const svgViewport = document.getElementById('svg-viewport');
+    const svgStage = document.getElementById('svg-stage');
+    const svgEdges = document.getElementById('svg-edges');
+    const svgNodes = document.getElementById('svg-nodes');
+    const searchInput = document.getElementById('topology-search');
+    const filterChipsEl = document.getElementById('filter-chips');
+    const clearFiltersBtn = document.getElementById('btn-clear-filters');
+
+    function showToast(msg) {
+      const el = document.getElementById('topology-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str == null ? '' : String(str);
+      return d.innerHTML;
+    }
+
+    function applyTransform() {
+      svgStage.setAttribute('transform', `translate(${panX}, ${panY}) scale(${zoom})`);
+    }
+
+    function centerDiagram(bounds) {
+      const rect = svgViewport.getBoundingClientRect();
+      const vw = rect.width || 900;
+      const vh = rect.height || 500;
+      const contentW = Math.max(bounds.maxX - bounds.minX + 80, 320);
+      const contentH = Math.max(bounds.maxY - bounds.minY + 80, 260);
+      zoom = Math.min(1.15, Math.max(0.35, Math.min(vw / contentW, vh / contentH)));
+      panX = (vw - (bounds.minX + bounds.maxX) * zoom) / 2;
+      panY = 28 - bounds.minY * zoom;
+      applyTransform();
+    }
+
+    function updateSummaryLine() {
+      if (!rawData) return;
+      const s = rawData.summary || {};
+      const dt = rawData.scanned_at ? new Date(rawData.scanned_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      document.getElementById('topology-summary-line').textContent =
+        `${rawData.host.hostname} · ${s.project_count || 0} projects · ${s.instance_count || 0} instances · ` +
+        `${s.online_nodes || 0}/${s.node_count || 0} online nodes · ${s.remote_devices || 0} classes · ` +
+        `${s.domain_count || 0} public routes · Updated ${dt}`;
+    }
+
+    function getFilteredFleet() {
+      const q = searchQuery.trim().toLowerCase();
+      const nodes = (rawData.nodes || []).filter((n) => {
+        if (activeChip === 'online' && !n.active) return false;
+        if (activeChip === 'offline' && n.active) return false;
+        if (activeChip === 'update' && !n.update_available) return false;
+        if (activeChip.startsWith('region:') && n.geo_location !== activeChip.slice(7)) return false;
+        if (!q) return true;
+        const hay = [
+          n.hostname, n.id, n.owner_name, n.owner_email, n.geo_location,
+          n.remote_ip, n.lan_ip, n.version, n.os, n.arch, n.instance_name,
+          n.active ? 'online' : 'offline', n.update_available ? 'update available' : '',
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      const matchedInstanceIds = new Set(nodes.map((n) => n.instance_id));
+      const instances = (rawData.instances || []).filter((inst) => {
+        if (matchedInstanceIds.has(inst.id)) return true;
+        if (activeChip || !q) return !activeChip;
+        return `${inst.name} ${inst.hostname} ${inst.mode}`.toLowerCase().includes(q);
+      });
+      const finalInstIds = new Set(instances.map((i) => i.id));
+
+      const projects = (rawData.projects || []).filter((p) => {
+        const hasChild = (p.instance_ids || []).some((id) => finalInstIds.has(id));
+        if (hasChild) return true;
+        if (activeChip) return false;
+        if (!q) return true;
+        return `${p.name} ${p.hostname} ${p.environment} ${p.project_type}`.toLowerCase().includes(q);
+      });
+
+      return { projects, instances, nodes };
+    }
+
+    function getFilteredDomains() {
+      const q = searchQuery.trim().toLowerCase();
+      return (rawData.domains || []).filter((d) => {
+        if (activeChip === 'proxied' && !d.proxied) return false;
+        if (activeChip === 'dns_only' && d.proxied) return false;
+        if (!q) return true;
+        const hay = [
+          d.fqdn, d.label, d.type, d.target, d.service_role,
+          d.local_port ? String(d.local_port) : '',
+          d.proxied ? 'proxied' : 'dns only',
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderChips() {
+      filterChipsEl.innerHTML = '';
+      if (!rawData) return;
+
+      const chips = [];
+      if (viewMode === 'fleet') {
+        chips.push({ key: 'online', label: 'Online' });
+        chips.push({ key: 'offline', label: 'Offline' });
+        const updCount = (rawData.nodes || []).filter((n) => n.update_available).length;
+        if (updCount > 0) chips.push({ key: 'update', label: `Update Available (${updCount})` });
+        (rawData.regions || []).forEach((r) => {
+          chips.push({ key: `region:${r.name}`, label: `${r.name} (${r.count})` });
+        });
+      } else {
+        chips.push({ key: 'proxied', label: 'Proxied' });
+        chips.push({ key: 'dns_only', label: 'DNS Only' });
+      }
+
+      chips.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = activeChip === c.key;
+        btn.className = 'px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ' +
+          (isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100');
+        btn.textContent = c.label;
+        btn.addEventListener('click', () => {
+          activeChip = isActive ? '' : c.key;
+          renderAll();
+        });
+        filterChipsEl.appendChild(btn);
+      });
+
+      clearFiltersBtn.classList.toggle('hidden', !searchQuery && !activeChip);
+    }
+
+    function createSvgEl(tag, attrs) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      return el;
+    }
+
+    function drawBezier(x1, y1, x2, y2, color) {
+      const midY = (y1 + y2) / 2;
+      const path = createSvgEl('path', {
+        d: `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`,
+        fill: 'none',
+        stroke: color,
+        'stroke-width': '1.8',
+        'stroke-opacity': '0.55',
+      });
+      svgEdges.appendChild(path);
+    }
+
+    function drawNodeCard(nodeDef) {
+      const isSelected = selectedId === nodeDef.id;
+      const g = createSvgEl('g', {
+        transform: `translate(${nodeDef.x}, ${nodeDef.y})`,
+        class: 'topology-node cursor-pointer',
+        'data-node-id': nodeDef.id,
+      });
+
+      g.appendChild(createSvgEl('rect', {
+        x: 0, y: 0, width: CARD_W, height: CARD_H, rx: 10,
+        fill: isSelected ? '#1e293b' : '#0f172a',
+        stroke: nodeDef.color,
+        'stroke-width': isSelected ? '2.8' : '1.6',
+      }));
+
+      // Status dot + Title
+      g.appendChild(createSvgEl('circle', { cx: 14, cy: 17, r: 4, fill: nodeDef.color }));
+      const title = createSvgEl('text', {
+        x: 24, y: 21, fill: '#f8fafc', 'font-size': '12', 'font-weight': '700',
+      });
+      title.textContent = (nodeDef.title || '').slice(0, 22);
+      g.appendChild(title);
+
+      // Monospace primary line
+      const line1 = createSvgEl('text', {
+        x: 12, y: 39, fill: '#cbd5e1', 'font-size': '10.5', 'font-family': 'ui-monospace, monospace',
+      });
+      line1.textContent = (nodeDef.primary || '').slice(0, 28);
+      g.appendChild(line1);
+
+      // Secondary metadata line
+      const line2 = createSvgEl('text', {
+        x: 12, y: 54, fill: '#94a3b8', 'font-size': '10',
+      });
+      line2.textContent = (nodeDef.secondary || '').slice(0, 32);
+      g.appendChild(line2);
+
+      // Up to 3 pills along the bottom
+      let px = 12;
+      (nodeDef.pills || []).slice(0, 3).forEach((pillText) => {
+        const text = String(pillText).slice(0, 12);
+        const pw = Math.max(36, text.length * 6.5 + 12);
+        g.appendChild(createSvgEl('rect', {
+          x: px, y: 63, width: pw, height: 16, rx: 4,
+          fill: '#1e293b', stroke: '#334155', 'stroke-width': '1',
+        }));
+        const pt = createSvgEl('text', {
+          x: px + pw / 2, y: 74, 'text-anchor': 'middle', fill: '#e2e8f0',
+          'font-size': '9', 'font-family': 'ui-monospace, monospace',
+        });
+        pt.textContent = text;
+        g.appendChild(pt);
+        px += pw + 6;
+      });
+
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectEntity(nodeDef.id, nodeDef.inspector);
+      });
+      svgNodes.appendChild(g);
+    }
+
+    function selectEntity(id, inspectorData) {
+      selectedId = id;
+      renderTopologyCanvas(false);
+      renderTables();
+
+      const panel = document.getElementById('node-inspector');
+      if (!inspectorData) {
+        panel.classList.add('hidden');
+        return;
+      }
+      document.getElementById('inspector-kind').textContent = inspectorData.kind || 'Node Inspector';
+      document.getElementById('inspector-title').textContent = inspectorData.title || '';
+      document.getElementById('inspector-subtitle').textContent = inspectorData.subtitle || '';
+      const grid = document.getElementById('inspector-grid');
+      grid.innerHTML = (inspectorData.fields || []).map((f) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(f.label)}</div>
+          <div class="text-xs font-semibold text-slate-900 font-mono mt-1 break-all">${escapeHtml(f.value)}</div>
+        </div>
+      `).join('');
+      panel.classList.remove('hidden');
+    }
+
+    function renderLegend() {
+      const legend = document.getElementById('svg-legend');
+      const items = viewMode === 'fleet'
+        ? [
+            ['Control Plane', COLORS.sky],
+            ['Project / Instance', COLORS.indigo],
+            ['Online Node', COLORS.emerald],
+            ['Update / Degraded', COLORS.amber],
+            ['Offline / Standby', COLORS.slate],
+          ]
+        : [
+            ['Control Plane', COLORS.sky],
+            ['Host Service', COLORS.indigo],
+            ['Active Service', COLORS.emerald],
+            ['Proxied Edge Route', COLORS.amber],
+            ['DNS Only / Route', COLORS.slate],
+          ];
+      legend.innerHTML = items.map(([label, col]) => `
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${col}"></span>
+          <span>${escapeHtml(label)}</span>
+        </span>
+      `).join('');
+    }
+
+    function renderTopologyCanvas(autoCenter) {
+      svgEdges.innerHTML = '';
+      svgNodes.innerHTML = '';
+      if (!rawData) return;
+
+      const placed = [];
+      const host = rawData.host;
+      const hostNode = {
+        id: 'host-control-plane',
+        x: 0, y: 0,
+        color: COLORS.sky,
+        title: host.hostname,
+        primary: (host.public_ips || []).join(', ') || 'localhost',
+        secondary: host.provider || 'Control Plane',
+        pills: (host.listening_ports || []).filter((p) => p.port > 0).map((p) => `:${p.port}`),
+        inspector: {
+          kind: 'Control Plane Host',
+          title: host.hostname,
+          subtitle: host.provider || '',
+          fields: [
+            { label: 'Public IPs', value: (host.public_ips || []).join(', ') || 'None' },
+            { label: 'VPC / DB', value: (host.vpc_ips || []).join(', ') || 'None' },
+            { label: 'Listening Ports', value: (host.listening_ports || []).filter((p) => p.port > 0).map((p) => `${p.proto}:${p.port} (${p.process})`).join(', ') },
+            { label: 'Active Services', value: `${(host.services || []).filter((s) => s.active).length} / ${(host.services || []).length}` },
+          ],
+        },
+      };
+
+      if (viewMode === 'fleet') {
+        const { projects, instances, nodes } = getFilteredFleet();
+        const gapX = 244;
+        const tierY = { host: 20, proj: 150, inst: 280, node: 410 };
+
+        // Tier 2: Projects
+        const projStartX = -((Math.max(projects.length, 1) - 1) * gapX) / 2 - CARD_W / 2;
+        const projPos = {};
+        projects.forEach((p, idx) => {
+          const px = projStartX + idx * gapX;
+          projPos[p.id] = { x: px, y: tierY.proj };
+          placed.push({
+            id: p.id, x: px, y: tierY.proj,
+            color: p.reachable ? COLORS.indigo : COLORS.amber,
+            title: p.name,
+            primary: p.hostname,
+            secondary: `${p.environment} · ${p.status_label}`,
+            pills: [p.project_type, p.latency_ms ? `${p.latency_ms}ms` : 'OK', p.tls_valid ? 'TLS' : 'No TLS'],
+            inspector: {
+              kind: 'Registered Project',
+              title: p.name,
+              subtitle: p.site_url,
+              fields: [
+                { label: 'Environment', value: p.environment },
+                { label: 'HTTP / Latency', value: `${p.status_code || 200} · ${p.latency_ms != null ? p.latency_ms + ' ms' : 'N/A'}` },
+                { label: 'TLS Days Left', value: p.tls_days_remaining != null ? `${p.tls_days_remaining} days` : 'N/A' },
+                { label: 'Fleet Summary', value: `${p.online_nodes}/${p.node_count} nodes · ${p.device_count} classes` },
+              ],
+            },
+          });
+        });
+
+        // Tier 3: Instances
+        const instStartX = -((Math.max(instances.length, 1) - 1) * (gapX + 40)) / 2 - CARD_W / 2;
+        const instPos = {};
+        instances.forEach((inst, idx) => {
+          const ix = instStartX + idx * (gapX + 40);
+          instPos[inst.id] = { x: ix, y: tierY.inst };
+          placed.push({
+            id: inst.id, x: ix, y: tierY.inst,
+            color: inst.reachable ? COLORS.indigo : COLORS.slate,
+            title: inst.name,
+            primary: inst.hostname,
+            secondary: `${inst.online_nodes}/${inst.node_count} active · ${inst.device_count} classes`,
+            pills: [inst.mode, inst.reachable ? 'active' : 'suspended'],
+            inspector: {
+              kind: 'Gym Instance',
+              title: inst.name,
+              subtitle: inst.public_url,
+              fields: [
+                { label: 'Workspace Path', value: inst.hostname },
+                { label: 'Plan Mode', value: inst.mode },
+                { label: 'Active Members', value: `${inst.online_nodes} / ${inst.node_count}` },
+                { label: 'Scheduled Classes', value: String(inst.device_count) },
+              ],
+            },
+          });
+        });
+
+        // Tier 4: Edge Nodes (auto-wrapped 3-5 cols)
+        const cols = nodes.length <= 3 ? Math.max(nodes.length, 1) : (nodes.length <= 8 ? 4 : 5);
+        const gridStartX = -((cols - 1) * gapX) / 2 - CARD_W / 2;
+        const nodePos = {};
+        nodes.forEach((n, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const nx = gridStartX + col * gapX;
+          const ny = tierY.node + row * 114;
+          nodePos[n.id] = { x: nx, y: ny };
+          const colHex = !n.active ? COLORS.slate : (n.update_available ? COLORS.amber : COLORS.emerald);
+          placed.push({
+            id: n.id, x: nx, y: ny,
+            color: colHex,
+            title: n.owner_name,
+            primary: n.hostname,
+            secondary: `${n.arch} · ${n.geo_location}`,
+            pills: [n.version, `${n.live_count} classes`, n.rtt_ms != null ? `${n.rtt_ms}ms` : n.uptime],
+            inspector: {
+              kind: 'Edge Node / Member',
+              title: `${n.owner_name} (${n.arch})`,
+              subtitle: n.hostname,
+              fields: [
+                { label: 'Owner Email', value: n.owner_email },
+                { label: 'Location', value: n.geo_location },
+                { label: 'Version', value: `${n.version} (latest: ${n.latest_version || n.version})` },
+                { label: 'Classes / Status', value: `${n.live_count} assigned · ${n.uptime}` },
+              ],
+            },
+          });
+        });
+
+        // Tier 1: Control Plane centered
+        hostNode.x = -CARD_W / 2;
+        hostNode.y = tierY.host;
+        placed.unshift(hostNode);
+
+        // Draw Edges
+        projects.forEach((p) => {
+          const pp = projPos[p.id];
+          drawBezier(hostNode.x + CARD_W / 2, hostNode.y + CARD_H, pp.x + CARD_W / 2, pp.y, COLORS.sky);
+        });
+        instances.forEach((inst) => {
+          const ip = instPos[inst.id];
+          const parentProj = projects.find((p) => (p.instance_ids || []).includes(inst.id));
+          if (parentProj && projPos[parentProj.id]) {
+            const pp = projPos[parentProj.id];
+            drawBezier(pp.x + CARD_W / 2, pp.y + CARD_H, ip.x + CARD_W / 2, ip.y, COLORS.indigo);
+          } else {
+            drawBezier(hostNode.x + CARD_W / 2, hostNode.y + CARD_H, ip.x + CARD_W / 2, ip.y, COLORS.sky);
+          }
+        });
+        nodes.forEach((n) => {
+          const np = nodePos[n.id];
+          const ip = instPos[n.instance_id];
+          if (ip) {
+            const colHex = !n.active ? COLORS.slate : (n.update_available ? COLORS.amber : COLORS.emerald);
+            drawBezier(ip.x + CARD_W / 2, ip.y + CARD_H, np.x + CARD_W / 2, np.y, colHex);
+          }
+        });
+      } else {
+        // Cloud Services mode
+        const services = host.services || [];
+        const domains = getFilteredDomains();
+        const gapX = 244;
+
+        hostNode.x = -CARD_W / 2;
+        hostNode.y = 20;
+        placed.push(hostNode);
+
+        const svcStartX = -((Math.max(services.length, 1) - 1) * gapX) / 2 - CARD_W / 2;
+        const svcPos = {};
+        let proxyPos = null;
+        services.forEach((s, idx) => {
+          const sx = svcStartX + idx * gapX;
+          const sy = 155;
+          svcPos[s.unit] = { x: sx, y: sy };
+          if (s.unit.includes('edge') || s.unit.includes('caddy') || s.unit.includes('nginx')) {
+            proxyPos = { x: sx, y: sy };
+          }
+          placed.push({
+            id: `svc-${s.unit}`, x: sx, y: sy,
+            color: s.active ? COLORS.emerald : COLORS.slate,
+            title: s.unit,
+            primary: s.role,
+            secondary: `Status: ${s.status}`,
+            pills: (s.ports || []).filter((p) => p > 0).map((p) => `:${p}`),
+            inspector: {
+              kind: 'Host Service',
+              title: s.unit,
+              subtitle: s.role,
+              fields: [
+                { label: 'Unit', value: s.unit },
+                { label: 'Status', value: s.status },
+                { label: 'Ports', value: (s.ports || []).filter((p) => p > 0).map((p) => `:${p}`).join(', ') || 'Internal' },
+                { label: 'State', value: s.active ? 'Active' : 'Standby' },
+              ],
+            },
+          });
+          drawBezier(hostNode.x + CARD_W / 2, hostNode.y + CARD_H, sx + CARD_W / 2, sy, s.active ? COLORS.indigo : COLORS.slate);
+        });
+
+        const cols = domains.length <= 3 ? Math.max(domains.length, 1) : 4;
+        const domStartX = -((cols - 1) * gapX) / 2 - CARD_W / 2;
+        const anchor = proxyPos || { x: hostNode.x, y: 155 };
+        domains.forEach((d, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const dx = domStartX + col * gapX;
+          const dy = 295 + row * 114;
+          const colHex = d.proxied ? COLORS.amber : COLORS.slate;
+          placed.push({
+            id: `dom-${d.fqdn}`, x: dx, y: dy,
+            color: colHex,
+            title: d.label,
+            primary: d.fqdn,
+            secondary: d.service_role,
+            pills: [d.type, d.proxied ? 'proxied' : 'dns only', d.local_port ? `:${d.local_port}` : ''],
+            inspector: {
+              kind: 'Public Edge Route',
+              title: d.label,
+              subtitle: d.public_url,
+              fields: [
+                { label: 'FQDN / Route', value: d.fqdn },
+                { label: 'Record Type', value: d.type },
+                { label: 'Routing', value: d.proxied ? 'Proxied (TLS)' : 'DNS / App Route' },
+                { label: 'Target & Port', value: `${d.target}${d.local_port ? ' :' + d.local_port : ''}` },
+              ],
+            },
+          });
+          drawBezier(anchor.x + CARD_W / 2, anchor.y + CARD_H, dx + CARD_W / 2, dy, colHex);
+        });
+      }
+
+      placed.forEach(drawNodeCard);
+      renderLegend();
+
+      if (autoCenter && placed.length) {
+        const bounds = placed.reduce((acc, n) => ({
+          minX: Math.min(acc.minX, n.x),
+          minY: Math.min(acc.minY, n.y),
+          maxX: Math.max(acc.maxX, n.x + CARD_W),
+          maxY: Math.max(acc.maxY, n.y + CARD_H),
+        }), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity });
+        centerDiagram(bounds);
+      }
+    }
+
+    function renderTables() {
+      if (!rawData) return;
+      document.getElementById('fleet-tables').classList.toggle('hidden', viewMode !== 'fleet');
+      document.getElementById('services-tables').classList.toggle('hidden', viewMode !== 'services');
+
+      if (viewMode === 'fleet') {
+        const { projects, nodes } = getFilteredFleet();
+        document.getElementById('projects-table-count').textContent = projects.length;
+        document.getElementById('nodes-table-count').textContent = nodes.length;
+
+        const projBody = document.getElementById('projects-tbody');
+        if (!projects.length) {
+          projBody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No projects match your current filter.</td></tr>';
+        } else {
+          projBody.innerHTML = projects.map((p) => {
+            const activeCls = selectedId === p.id ? 'bg-indigo-50/70' : 'hover:bg-slate-50';
+            return `
+              <tr tabindex="0" data-row-id="${escapeHtml(p.id)}" class="cursor-pointer transition ${activeCls}">
+                <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(p.name)}</td>
+                <td class="px-4 py-3 font-mono text-slate-600">${escapeHtml(p.project_type)}</td>
+                <td class="px-4 py-3 font-mono text-slate-700">${escapeHtml(p.hostname)}</td>
+                <td class="px-4 py-3 text-slate-600">${escapeHtml(p.environment)}</td>
+                <td class="px-4 py-3 text-slate-600">${p.instance_count} instances · ${p.online_nodes}/${p.node_count} nodes · ${p.latency_ms ? p.latency_ms + 'ms' : 'TLS'}</td>
+                <td class="px-4 py-3">
+                  <span class="px-2 py-0.5 rounded-full font-semibold ${p.reachable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${escapeHtml(p.status_label)}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const nodesBody = document.getElementById('nodes-tbody');
+        if (!nodes.length) {
+          nodesBody.innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No edge nodes match your current filter.</td></tr>';
+        } else {
+          nodesBody.innerHTML = nodes.map((n) => {
+            const activeCls = selectedId === n.id ? 'bg-indigo-50/70' : 'hover:bg-slate-50';
+            return `
+              <tr tabindex="0" data-row-id="${escapeHtml(n.id)}" class="cursor-pointer transition ${activeCls}">
+                <td class="px-4 py-3 font-mono font-bold text-slate-900">${escapeHtml(n.hostname)}</td>
+                <td class="px-4 py-3">
+                  <div class="font-semibold text-slate-900">${escapeHtml(n.owner_name)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(n.owner_email)}</div>
+                </td>
+                <td class="px-4 py-3 text-slate-600">${escapeHtml(n.geo_location)}</td>
+                <td class="px-4 py-3 text-slate-700">${escapeHtml(n.instance_name)}</td>
+                <td class="px-4 py-3 font-mono text-slate-600">${escapeHtml(n.remote_ip)} / ${escapeHtml(n.lan_ip)}</td>
+                <td class="px-4 py-3 font-mono text-slate-700">
+                  ${escapeHtml(n.version)}
+                  ${n.update_available ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans font-bold text-[10px]">update</span>' : ''}
+                </td>
+                <td class="px-4 py-3 font-mono text-slate-600">${n.live_count} cls / ${n.rtt_ms != null ? n.rtt_ms + 'ms' : '—'}</td>
+                <td class="px-4 py-3">
+                  <span class="px-2 py-0.5 rounded-full font-semibold ${n.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
+                    ${n.active ? 'Online' : 'Offline'}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } else {
+        const domains = getFilteredDomains();
+        document.getElementById('domains-table-count').textContent = domains.length;
+        const domBody = document.getElementById('domains-tbody');
+        if (!domains.length) {
+          domBody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No routes match your current filter.</td></tr>';
+        } else {
+          domBody.innerHTML = domains.map((d) => {
+            const rowId = `dom-${d.fqdn}`;
+            const activeCls = selectedId === rowId ? 'bg-indigo-50/70' : 'hover:bg-slate-50';
+            return `
+              <tr tabindex="0" data-row-id="${escapeHtml(rowId)}" class="cursor-pointer transition ${activeCls}">
+                <td class="px-4 py-3 font-mono font-bold text-slate-900">${escapeHtml(d.fqdn)}</td>
+                <td class="px-4 py-3 text-slate-700">${escapeHtml(d.service_role)}</td>
+                <td class="px-4 py-3 font-mono text-slate-600">${escapeHtml(d.type)}</td>
+                <td class="px-4 py-3">
+                  <span class="px-2 py-0.5 rounded-full font-semibold ${d.proxied ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
+                    ${d.proxied ? 'Proxied' : 'DNS Only'}
+                  </span>
+                </td>
+                <td class="px-4 py-3 font-mono text-slate-600">${escapeHtml(d.target)}</td>
+                <td class="px-4 py-3 font-mono text-slate-600">${d.local_port ? ':' + d.local_port : '—'}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      document.querySelectorAll('#topology-tables tr[data-row-id]').forEach((row) => {
+        const activate = () => {
+          const id = row.dataset.rowId;
+          const svgNode = svgNodes.querySelector(`g[data-node-id="${CSS.escape(id)}"]`);
+          if (svgNode) svgNode.dispatchEvent(new Event('click'));
+        };
+        row.addEventListener('click', activate);
+        row.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activate();
+          }
+        });
+      });
+    }
+
+    function renderAll(autoCenter) {
+      updateSummaryLine();
+      renderChips();
+      renderTopologyCanvas(Boolean(autoCenter));
+      renderTables();
+    }
+
+    async function loadTopology(isScan) {
+      const loadingEl = document.getElementById('topology-loading');
+      const errorEl = document.getElementById('topology-error');
+      const canvasCard = document.getElementById('topology-canvas-card');
+      const tablesEl = document.getElementById('topology-tables');
+      const spinner = document.getElementById('refresh-spinner');
+
+      if (isScan) {
+        spinner.classList.remove('hidden');
+      } else {
+        loadingEl.classList.remove('hidden');
+        errorEl.classList.add('hidden');
+        canvasCard.classList.add('hidden');
+        tablesEl.classList.add('hidden');
+      }
+
+      try {
+        const resp = await fetch(isScan ? scanUrl : topologyUrl, {
+          method: isScan ? 'POST' : 'GET',
+          headers: isScan ? { 'X-CSRFToken': csrfToken } : {},
+          cache: 'no-store',
+        });
+        if (!resp.ok) throw new Error(`Server returned HTTP ${resp.status}`);
+        rawData = await resp.json();
+        loadingEl.classList.add('hidden');
+        errorEl.classList.add('hidden');
+        canvasCard.classList.remove('hidden');
+        tablesEl.classList.remove('hidden');
+        renderAll(!isScan);
+        if (isScan) {
+          const s = rawData.summary || {};
+          showToast(`Fleet refreshed: ${s.online_nodes || 0}/${s.node_count || 0} nodes online`);
+        }
+      } catch (err) {
+        loadingEl.classList.add('hidden');
+        if (isScan) {
+          showToast(`Refresh failed: ${err.message}`);
+        } else {
+          document.getElementById('topology-error-msg').textContent = err.message || 'Could not reach topology API.';
+          errorEl.classList.remove('hidden');
+        }
+      } finally {
+        spinner.classList.add('hidden');
+      }
+    }
+
+    // Mode toggle
+    const modeFleetBtn = document.getElementById('mode-fleet');
+    const modeServicesBtn = document.getElementById('mode-services');
+    function setMode(mode) {
+      viewMode = mode;
+      searchQuery = '';
+      activeChip = '';
+      selectedId = null;
+      searchInput.value = '';
+      document.getElementById('node-inspector').classList.add('hidden');
+      searchInput.placeholder = mode === 'fleet'
+        ? 'Filter by project, node hostname, owner, region, IP, version, or status...'
+        : 'Filter by subdomain/FQDN, record type, target, service role, port, or routing...';
+
+      modeFleetBtn.setAttribute('aria-pressed', mode === 'fleet' ? 'true' : 'false');
+      modeServicesBtn.setAttribute('aria-pressed', mode === 'services' ? 'true' : 'false');
+      modeFleetBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ' +
+        (mode === 'fleet' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
+      modeServicesBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ' +
+        (mode === 'services' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
+      renderAll(true);
+    }
+
+    modeFleetBtn.addEventListener('click', () => setMode('fleet'));
+    modeServicesBtn.addEventListener('click', () => setMode('services'));
+    document.getElementById('btn-refresh-fleet').addEventListener('click', () => loadTopology(true));
+    document.getElementById('btn-retry-topology').addEventListener('click', () => loadTopology(false));
+    document.getElementById('inspector-close').addEventListener('click', () => {
+      selectedId = null;
+      document.getElementById('node-inspector').classList.add('hidden');
+      renderTopologyCanvas(false);
+      renderTables();
+    });
+
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      renderAll(false);
+    });
+    clearFiltersBtn.addEventListener('click', () => {
+      searchQuery = '';
+      activeChip = '';
+      searchInput.value = '';
+      renderAll(false);
+    });
+
+    // Pan & Zoom
+    svgViewport.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.topology-node') || e.target.closest('button')) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      applyTransform();
+    });
+    function stopDrag() { isDragging = false; }
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      zoom = Math.min(2.4, zoom * 1.2);
+      applyTransform();
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      zoom = Math.max(0.35, zoom / 1.2);
+      applyTransform();
+    });
+    document.getElementById('zoom-center').addEventListener('click', () => {
+      renderTopologyCanvas(true);
+    });
+
+    loadTopology(false);
+  })();
+</script>
+{% endblock %}

@@ -33,6 +33,10 @@
          class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_tab == 'gyms' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
         <span>Gyms / Organizations</span>
       </a>
+      <a href="{% url 'platform_dashboard:topology' %}"
+         class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_tab == 'topology' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
+        <span>Cloud &amp; Fleet Topology</span>
+      </a>
       <a href="{% url 'platform_dashboard:settings' %}"
          class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium {% if active_tab == 'settings' %}bg-indigo-600 text-white{% else %}text-slate-300 hover:bg-slate-800{% endif %}">
         <span>Platform Settings</span>

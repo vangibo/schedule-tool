@@ -149,3 +149,31 @@ class PlatformDashboardTests(TestCase):
         search_resp = self.client.get(reverse('platform_dashboard:gyms_list'), {'q': 'Oak & Broadway'})
         self.assertEqual(search_resp.status_code, 200)
         self.assertContains(search_resp, 'F45 Oak &amp; Broadway')
+
+    def test_cloud_and_fleet_topology_page_and_api(self):
+        # Regular coach cannot access topology page or API
+        self.client.force_login(self.coach)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:topology')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('platform_dashboard:api_network_topology')).status_code, 403)
+        self.assertEqual(self.client.post(reverse('platform_dashboard:api_network_scan')).status_code, 403)
+
+        # Platform owner can view topology page and fetch/scan JSON
+        self.client.force_login(self.platform_admin)
+        page_resp = self.client.get(reverse('platform_dashboard:topology'))
+        self.assertEqual(page_resp.status_code, 200)
+        self.assertContains(page_resp, 'Cloud &amp; Fleet Topology')
+        self.assertContains(page_resp, 'Fleet Map')
+        self.assertContains(page_resp, 'Cloud Services')
+
+        topo_resp = self.client.get(reverse('platform_dashboard:api_network_topology'))
+        self.assertEqual(topo_resp.status_code, 200)
+        data = topo_resp.json()
+        for key in ('scanned_at', 'host', 'projects', 'instances', 'nodes', 'domains', 'regions', 'summary'):
+            self.assertIn(key, data)
+        inst_names = {i['name'] for i in data['instances']}
+        self.assertIn('F45 Oak & Broadway', inst_names)
+        self.assertIn('Bay Fore', inst_names)
+
+        scan_resp = self.client.post(reverse('platform_dashboard:api_network_scan'))
+        self.assertEqual(scan_resp.status_code, 200)
+        self.assertIn('summary', scan_resp.json())

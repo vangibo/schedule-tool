@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -242,3 +242,32 @@ def platform_settings_view(request):
             'metrics': metrics,
         },
     )
+
+
+@login_required
+@platform_admin_required
+def platform_topology_view(request):
+    return render(
+        request,
+        'platform_dashboard/topology.html',
+        {
+            'active_tab': 'topology',
+        },
+    )
+
+
+@login_required
+@platform_admin_required
+def api_network_topology_view(request):
+    from .topology import get_cached_topology
+
+    return JsonResponse(get_cached_topology(force_scan=False))
+
+
+@login_required
+@platform_admin_required
+@require_POST
+def api_network_scan_view(request):
+    from .topology import get_cached_topology
+
+    return JsonResponse(get_cached_topology(force_scan=True))

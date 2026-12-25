@@ -161,6 +161,12 @@ def _build_weekly_timetable_rows(week_classes, status_filter='all'):
 
 
 def _render_my_classes(request, ctx):
+    from .services import _parse_start_time
+
+    def _my_sort_key(cls_obj):
+        parsed = _parse_start_time(cls_obj.time_label)
+        return (cls_obj.date, parsed.hour if parsed else 23, parsed.minute if parsed else 59, cls_obj.row_order, cls_obj.time_label)
+
     week_scope = request.GET.get('scope', 'selected')
     all_classes = ctx['all_classes']
 
@@ -169,7 +175,10 @@ def _render_my_classes(request, ctx):
     else:
         scoped = list(all_classes)
 
-    my_classes = [c for c in scoped if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id]
+    my_classes = sorted(
+        [c for c in scoped if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id],
+        key=_my_sort_key,
+    )
 
     day_groups = []
     weeks_to_show = [ctx['selected_week']] if week_scope == 'selected' else ctx['weeks']
@@ -250,10 +259,16 @@ def _render_owner_home(request, ctx):
     )
     today_display = local_now.strftime('%A, %B ') + str(local_now.day)
 
+    from .services import _parse_start_time
+
+    def _time_sort_key(cls_obj):
+        parsed = _parse_start_time(cls_obj.time_label)
+        return (cls_obj.date, parsed.hour if parsed else 23, parsed.minute if parsed else 59, cls_obj.row_order, cls_obj.time_label)
+
     selected_week = ctx['selected_week']
     week_classes = sorted(
         [c for c in ctx['all_classes'] if c.week_start == selected_week['week_start']],
-        key=lambda c: (c.date, c.row_order, c.time_label),
+        key=_time_sort_key,
     )
 
     covered_count = sum(1 for c in week_classes if c.is_fully_staffed)
@@ -264,12 +279,14 @@ def _render_owner_home(request, ctx):
         c for c in week_classes if c.coach_1_id == request.user.id or c.coach_2_id == request.user.id
     ]
     local_today = local_now.date()
+    week_dates = [d['date'] for d in selected_week['days']]
+    default_day_select = (local_today if local_today in week_dates else week_dates[0]).isoformat()
     day_columns = []
     for day_obj in selected_week['days']:
         d_classes = [c for c in week_classes if c.date == day_obj['date']]
         d_my_classes = sorted(
             [c for c in my_week_classes if c.date == day_obj['date']],
-            key=lambda c: (c.row_order, c.time_label),
+            key=_time_sort_key,
         )
         day_columns.append(
             {
@@ -304,7 +321,7 @@ def _render_owner_home(request, ctx):
             'next_week': next_week,
             'gym_coaches': gym_coaches,
             'default_required_coaches': default_required_coaches,
-            'default_class_date': local_today.isoformat(),
+            'default_class_date': default_day_select,
         }
     )
     return render(request, 'schedule/owner_home.html', ctx)
@@ -369,6 +386,9 @@ def owner_add_class_view(request, gym_slug=None):
     c1_raw = (request.POST.get('coach_1') or '').strip()
     c2_raw = (request.POST.get('coach_2') or '').strip()
     req_raw = (request.POST.get('required_coaches') or '').strip()
+    scope = (request.POST.get('scope') or 'this_week').strip()
+    if scope not in ('this_week', 'all_future'):
+        scope = 'this_week'
     default_req = request.gym.configuration.default_coaches_per_class if getattr(request.gym, 'configuration', None) else 2
     req_coaches = 1 if req_raw == '1' else (2 if req_raw == '2' else default_req)
 
@@ -376,6 +396,33 @@ def owner_add_class_view(request, gym_slug=None):
         target_date = date_cls.fromisoformat(raw_date)
     except ValueError:
         return JsonResponse({'ok': False, 'error': 'Please select a valid class date.'}, status=400)
+
+    def _row_order_for_label(label_str):
+        norm = ' '.join((label_str or '').strip().lower().split())
+        if norm in TIME_TO_ROW_ORDER:
+            return TIME_TO_ROW_ORDER[norm]
+        from .services import _parse_start_time
+        parsed = _parse_start_time(label_str)
+        if not parsed:
+            return 1
+        mins = parsed.hour * 60 + parsed.minute
+        if mins < 6 * 60:
+            return 1
+        if mins < 7 * 60:
+            return 2
+        if mins < 9 * 60:
+            return 3
+        if mins < 11 * 60:
+            return 4
+        if mins < 12 * 60:
+            return 5
+        if mins < 16 * 60:
+            return 6
+        if mins < 17 * 60 + 30:
+            return 7
+        if mins < 18 * 60 + 30:
+            return 8
+        return 9
 
     with transaction.atomic():
         result = evaluate_new_class_proposal(
@@ -397,17 +444,77 @@ def owner_add_class_view(request, gym_slug=None):
         if req_coaches == 1 and c1 is None and c2 is not None:
             c1, c2 = c2, None
 
+        row_order = _row_order_for_label(result['time_label'])
+        tpl = None
+        if scope == 'all_future':
+            slug_base = f'd{target_date.weekday()}-{result["time_label"].lower().replace(":", "").replace(" ", "")}'[:40]
+            tpl, _ = ClassTemplate.objects.update_or_create(
+                gym=request.gym,
+                slug=slug_base,
+                defaults={
+                    'day_of_week': target_date.weekday(),
+                    'row_order': row_order,
+                    'time_label': result['time_label'],
+                    'class_name': class_name,
+                    'default_coach_1': c1,
+                    'default_coach_2': c2,
+                    'required_coaches': req_coaches,
+                },
+            )
+
         cls = GymClass.objects.create(
             gym=request.gym,
             date=target_date,
+            row_order=row_order,
             time_label=result['time_label'],
             duration_minutes=int(raw_dur),
             class_name=class_name,
+            template=tpl,
             coach_1=c1,
             coach_2=c2,
             required_coaches=req_coaches,
         )
-        summary = f'Added class {cls} ({cls.duration_minutes} min)'
+
+        created_count = 1
+        if scope == 'all_future':
+            rolling_starts = {w['week_start'] for w in sync_rolling_window(gym=request.gym)}
+            db_starts = set(
+                GymClass.objects.filter(gym=request.gym, week_start__gt=cls.week_start)
+                .values_list('week_start', flat=True)
+                .distinct()
+            )
+            future_starts = sorted(ws for ws in (rolling_starts | db_starts) if ws > cls.week_start)
+            for ws in future_starts:
+                f_date = ws + timedelta(days=target_date.weekday())
+                f_time_check = evaluate_new_class_proposal(
+                    request.gym,
+                    f_date,
+                    raw_time,
+                    raw_dur,
+                )
+                if not f_time_check['ok_to_save']:
+                    continue
+                coach_map = {c['id']: c['available'] for c in f_time_check.get('coaches', [])}
+                fc1 = c1 if (c1 and coach_map.get(c1.id, True)) else None
+                fc2 = c2 if (c2 and coach_map.get(c2.id, True)) else None
+                GymClass.objects.create(
+                    gym=request.gym,
+                    date=f_date,
+                    row_order=row_order,
+                    time_label=result['time_label'],
+                    duration_minutes=int(raw_dur),
+                    class_name=class_name,
+                    template=tpl,
+                    coach_1=fc1,
+                    coach_2=fc2,
+                    required_coaches=req_coaches,
+                )
+                created_count += 1
+
+        if scope == 'all_future':
+            summary = f'Added recurring class {cls} ({cls.duration_minutes} min) across {created_count} week(s)'
+        else:
+            summary = f'Added class {cls} ({cls.duration_minutes} min)'
         ScheduleAuditLog.objects.create(
             gym=request.gym,
             actor=request.user,
@@ -415,7 +522,7 @@ def owner_add_class_view(request, gym_slug=None):
             summary=summary,
         )
 
-    return JsonResponse({'ok': True, 'message': summary, 'class_id': cls.id})
+    return JsonResponse({'ok': True, 'message': summary, 'class_id': cls.id, 'created_count': created_count})
 
 
 @login_required
@@ -558,10 +665,19 @@ def available_classes_view(request):
 @login_required
 @approved_required
 def full_schedule_view(request):
+    from .services import _parse_start_time
+
+    def _full_sort_key(cls_obj):
+        parsed = _parse_start_time(cls_obj.time_label)
+        return (cls_obj.date, parsed.hour if parsed else 23, parsed.minute if parsed else 59, cls_obj.row_order, cls_obj.time_label)
+
     ctx = _build_base_context(request)
     status_filter = request.GET.get('status', 'all')
 
-    week_classes = [c for c in ctx['all_classes'] if c.week_start == ctx['selected_week']['week_start']]
+    week_classes = sorted(
+        [c for c in ctx['all_classes'] if c.week_start == ctx['selected_week']['week_start']],
+        key=_full_sort_key,
+    )
     vac_by_date = get_vacation_user_ids_by_date(request.gym, [c.date for c in week_classes])
     for c in week_classes:
         c.vacation_coach_ids = vac_by_date.get(c.date, set())

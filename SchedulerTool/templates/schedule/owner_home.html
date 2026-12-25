@@ -2,8 +2,7 @@
 {% block title %}Home · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
-<div id="owner-home-layout" class="flex flex-col lg:flex-row lg:items-start gap-6">
-  <div id="owner-home-main" class="flex-1 min-w-0 space-y-6">
+<div class="space-y-6">
   <!-- SECTION 1: Welcome + Quick Actions -->
   <section class="space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -46,7 +45,7 @@
           <span class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center text-base font-bold shrink-0 group-hover:scale-[1.03] transition-transform">+</span>
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-900">Add a Class</div>
-            <div class="text-xs text-slate-500 truncate">Schedule a class on this week</div>
+            <div class="text-xs text-slate-500 leading-snug">Add a class to this week or an upcoming schedule.</div>
           </div>
         </button>
 
@@ -266,13 +265,14 @@
       </div>
     {% endif %}
   </section>
-  </div>
+</div>
 
-  <!-- In-Page Add a Class Side Panel (Desktop right side / Mobile overlay) -->
+  <!-- Floating In-Page Add a Class Card (floats above Home without shrinking layout) -->
   <aside id="add-class-panel"
-         class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:backdrop-blur-none lg:block lg:p-0 lg:w-[380px] xl:w-[410px] lg:shrink-0 lg:sticky lg:top-20"
+         style="display: none;"
+         class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs items-end sm:items-center lg:items-start lg:justify-end p-0 sm:p-4 lg:pt-20 lg:pr-6"
          role="dialog" aria-modal="true" aria-labelledby="add-class-panel-title">
-    <div class="w-full sm:max-w-md lg:max-w-none max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl lg:shadow-sm p-5 space-y-4">
+    <div class="relative w-full sm:max-w-md lg:w-[400px] max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
       <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-1 lg:hidden"></div>
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -286,9 +286,15 @@
         {% csrf_token %}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="add-class-date" class="block text-xs font-semibold text-slate-600 mb-1">Date <span class="text-rose-600">*</span></label>
-            <input id="add-class-date" name="date" type="date" required value="{{ default_class_date }}"
-                   class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+            <label for="add-class-date" class="block text-xs font-semibold text-slate-600 mb-1">Day <span class="text-rose-600">*</span></label>
+            <select id="add-class-date" name="date" required
+                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
+              {% for col in day_columns %}
+                <option value="{{ col.day.date|date:'Y-m-d' }}" {% if col.day.date|date:'Y-m-d' == default_class_date %}selected{% endif %}>
+                  {{ col.day.date|date:'l' }} ({{ col.day.date|date:'M j' }})
+                </option>
+              {% endfor %}
+            </select>
           </div>
           <div>
             <label for="add-class-time" class="block text-xs font-semibold text-slate-600 mb-1">Start Time <span class="text-rose-600">*</span></label>
@@ -297,55 +303,37 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="add-class-duration" class="block text-xs font-semibold text-slate-600 mb-1">Duration <span class="text-rose-600">*</span></label>
-            <select id="add-class-duration" name="duration" required
-                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
-              <option value="30">30 minutes</option>
-              <option value="45" selected>45 minutes</option>
-              <option value="60">60 minutes</option>
-              <option value="75">75 minutes</option>
-              <option value="90">90 minutes</option>
-            </select>
-          </div>
-          <div>
-            <label for="add-class-required" class="block text-xs font-semibold text-slate-600 mb-1">Coaches Required</label>
-            <select id="add-class-required" name="required_coaches"
-                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
-              <option value="2" {% if default_required_coaches != 1 %}selected{% endif %}>2 Coaches</option>
-              <option value="1" {% if default_required_coaches == 1 %}selected{% endif %}>1 Coach</option>
-            </select>
-          </div>
-        </div>
-
         <div>
-          <label for="add-class-name" class="block text-xs font-semibold text-slate-600 mb-1">Class Name <span class="text-slate-400 font-normal">(optional)</span></label>
-          <input id="add-class-name" name="class_name" type="text" placeholder="e.g. Bootcamp, Hyrox, Strength"
-                 class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+          <label for="add-class-duration" class="block text-xs font-semibold text-slate-600 mb-1">Duration <span class="text-rose-600">*</span></label>
+          <select id="add-class-duration" name="duration" required
+                  class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
+            <option value="30">30 minutes</option>
+            <option value="45" selected>45 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="75">75 minutes</option>
+            <option value="90">90 minutes</option>
+          </select>
         </div>
 
         <div class="space-y-2.5 pt-1 border-t border-slate-100">
           <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Coach Assignments (Optional)</div>
           <div>
-            <label for="add-class-coach-1" class="block text-xs font-semibold text-slate-600 mb-1">Coach 1</label>
-            <select id="add-class-coach-1" name="coach_1"
-                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
-              <option value="">Open / Unassigned</option>
-              {% for m in gym_coaches %}
-                <option value="{{ m.user_id }}">{{ m.display_name }}</option>
-              {% endfor %}
-            </select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Coach 1</label>
+            <input type="hidden" id="add-class-coach-1" name="coach_1" value="" />
+            <button type="button" id="btn-pick-coach-1"
+                    class="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-700 hover:border-slate-400 transition cursor-pointer">
+              <span id="label-pick-coach-1" class="flex items-center gap-2 truncate text-slate-500">Open / Unassigned</span>
+              <span class="text-xs text-slate-400">&#9662;</span>
+            </button>
           </div>
           <div id="add-class-coach-2-wrap" class="{% if default_required_coaches == 1 %}hidden{% endif %}">
-            <label for="add-class-coach-2" class="block text-xs font-semibold text-slate-600 mb-1">Coach 2</label>
-            <select id="add-class-coach-2" name="coach_2"
-                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
-              <option value="">Open / Unassigned</option>
-              {% for m in gym_coaches %}
-                <option value="{{ m.user_id }}">{{ m.display_name }}</option>
-              {% endfor %}
-            </select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Coach 2</label>
+            <input type="hidden" id="add-class-coach-2" name="coach_2" value="" />
+            <button type="button" id="btn-pick-coach-2"
+                    class="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-700 hover:border-slate-400 transition cursor-pointer">
+              <span id="label-pick-coach-2" class="flex items-center gap-2 truncate text-slate-500">Open / Unassigned</span>
+              <span class="text-xs text-slate-400">&#9662;</span>
+            </button>
           </div>
         </div>
 
@@ -355,7 +343,16 @@
           &#10003; No scheduling conflicts detected.
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+        <label for="add-class-recurring" class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 cursor-pointer hover:border-slate-300 transition">
+          <input id="add-class-recurring" name="recurring" type="checkbox"
+                 class="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900/20 cursor-pointer" />
+          <span class="text-xs leading-snug">
+            <span class="block font-semibold text-slate-900">Add this class to all future schedules</span>
+            <span class="block text-[11px] text-slate-500 mt-0.5">Repeats weekly on the same day and start time.</span>
+          </span>
+        </label>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
           <button type="submit" id="btn-save-add-class"
                   class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">
             Save Class
@@ -368,6 +365,39 @@
       </form>
     </div>
   </aside>
+
+<!-- Weekly-Schedule-Matched Coach Picker Popover -->
+<div id="add-class-coach-popover" class="hidden fixed z-[70] w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden" role="dialog" aria-modal="false">
+  <div class="p-3.5 pb-2.5 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div id="add-coach-popover-title" class="text-xs font-bold text-slate-900 truncate">Who is coaching?</div>
+      <button type="button" id="add-coach-popover-close" class="text-sm font-bold text-slate-400 hover:text-slate-700 cursor-pointer leading-none">&times;</button>
+    </div>
+    <input id="add-coach-popover-search" type="text" placeholder="Type a name..." class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+  </div>
+  <div id="add-coach-popover-list" class="max-h-64 overflow-y-auto px-1.5 pb-1.5 space-y-0.5">
+    {% for m in gym_coaches %}
+      <button type="button"
+              data-coach-id="{{ m.user_id }}"
+              data-coach-name="{{ m.display_name }}"
+              data-coach-color="{{ m.coach_color|default:'#64748b' }}"
+              class="add-coach-option w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-slate-100 text-left transition cursor-pointer">
+        <span class="w-8 h-8 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-xs font-bold text-slate-800 shrink-0 relative">
+          {{ m.display_name|slice:":2"|upper }}
+          <span class="w-2.5 h-2.5 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:{{ m.coach_color|default:'#64748b' }}"></span>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold text-slate-900 truncate">{{ m.display_name }}</span>
+          <span class="add-coach-status-line block text-xs text-slate-500 truncate">Free at this time</span>
+        </span>
+      </button>
+    {% endfor %}
+  </div>
+  <div class="border-t border-slate-200 p-2 bg-white">
+    <button type="button" data-coach-id="" data-coach-name="" data-coach-color="" class="add-coach-option w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-900 cursor-pointer">
+      Open / Unassigned
+    </button>
+  </div>
 </div>
 
 <!-- Unsaved Changes Confirmation Modal -->
@@ -452,11 +482,17 @@
     const dateInput = document.getElementById('add-class-date');
     const timeInput = document.getElementById('add-class-time');
     const durSelect = document.getElementById('add-class-duration');
-    const reqSelect = document.getElementById('add-class-required');
-    const nameInput = document.getElementById('add-class-name');
     const c1Select = document.getElementById('add-class-coach-1');
     const c2Select = document.getElementById('add-class-coach-2');
-    const c2Wrap = document.getElementById('add-class-coach-2-wrap');
+    const c1Btn = document.getElementById('btn-pick-coach-1');
+    const c2Btn = document.getElementById('btn-pick-coach-2');
+    const c1Label = document.getElementById('label-pick-coach-1');
+    const c2Label = document.getElementById('label-pick-coach-2');
+    const coachPopover = document.getElementById('add-class-coach-popover');
+    const coachPopTitle = document.getElementById('add-coach-popover-title');
+    const coachPopClose = document.getElementById('add-coach-popover-close');
+    const coachPopSearch = document.getElementById('add-coach-popover-search');
+    const defaultRequiredCoaches = "{{ default_required_coaches|default:2 }}";
 
     const conflictBox = document.getElementById('add-class-conflict-box');
     const okBox = document.getElementById('add-class-ok-box');
@@ -465,21 +501,44 @@
     const discardModal = document.getElementById('add-class-discard-modal');
     const confirmDiscardBtn = document.getElementById('btn-confirm-discard');
     const keepEditingBtn = document.getElementById('btn-keep-editing');
+    const recurringCheckbox = document.getElementById('add-class-recurring');
 
     if (!openBtn || !panel || !form) return;
 
     let isDirty = false;
     let checkTimer = null;
+    let latestCoachAvailability = {};
+    let activeCoachSlot = 1;
+
+    function renderCoachSlotLabel(slot) {
+      const hiddenEl = slot === 1 ? c1Select : c2Select;
+      const labelEl = slot === 1 ? c1Label : c2Label;
+      if (!hiddenEl || !labelEl) return;
+      const val = hiddenEl.value;
+      if (!val) {
+        labelEl.innerHTML = '<span class="text-slate-500">Open / Unassigned</span>';
+        return;
+      }
+      const opt = coachPopover ? coachPopover.querySelector(`.add-coach-option[data-coach-id="${val}"]`) : null;
+      const name = opt ? opt.dataset.coachName : val;
+      const color = opt ? (opt.dataset.coachColor || '#64748b') : '#64748b';
+      const initials = (name || '').slice(0, 2).toUpperCase();
+      labelEl.innerHTML =
+        `<span class="w-6 h-6 rounded-full border border-slate-300 bg-white inline-flex items-center justify-center text-[10px] font-bold text-slate-800 shrink-0 relative">` +
+        `${initials}<span class="w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 border border-white" style="background:${color}"></span></span>` +
+        `<span class="font-semibold text-slate-900 truncate">${name}</span>`;
+    }
 
     function resetFormState() {
       dateInput.value = "{{ default_class_date|escapejs }}";
       timeInput.value = "06:00";
       durSelect.value = "45";
-      reqSelect.value = "{{ default_required_coaches|default:2 }}";
-      nameInput.value = "";
       c1Select.value = "";
       c2Select.value = "";
-      c2Wrap.classList.toggle('hidden', reqSelect.value === '1');
+      renderCoachSlotLabel(1);
+      renderCoachSlotLabel(2);
+      if (coachPopover) coachPopover.classList.add('hidden');
+      if (recurringCheckbox) recurringCheckbox.checked = false;
       conflictBox.classList.add('hidden');
       okBox.classList.add('hidden');
       isDirty = false;
@@ -488,37 +547,75 @@
     function openPanel() {
       resetFormState();
       panel.classList.remove('hidden');
+      panel.classList.add('flex');
+      panel.style.display = 'flex';
       runLiveCheck();
     }
 
     function closePanelImmediate() {
       panel.classList.add('hidden');
+      panel.classList.remove('flex');
+      panel.style.display = 'none';
+      if (coachPopover) coachPopover.classList.add('hidden');
       discardModal.classList.add('hidden');
       isDirty = false;
     }
 
     function requestClose() {
-      if (isDirty) {
-        discardModal.classList.remove('hidden');
-      } else {
-        closePanelImmediate();
-      }
+      closePanelImmediate();
     }
 
     function updateCoachDropdowns(coaches) {
       if (!Array.isArray(coaches)) return;
-      [c1Select, c2Select].forEach((sel) => {
-        const currentVal = sel.value;
-        sel.innerHTML = '<option value="">Open / Unassigned</option>';
-        coaches.forEach((c) => {
-          const opt = document.createElement('option');
-          opt.value = String(c.id);
-          opt.textContent = `${c.name} — ${c.status_label}`;
-          if (!c.available) opt.disabled = true;
-          sel.appendChild(opt);
-        });
-        if (currentVal) sel.value = currentVal;
+      latestCoachAvailability = {};
+      coaches.forEach((c) => {
+        latestCoachAvailability[String(c.id)] = c;
       });
+    }
+
+    function openCoachPopover(slot, triggerBtn) {
+      if (!coachPopover) return;
+      activeCoachSlot = slot;
+      const otherId = slot === 1 ? c2Select.value : c1Select.value;
+      const dayText = dateInput.options[dateInput.selectedIndex] ? dateInput.options[dateInput.selectedIndex].text.split('(')[0].trim() : '';
+      if (coachPopTitle) {
+        coachPopTitle.textContent = `Who is coaching ${dayText} ${timeInput.value}?`.trim();
+      }
+      if (coachPopSearch) coachPopSearch.value = '';
+
+      coachPopover.querySelectorAll('.add-coach-option').forEach((opt) => {
+        opt.classList.remove('hidden');
+        const cid = opt.dataset.coachId || '';
+        const statusEl = opt.querySelector('.add-coach-status-line');
+        if (!cid) {
+          opt.disabled = false;
+          opt.classList.remove('opacity-40', 'cursor-not-allowed');
+          return;
+        }
+        const avail = latestCoachAvailability[cid];
+        const isOtherSlot = !!(otherId && cid === otherId);
+        let isDisabled = false;
+        if (isOtherSlot) {
+          if (statusEl) statusEl.textContent = 'Already coaching this class';
+          isDisabled = true;
+        } else if (avail && !avail.available) {
+          if (statusEl) statusEl.textContent = avail.status_label || 'Unavailable';
+          isDisabled = true;
+        } else {
+          if (statusEl) statusEl.textContent = 'Free at this time';
+        }
+        opt.disabled = isDisabled;
+        opt.classList.toggle('opacity-40', isDisabled);
+        opt.classList.toggle('cursor-not-allowed', isDisabled);
+      });
+
+      coachPopover.classList.remove('hidden');
+      const rect = triggerBtn.getBoundingClientRect();
+      const top = Math.min(window.innerHeight - coachPopover.offsetHeight - 16, Math.max(16, rect.top - 40));
+      const left = Math.min(window.innerWidth - coachPopover.offsetWidth - 16, Math.max(16, rect.left));
+      coachPopover.style.top = top + 'px';
+      coachPopover.style.left = left + 'px';
+      if (coachPopSearch) coachPopSearch.focus();
     }
 
     async function runLiveCheck() {
@@ -527,7 +624,7 @@
         start_time: timeInput.value,
         duration: durSelect.value,
         coach_1: c1Select.value,
-        coach_2: reqSelect.value === '1' ? '' : c2Select.value,
+        coach_2: defaultRequiredCoaches === '1' ? '' : c2Select.value,
       });
       try {
         const resp = await fetch(`${checkUrl}?${params.toString()}`, { cache: 'no-store' });
@@ -553,24 +650,51 @@
     }
 
     openBtn.addEventListener('click', openPanel);
-    closeBtn.addEventListener('click', requestClose);
-    cancelBtn.addEventListener('click', requestClose);
+    closeBtn.addEventListener('click', closePanelImmediate);
+    cancelBtn.addEventListener('click', closePanelImmediate);
+    panel.addEventListener('click', (e) => {
+      if (e.target === panel) closePanelImmediate();
+    });
     confirmDiscardBtn.addEventListener('click', closePanelImmediate);
     keepEditingBtn.addEventListener('click', () => discardModal.classList.add('hidden'));
 
-    [dateInput, timeInput, durSelect, c1Select, c2Select].forEach((el) => {
+    [dateInput, timeInput, durSelect].forEach((el) => {
       el.addEventListener('change', scheduleCheck);
     });
-    nameInput.addEventListener('input', () => { isDirty = true; });
-    reqSelect.addEventListener('change', () => {
-      const isOne = reqSelect.value === '1';
-      c2Wrap.classList.toggle('hidden', isOne);
-      if (isOne) c2Select.value = '';
-      scheduleCheck();
-    });
+
+    if (c1Btn) c1Btn.addEventListener('click', () => openCoachPopover(1, c1Btn));
+    if (c2Btn) c2Btn.addEventListener('click', () => openCoachPopover(2, c2Btn));
+    if (coachPopClose) coachPopClose.addEventListener('click', () => coachPopover.classList.add('hidden'));
+    if (coachPopSearch) {
+      coachPopSearch.addEventListener('input', () => {
+        const q = coachPopSearch.value.trim().toLowerCase();
+        coachPopover.querySelectorAll('.add-coach-option').forEach((opt) => {
+          const name = (opt.dataset.coachName || '').toLowerCase();
+          opt.classList.toggle('hidden', Boolean(q && opt.dataset.coachId && !name.includes(q)));
+        });
+      });
+    }
+    if (coachPopover) {
+      coachPopover.querySelectorAll('.add-coach-option').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          if (opt.disabled) return;
+          const hiddenEl = activeCoachSlot === 1 ? c1Select : c2Select;
+          hiddenEl.value = opt.dataset.coachId || '';
+          renderCoachSlotLabel(activeCoachSlot);
+          coachPopover.classList.add('hidden');
+          scheduleCheck();
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!coachPopover.classList.contains('hidden') && !coachPopover.contains(e.target) && !e.target.closest('#btn-pick-coach-1') && !e.target.closest('#btn-pick-coach-2')) {
+          coachPopover.classList.add('hidden');
+        }
+      });
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const scope = (recurringCheckbox && recurringCheckbox.checked) ? 'all_future' : 'this_week';
       saveBtn.disabled = true;
       saveBtn.textContent = 'Saving...';
       try {
@@ -584,10 +708,10 @@
             date: dateInput.value,
             start_time: timeInput.value,
             duration: durSelect.value,
-            required_coaches: reqSelect.value,
-            class_name: nameInput.value.trim(),
+            required_coaches: defaultRequiredCoaches,
             coach_1: c1Select.value,
-            coach_2: reqSelect.value === '1' ? '' : c2Select.value,
+            coach_2: defaultRequiredCoaches === '1' ? '' : c2Select.value,
+            scope: scope,
           }).toString(),
         });
         const data = await resp.json();

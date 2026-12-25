@@ -968,3 +968,29 @@ class OwnerHomeAddClassPanelTests(TestCase):
         )
         self.assertEqual(overlap_save.status_code, 400)
         self.assertFalse(overlap_save.json()['ok'])
+
+        # Home page renders Monday-Sunday dropdown and recurring schedule checkbox
+        self.assertContains(home_resp, '<select id="add-class-date"')
+        self.assertContains(home_resp, 'id="add-class-recurring"')
+
+        # Saving with scope='all_future' creates a ClassTemplate and classes across future weeks
+        from .services import sync_rolling_window
+        weeks = sync_rolling_window(gym=gym)
+        first_monday = weeks[0]['week_start']
+        recurring_save = self.client.post(
+            reverse('schedule:owner_add_class'),
+            {
+                'date': first_monday.isoformat(),
+                'start_time': '13:30',
+                'duration': '45',
+                'scope': 'all_future',
+            },
+        )
+        self.assertEqual(recurring_save.status_code, 200)
+        rec_data = recurring_save.json()
+        self.assertTrue(rec_data['ok'])
+        self.assertGreaterEqual(rec_data['created_count'], len(weeks))
+        self.assertEqual(
+            GymClass.objects.filter(gym=gym, time_label='1:30 PM', day_of_week=0).count(),
+            len(weeks),
+        )

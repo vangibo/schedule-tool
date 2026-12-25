@@ -188,49 +188,49 @@
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.0.header_label }}</div>
         <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.mon_fri.0 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.0.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
     <div class="flex flex-col gap-2.5 min-w-0">
       <div class="px-1 pb-1">
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.1.header_label }}</div>
         <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.mon_fri.1 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.1.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
     <div class="flex flex-col gap-2.5 min-w-0">
       <div class="px-1 pb-1">
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.2.header_label }}</div>
         <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.mon_fri.2 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.2.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
     <div class="flex flex-col gap-2.5 min-w-0">
       <div class="px-1 pb-1">
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.3.header_label }}</div>
         <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.mon_fri.3 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.3.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
     <div class="flex flex-col gap-2.5 min-w-0">
       <div class="px-1 pb-1">
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.4.header_label }}</div>
         <div class="text-[11px] text-slate-400">5:30 AM &ndash; 6:30 PM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.mon_fri.4 %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.4.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
     <div class="flex flex-col gap-2.5 min-w-0">
       <div class="px-1 pb-1">
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.5.header_label }}</div>
         <div class="text-[11px] text-slate-400">7:30 AM &ndash; 11 AM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.saturday %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.5.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
     <div class="flex flex-col gap-2.5 min-w-0">
       <div class="px-1 pb-1">
         <div class="text-xs font-bold text-slate-900">{{ selected_week.days.6.header_label }}</div>
         <div class="text-[11px] text-slate-400">7:30 AM &ndash; 11:30 AM</div>
       </div>
-      {% for row in timetable_rows %}{% for cls in row.sunday %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}{% endfor %}
+      {% for cls in mobile_days.6.classes %}{% include "schedule/partials/weekly_day_card.html" with cls=cls %}{% endfor %}
     </div>
   </div>
 </section>

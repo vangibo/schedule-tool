@@ -282,6 +282,12 @@ def _render_owner_home(request, ctx):
         )
 
     next_week = ctx['weeks'][1] if len(ctx['weeks']) > 1 else selected_week
+    gym_coaches = list(
+        GymMembership.objects.select_related('user')
+        .filter(gym=gym, status=GymMembership.STATUS_ACTIVE)
+        .order_by('user__first_name', 'user__username')
+    )
+    default_required_coaches = config.default_coaches_per_class if config else 2
 
     ctx.update(
         {
@@ -296,6 +302,9 @@ def _render_owner_home(request, ctx):
             'day_columns': day_columns,
             'my_week_classes': my_week_classes,
             'next_week': next_week,
+            'gym_coaches': gym_coaches,
+            'default_required_coaches': default_required_coaches,
+            'default_class_date': local_today.isoformat(),
         }
     )
     return render(request, 'schedule/owner_home.html', ctx)
@@ -303,11 +312,110 @@ def _render_owner_home(request, ctx):
 
 @login_required
 @approved_required
-def owner_home_view(request):
+def owner_home_view(request, gym_slug=None):
     ctx = _build_base_context(request)
     if not ctx['is_owner']:
         return redirect('schedule:my_schedule')
     return _render_owner_home(request, ctx)
+
+
+@login_required
+@approved_required
+def owner_add_class_check_view(request, gym_slug=None):
+    from datetime import date as date_cls
+    from .services import evaluate_new_class_proposal
+
+    membership = getattr(request, 'gym_membership', None)
+    if membership is None or not membership.is_gym_admin:
+        return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+
+    raw_date = (request.GET.get('date') or '').strip()
+    raw_time = (request.GET.get('start_time') or '').strip()
+    raw_dur = (request.GET.get('duration') or '45').strip()
+    c1 = (request.GET.get('coach_1') or '').strip()
+    c2 = (request.GET.get('coach_2') or '').strip()
+
+    try:
+        target_date = date_cls.fromisoformat(raw_date)
+    except ValueError:
+        return JsonResponse({'ok': False, 'error': 'Please select a valid date.'}, status=400)
+
+    result = evaluate_new_class_proposal(
+        request.gym,
+        target_date,
+        raw_time,
+        raw_dur,
+        coach_1_id=c1 or None,
+        coach_2_id=c2 or None,
+    )
+    return JsonResponse({'ok': True, **result})
+
+
+@login_required
+@approved_required
+@require_POST
+def owner_add_class_view(request, gym_slug=None):
+    from datetime import date as date_cls
+    from .services import evaluate_new_class_proposal
+
+    membership = getattr(request, 'gym_membership', None)
+    if membership is None or not membership.is_gym_admin:
+        return JsonResponse({'ok': False, 'error': 'Gym Administrator access required.'}, status=403)
+
+    raw_date = (request.POST.get('date') or '').strip()
+    raw_time = (request.POST.get('start_time') or '').strip()
+    raw_dur = (request.POST.get('duration') or '45').strip()
+    class_name = (request.POST.get('class_name') or '').strip()[:80]
+    c1_raw = (request.POST.get('coach_1') or '').strip()
+    c2_raw = (request.POST.get('coach_2') or '').strip()
+    req_raw = (request.POST.get('required_coaches') or '').strip()
+    default_req = request.gym.configuration.default_coaches_per_class if getattr(request.gym, 'configuration', None) else 2
+    req_coaches = 1 if req_raw == '1' else (2 if req_raw == '2' else default_req)
+
+    try:
+        target_date = date_cls.fromisoformat(raw_date)
+    except ValueError:
+        return JsonResponse({'ok': False, 'error': 'Please select a valid class date.'}, status=400)
+
+    with transaction.atomic():
+        result = evaluate_new_class_proposal(
+            request.gym,
+            target_date,
+            raw_time,
+            raw_dur,
+            coach_1_id=c1_raw or None,
+            coach_2_id=c2_raw or None,
+        )
+        if not result['ok_to_save']:
+            return JsonResponse(
+                {'ok': False, 'error': ' '.join(result['errors']) or 'Scheduling conflict detected.', **result},
+                status=400,
+            )
+
+        c1 = User.objects.filter(pk=int(c1_raw)).first() if c1_raw.isdigit() else None
+        c2 = User.objects.filter(pk=int(c2_raw)).first() if c2_raw.isdigit() else None
+        if req_coaches == 1 and c1 is None and c2 is not None:
+            c1, c2 = c2, None
+
+        cls = GymClass.objects.create(
+            gym=request.gym,
+            date=target_date,
+            time_label=result['time_label'],
+            duration_minutes=int(raw_dur),
+            class_name=class_name,
+            coach_1=c1,
+            coach_2=c2,
+            required_coaches=req_coaches,
+        )
+        summary = f'Added class {cls} ({cls.duration_minutes} min)'
+        ScheduleAuditLog.objects.create(
+            gym=request.gym,
+            actor=request.user,
+            action=ScheduleAuditLog.ACTION_OVERRIDE,
+            summary=summary,
+        )
+
+    return JsonResponse({'ok': True, 'message': summary, 'class_id': cls.id})
 
 
 @login_required

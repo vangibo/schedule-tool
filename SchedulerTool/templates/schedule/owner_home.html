@@ -2,7 +2,8 @@
 {% block title %}Home · {{ brand.app_title }}{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div id="owner-home-layout" class="flex flex-col lg:flex-row lg:items-start gap-6">
+  <div id="owner-home-main" class="flex-1 min-w-0 space-y-6">
   <!-- SECTION 1: Welcome + Quick Actions -->
   <section class="space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -39,14 +40,15 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <a href="{% url 'gyms:admin_templates' %}"
-           class="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs p-3.5 transition">
+        <button type="button"
+                id="btn-open-add-class"
+                class="group flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 hover:shadow-xs p-3.5 transition text-left cursor-pointer">
           <span class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center text-base font-bold shrink-0 group-hover:scale-[1.03] transition-transform">+</span>
           <div class="min-w-0">
             <div class="text-sm font-bold text-slate-900">Add a Class</div>
-            <div class="text-xs text-slate-500 truncate">Add to your Standard Week setup</div>
+            <div class="text-xs text-slate-500 truncate">Schedule a class on this week</div>
           </div>
-        </a>
+        </button>
 
         <button type="button"
                 onclick="openCreateNextWeekModal()"
@@ -264,6 +266,124 @@
       </div>
     {% endif %}
   </section>
+  </div>
+
+  <!-- In-Page Add a Class Side Panel (Desktop right side / Mobile overlay) -->
+  <aside id="add-class-panel"
+         class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:backdrop-blur-none lg:block lg:p-0 lg:w-[380px] xl:w-[410px] lg:shrink-0 lg:sticky lg:top-20"
+         role="dialog" aria-modal="true" aria-labelledby="add-class-panel-title">
+    <div class="w-full sm:max-w-md lg:max-w-none max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl lg:shadow-sm p-5 space-y-4">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-1 lg:hidden"></div>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="add-class-panel-title" class="font-display text-lg font-bold text-slate-900">Add a Class</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Schedule a class and check coach availability in real time.</p>
+        </div>
+        <button type="button" id="btn-close-add-class" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg font-bold leading-none cursor-pointer" aria-label="Close Add a Class">&times;</button>
+      </div>
+
+      <form id="add-class-form" class="space-y-3.5">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="add-class-date" class="block text-xs font-semibold text-slate-600 mb-1">Date <span class="text-rose-600">*</span></label>
+            <input id="add-class-date" name="date" type="date" required value="{{ default_class_date }}"
+                   class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+          </div>
+          <div>
+            <label for="add-class-time" class="block text-xs font-semibold text-slate-600 mb-1">Start Time <span class="text-rose-600">*</span></label>
+            <input id="add-class-time" name="start_time" type="time" required value="06:00"
+                   class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="add-class-duration" class="block text-xs font-semibold text-slate-600 mb-1">Duration <span class="text-rose-600">*</span></label>
+            <select id="add-class-duration" name="duration" required
+                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
+              <option value="30">30 minutes</option>
+              <option value="45" selected>45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="75">75 minutes</option>
+              <option value="90">90 minutes</option>
+            </select>
+          </div>
+          <div>
+            <label for="add-class-required" class="block text-xs font-semibold text-slate-600 mb-1">Coaches Required</label>
+            <select id="add-class-required" name="required_coaches"
+                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
+              <option value="2" {% if default_required_coaches != 1 %}selected{% endif %}>2 Coaches</option>
+              <option value="1" {% if default_required_coaches == 1 %}selected{% endif %}>1 Coach</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="add-class-name" class="block text-xs font-semibold text-slate-600 mb-1">Class Name <span class="text-slate-400 font-normal">(optional)</span></label>
+          <input id="add-class-name" name="class_name" type="text" placeholder="e.g. Bootcamp, Hyrox, Strength"
+                 class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900" />
+        </div>
+
+        <div class="space-y-2.5 pt-1 border-t border-slate-100">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Coach Assignments (Optional)</div>
+          <div>
+            <label for="add-class-coach-1" class="block text-xs font-semibold text-slate-600 mb-1">Coach 1</label>
+            <select id="add-class-coach-1" name="coach_1"
+                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
+              <option value="">Open / Unassigned</option>
+              {% for m in gym_coaches %}
+                <option value="{{ m.user_id }}">{{ m.display_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="add-class-coach-2-wrap" class="{% if default_required_coaches == 1 %}hidden{% endif %}">
+            <label for="add-class-coach-2" class="block text-xs font-semibold text-slate-600 mb-1">Coach 2</label>
+            <select id="add-class-coach-2" name="coach_2"
+                    class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900">
+              <option value="">Open / Unassigned</option>
+              {% for m in gym_coaches %}
+                <option value="{{ m.user_id }}">{{ m.display_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Conflict / Availability Feedback -->
+        <div id="add-class-conflict-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 space-y-1"></div>
+        <div id="add-class-ok-box" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800">
+          &#10003; No scheduling conflicts detected.
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+          <button type="submit" id="btn-save-add-class"
+                  class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">
+            Save Class
+          </button>
+          <button type="button" id="btn-cancel-add-class"
+                  class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </aside>
+</div>
+
+<!-- Unsaved Changes Confirmation Modal -->
+<div id="add-class-discard-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="discard-title">
+  <div class="w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl p-5">
+    <h4 id="discard-title" class="font-display text-base font-bold text-slate-900">Discard unsaved class?</h4>
+    <p class="text-xs text-slate-600 mt-1.5">You have unsaved details in the Add a Class form. Closing now will discard your changes.</p>
+    <div class="mt-4 flex flex-col sm:flex-row gap-2">
+      <button type="button" id="btn-confirm-discard" class="flex-1 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+        Discard Changes
+      </button>
+      <button type="button" id="btn-keep-editing" class="flex-1 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+        Keep Editing
+      </button>
+    </div>
+  </div>
 </div>
 
 <!-- Create Next Week's Schedule Choice Modal -->
@@ -317,5 +437,184 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeCreateNextWeekModal();
   });
+
+  (function () {
+    const csrfToken = "{{ csrf_token }}";
+    const checkUrl = "{% url 'schedule:owner_add_class_check' %}";
+    const saveUrl = "{% url 'schedule:owner_add_class' %}";
+
+    const openBtn = document.getElementById('btn-open-add-class');
+    const panel = document.getElementById('add-class-panel');
+    const closeBtn = document.getElementById('btn-close-add-class');
+    const cancelBtn = document.getElementById('btn-cancel-add-class');
+    const form = document.getElementById('add-class-form');
+
+    const dateInput = document.getElementById('add-class-date');
+    const timeInput = document.getElementById('add-class-time');
+    const durSelect = document.getElementById('add-class-duration');
+    const reqSelect = document.getElementById('add-class-required');
+    const nameInput = document.getElementById('add-class-name');
+    const c1Select = document.getElementById('add-class-coach-1');
+    const c2Select = document.getElementById('add-class-coach-2');
+    const c2Wrap = document.getElementById('add-class-coach-2-wrap');
+
+    const conflictBox = document.getElementById('add-class-conflict-box');
+    const okBox = document.getElementById('add-class-ok-box');
+    const saveBtn = document.getElementById('btn-save-add-class');
+
+    const discardModal = document.getElementById('add-class-discard-modal');
+    const confirmDiscardBtn = document.getElementById('btn-confirm-discard');
+    const keepEditingBtn = document.getElementById('btn-keep-editing');
+
+    if (!openBtn || !panel || !form) return;
+
+    let isDirty = false;
+    let checkTimer = null;
+
+    function resetFormState() {
+      dateInput.value = "{{ default_class_date|escapejs }}";
+      timeInput.value = "06:00";
+      durSelect.value = "45";
+      reqSelect.value = "{{ default_required_coaches|default:2 }}";
+      nameInput.value = "";
+      c1Select.value = "";
+      c2Select.value = "";
+      c2Wrap.classList.toggle('hidden', reqSelect.value === '1');
+      conflictBox.classList.add('hidden');
+      okBox.classList.add('hidden');
+      isDirty = false;
+    }
+
+    function openPanel() {
+      resetFormState();
+      panel.classList.remove('hidden');
+      runLiveCheck();
+    }
+
+    function closePanelImmediate() {
+      panel.classList.add('hidden');
+      discardModal.classList.add('hidden');
+      isDirty = false;
+    }
+
+    function requestClose() {
+      if (isDirty) {
+        discardModal.classList.remove('hidden');
+      } else {
+        closePanelImmediate();
+      }
+    }
+
+    function updateCoachDropdowns(coaches) {
+      if (!Array.isArray(coaches)) return;
+      [c1Select, c2Select].forEach((sel) => {
+        const currentVal = sel.value;
+        sel.innerHTML = '<option value="">Open / Unassigned</option>';
+        coaches.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = String(c.id);
+          opt.textContent = `${c.name} — ${c.status_label}`;
+          if (!c.available) opt.disabled = true;
+          sel.appendChild(opt);
+        });
+        if (currentVal) sel.value = currentVal;
+      });
+    }
+
+    async function runLiveCheck() {
+      const params = new URLSearchParams({
+        date: dateInput.value,
+        start_time: timeInput.value,
+        duration: durSelect.value,
+        coach_1: c1Select.value,
+        coach_2: reqSelect.value === '1' ? '' : c2Select.value,
+      });
+      try {
+        const resp = await fetch(`${checkUrl}?${params.toString()}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        updateCoachDropdowns(data.coaches);
+
+        if (data.errors && data.errors.length) {
+          conflictBox.innerHTML = data.errors.map((e) => `<div>&#9888; ${e}</div>`).join('');
+          conflictBox.classList.remove('hidden');
+          okBox.classList.add('hidden');
+        } else {
+          conflictBox.classList.add('hidden');
+          okBox.classList.remove('hidden');
+        }
+      } catch (err) {}
+    }
+
+    function scheduleCheck() {
+      isDirty = true;
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(runLiveCheck, 120);
+    }
+
+    openBtn.addEventListener('click', openPanel);
+    closeBtn.addEventListener('click', requestClose);
+    cancelBtn.addEventListener('click', requestClose);
+    confirmDiscardBtn.addEventListener('click', closePanelImmediate);
+    keepEditingBtn.addEventListener('click', () => discardModal.classList.add('hidden'));
+
+    [dateInput, timeInput, durSelect, c1Select, c2Select].forEach((el) => {
+      el.addEventListener('change', scheduleCheck);
+    });
+    nameInput.addEventListener('input', () => { isDirty = true; });
+    reqSelect.addEventListener('change', () => {
+      const isOne = reqSelect.value === '1';
+      c2Wrap.classList.toggle('hidden', isOne);
+      if (isOne) c2Select.value = '';
+      scheduleCheck();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      try {
+        const resp = await fetch(saveUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken,
+          },
+          body: new URLSearchParams({
+            date: dateInput.value,
+            start_time: timeInput.value,
+            duration: durSelect.value,
+            required_coaches: reqSelect.value,
+            class_name: nameInput.value.trim(),
+            coach_1: c1Select.value,
+            coach_2: reqSelect.value === '1' ? '' : c2Select.value,
+          }).toString(),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          conflictBox.textContent = data.error || 'Could not save class due to a scheduling conflict.';
+          conflictBox.classList.remove('hidden');
+          okBox.classList.add('hidden');
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save Class';
+          return;
+        }
+        isDirty = false;
+        if (window.spotterToast) window.spotterToast(data.message || 'Class added to schedule.');
+        setTimeout(() => window.location.reload(), 450);
+      } catch (err) {
+        conflictBox.textContent = 'Network error while saving class.';
+        conflictBox.classList.remove('hidden');
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Class';
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.classList.contains('hidden')) {
+        requestClose();
+      }
+    });
+  })();
 </script>
 {% endblock %}

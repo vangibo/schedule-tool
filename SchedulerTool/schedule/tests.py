@@ -878,3 +878,93 @@ class SpotterAIAssistantTests(TestCase):
         self.assertEqual(cross_resp.status_code, 400)
         self.assertFalse(cross_resp.json()['ok'])
         c_overlap_b.delete()
+
+
+class OwnerHomeAddClassPanelTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_schedule')
+
+    def test_in_page_add_class_permissions_conflict_check_and_save(self):
+        from datetime import date, timedelta
+        from gyms.models import CoachVacation, Gym
+
+        owner = User.objects.get(username='owner')
+        vanessa = User.objects.get(username='vanessa')
+        gym = Gym.objects.get(slug='f45-oak-and-broadway')
+
+        # Regular coach gets 403 Forbidden
+        self.client.force_login(vanessa)
+        self.assertEqual(self.client.get(reverse('schedule:owner_add_class_check')).status_code, 403)
+        self.assertEqual(self.client.post(reverse('schedule:owner_add_class')).status_code, 403)
+
+        # Owner sees Add a Class side panel on Home
+        self.client.force_login(owner)
+        home_resp = self.client.get(reverse('schedule:owner_home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'id="add-class-panel"')
+        self.assertContains(home_resp, 'id="btn-open-add-class"')
+
+        # Pick a future date with no classes yet (30 days out)
+        target_d = date.today() + timedelta(days=30)
+        CoachVacation.objects.create(
+            gym=gym,
+            coach=vanessa,
+            start_date=target_d,
+            end_date=target_d,
+        )
+
+        # Live check shows vanessa on vacation and no class conflicts at 08:00
+        check_resp = self.client.get(
+            reverse('schedule:owner_add_class_check'),
+            {'date': target_d.isoformat(), 'start_time': '08:00', 'duration': '45'},
+        )
+        self.assertEqual(check_resp.status_code, 200)
+        data = check_resp.json()
+        self.assertTrue(data['ok_to_save'])
+        van_entry = next(c for c in data['coaches'] if c['id'] == vanessa.id)
+        self.assertFalse(van_entry['available'])
+        self.assertIn('vacation', van_entry['status_label'].lower())
+
+        # Saving with vanessa (on vacation) is blocked server-side
+        bad_save = self.client.post(
+            reverse('schedule:owner_add_class'),
+            {
+                'date': target_d.isoformat(),
+                'start_time': '08:00',
+                'duration': '45',
+                'coach_1': vanessa.id,
+            },
+        )
+        self.assertEqual(bad_save.status_code, 400)
+        self.assertFalse(bad_save.json()['ok'])
+
+        # Saving without any coaches succeeds
+        good_save = self.client.post(
+            reverse('schedule:owner_add_class'),
+            {
+                'date': target_d.isoformat(),
+                'start_time': '08:00',
+                'duration': '60',
+                'class_name': 'Bootcamp',
+                'required_coaches': '2',
+            },
+        )
+        self.assertEqual(good_save.status_code, 200)
+        self.assertTrue(good_save.json()['ok'])
+        created = GymClass.objects.get(pk=good_save.json()['class_id'])
+        self.assertEqual(created.time_label, '8:00 AM')
+        self.assertEqual(created.duration_minutes, 60)
+        self.assertEqual(created.class_name, 'Bootcamp')
+
+        # Overlapping class at 08:30 on the same date is blocked
+        overlap_save = self.client.post(
+            reverse('schedule:owner_add_class'),
+            {
+                'date': target_d.isoformat(),
+                'start_time': '08:30',
+                'duration': '45',
+            },
+        )
+        self.assertEqual(overlap_save.status_code, 400)
+        self.assertFalse(overlap_save.json()['ok'])

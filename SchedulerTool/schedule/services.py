@@ -456,3 +456,140 @@ def claim_position(user, class_id, slot_index, gym=None):
     )
     transaction.on_commit(lambda: notify_coverage_event('claim', cls, user, slot_index, summary))
     return True, summary
+
+
+def _parse_start_time(raw_time):
+    norm = ' '.join((raw_time or '').strip().upper().split())
+    for fmt in ('%H:%M', '%I:%M %p', '%I:%M%p'):
+        try:
+            return datetime.strptime(norm, fmt).time()
+        except ValueError:
+            continue
+    return None
+
+
+def evaluate_new_class_proposal(gym, target_date, raw_start_time, duration_minutes, coach_1_id=None, coach_2_id=None):
+    """Validate proposed class time, duration, overlaps, and coach availability for `gym`."""
+    parsed_time = _parse_start_time(raw_start_time)
+    if parsed_time is None:
+        return {
+            'ok_to_save': False,
+            'time_label': '',
+            'class_conflicts': [],
+            'coaches': [],
+            'errors': ['Please enter a valid start time.'],
+        }
+
+    try:
+        dur = int(duration_minutes)
+    except (TypeError, ValueError):
+        dur = 0
+    if dur < 15 or dur > 240:
+        return {
+            'ok_to_save': False,
+            'time_label': '',
+            'class_conflicts': [],
+            'coaches': [],
+            'errors': ['Duration must be between 15 and 240 minutes.'],
+        }
+
+    config = getattr(gym, 'configuration', None)
+    tz_name = config.timezone if config and config.timezone else 'America/Los_Angeles'
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = timezone.get_current_timezone()
+
+    proposed_start = datetime.combine(target_date, parsed_time, tzinfo=tz)
+    proposed_end = proposed_start + timedelta(minutes=dur)
+    time_label = parsed_time.strftime('%I:%M %p').lstrip('0')
+
+    existing_classes = list(
+        GymClass.objects.filter(gym=gym, date=target_date)
+        .select_related('coach_1', 'coach_2')
+        .order_by('row_order', 'time_label')
+    )
+
+    class_conflicts = []
+    overlapping_classes = []
+    for ex in existing_classes:
+        ex_start = get_class_start_datetime(ex)
+        if ex_start is None:
+            continue
+        ex_end = ex_start + timedelta(minutes=(ex.duration_minutes or 45))
+        if proposed_start < ex_end and ex_start < proposed_end:
+            overlapping_classes.append(ex)
+            class_conflicts.append(
+                {
+                    'id': ex.id,
+                    'time_label': ex.time_label,
+                    'class_name': ex.class_name,
+                    'duration_minutes': ex.duration_minutes or 45,
+                }
+            )
+
+    vac_ids = get_vacation_user_ids_by_date(gym, [target_date]).get(target_date, set())
+    memberships = list(
+        GymMembership.objects.filter(gym=gym, status=GymMembership.STATUS_ACTIVE)
+        .select_related('user')
+        .order_by('user__first_name', 'user__username')
+    )
+
+    coaches = []
+    coach_map = {}
+    for m in memberships:
+        uid = m.user_id
+        if uid in vac_ids:
+            vac = get_coach_vacation_on_date(gym, m.user, target_date)
+            reason = f'On vacation ({vac.start_date:%b %d} – {vac.end_date:%b %d})' if vac else 'On vacation'
+            available = False
+        else:
+            busy_cls = next((ex for ex in overlapping_classes if ex.coach_1_id == uid or ex.coach_2_id == uid), None)
+            if busy_cls is not None:
+                reason = f'Already coaching {busy_cls.time_label}'
+                available = False
+            else:
+                reason = 'Free'
+                available = True
+
+        entry = {
+            'id': uid,
+            'name': m.display_name,
+            'available': available,
+            'status_label': reason,
+        }
+        coaches.append(entry)
+        coach_map[uid] = entry
+
+    errors = []
+    if class_conflicts:
+        conflict_labels = ', '.join(
+            f'{c["time_label"]}{" (" + c["class_name"] + ")" if c["class_name"] else ""}'
+            for c in class_conflicts
+        )
+        errors.append(
+            f'Overlaps with existing class on {target_date:%b %d, %Y}: {conflict_labels}. '
+            f'Adjust the date, start time, or duration.'
+        )
+
+    c1_id = int(coach_1_id) if str(coach_1_id or '').isdigit() else None
+    c2_id = int(coach_2_id) if str(coach_2_id or '').isdigit() else None
+
+    if c1_id and c2_id and c1_id == c2_id:
+        errors.append('Coach 1 and Coach 2 must be different coaches.')
+
+    for slot_label, cid in (('Coach 1', c1_id), ('Coach 2', c2_id)):
+        if cid is not None:
+            c_info = coach_map.get(cid)
+            if c_info is None:
+                errors.append(f'{slot_label} is not an active member of this gym.')
+            elif not c_info['available']:
+                errors.append(f'{slot_label} ({c_info["name"]}) is unavailable: {c_info["status_label"]}.')
+
+    return {
+        'ok_to_save': len(errors) == 0,
+        'time_label': time_label,
+        'class_conflicts': class_conflicts,
+        'coaches': coaches,
+        'errors': errors,
+    }

@@ -138,6 +138,7 @@ class GymClass(models.Model):
         default=2,
         choices=[(1, '1 Coach'), (2, '2 Coaches')],
     )
+    duration_minutes = models.PositiveSmallIntegerField(default=45)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
